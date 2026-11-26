@@ -102,6 +102,8 @@ def sign_off_claim(
     claim_id: str, choice: HandlerChoice, tasks: BackgroundTasks, conn: Db
 ) -> ClaimDetail:
     """Sign off a payout that is waiting for a handler, and tell the agent."""
+    evaluation_id = claims.claim_row(conn, claim_id)["evaluation_id"]
+    rules.require_queue_claim(claim_id, evaluation_id)
     claim = claims.claim_detail(conn, claim_id)
     if claim.sign_off is not None:
         return claim

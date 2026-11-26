@@ -6,19 +6,17 @@ import type {
   Customer,
   Policy,
   SectionRead,
-  SignOff,
   Step,
 } from "./api";
+import { DecisionPanel } from "./DecisionPanel";
 import {
   DOCUMENT_LABELS,
   formatDate,
-  formatDateTime,
   formatType,
   STATUS_LABELS,
-  VERDICT_LABELS,
 } from "./labels";
 import { formatCents } from "./money";
-import { SignOffPanel } from "./SignOffPanel";
+import { fetchClaimEvaluation } from "./runs";
 import { usePolling } from "./usePolling";
 
 const WORKING_POLL_MS = 2000;
@@ -31,91 +29,33 @@ const STEP_LABELS: Record<Step["kind"], string> = {
   error: "Error",
 };
 
+/** A claim's page, with the evaluation it is a copy for, if it is one. */
+type Page = ClaimView & { evaluationId: string | null };
+
 /**
  * Keep watching a claim until it is decided or left for a handler. The agent
- * pays an approval after it records the decision, and after a sign-off.
+ * pays an approval after it records the decision, and after a sign-off. A copy
+ * held for a sign-off stays as it is.
  */
-function pollDelay({ claim }: ClaimView): number | null {
+function pollDelay({ claim, evaluationId }: Page): number | null {
   if (claim.status === "decided" || claim.status === "needs_handler")
     return null;
+  if (claim.status === "awaiting_sign_off" && evaluationId) return null;
   return claim.status === "in_progress" ? WORKING_POLL_MS : WAITING_POLL_MS;
 }
 
-function SignedOffLine({ signOff }: Readonly<{ signOff: SignOff }>) {
+function BackLink({ evaluationId }: Readonly<{ evaluationId: string | null }>) {
+  if (evaluationId === null)
+    return (
+      <p>
+        <a href="#/">Back to the queue</a>
+      </p>
+    );
   return (
-    <p className="muted small">
-      Signed off by {signOff.signed_off_by} on{" "}
-      {formatDateTime(signOff.signed_off_at)}.
+    <p>
+      <a href={`#/evaluations/${evaluationId}`}>Back to the evaluation</a>
+      <span className="muted"> This is its copy of a claim.</span>
     </p>
-  );
-}
-
-function PaymentLine({
-  claim,
-  onSignedOff,
-}: Readonly<{ claim: ClaimDetail; onSignedOff: () => void }>) {
-  if (claim.decision?.decision !== "approve") return null;
-  const signedOff = claim.sign_off && (
-    <SignedOffLine signOff={claim.sign_off} />
-  );
-  if (claim.payment)
-    return (
-      <>
-        <p>Paid {formatCents(claim.payment.amount)}.</p>
-        {signedOff}
-      </>
-    );
-  if (claim.status === "awaiting_sign_off")
-    return (
-      <>
-        <p className="blocked">
-          Payment blocked: waiting for a handler&apos;s sign-off.
-        </p>
-        <SignOffPanel claimId={claim.claim_id} onSignedOff={onSignedOff} />
-      </>
-    );
-  return (
-    <>
-      <p>Not paid yet.</p>
-      {signedOff}
-    </>
-  );
-}
-
-function DecisionPanel({
-  claim,
-  onSignedOff,
-}: Readonly<{ claim: ClaimDetail; onSignedOff: () => void }>) {
-  const { decision } = claim;
-  return (
-    <section className="panel card">
-      <h2>Decision</h2>
-      {decision ? (
-        <>
-          <p>
-            <span className={`pill decision-${decision.decision}`}>
-              {VERDICT_LABELS[decision.decision]}
-            </span>
-            {decision.decision === "approve" && (
-              <span className="mono payout">
-                {formatCents(decision.payout)}
-              </span>
-            )}
-          </p>
-          <p>{decision.explanation}</p>
-          <p className="muted small">
-            Policy section: {decision.policy_section}
-          </p>
-          <PaymentLine claim={claim} onSignedOff={onSignedOff} />
-        </>
-      ) : (
-        <p className="muted">
-          {claim.status === "in_progress"
-            ? "The agent is working on this claim."
-            : "No decision yet."}
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -259,7 +199,13 @@ function ClaimPanel({ claim }: Readonly<{ claim: ClaimDetail }>) {
 }
 
 export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
-  const load = useCallback(() => fetchClaimView(claimId), [claimId]);
+  const load = useCallback(async (): Promise<Page> => {
+    const [view, evaluationId] = await Promise.all([
+      fetchClaimView(claimId),
+      fetchClaimEvaluation(claimId),
+    ]);
+    return { ...view, evaluationId };
+  }, [claimId]);
   const { data, failed, reload } = usePolling(load, pollDelay);
 
   if (!data) {
@@ -270,12 +216,10 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
     );
   }
 
-  const { claim, policy, customer, steps, reads } = data;
+  const { claim, policy, customer, steps, reads, evaluationId } = data;
   return (
     <>
-      <p>
-        <a href="#/">Back to the queue</a>
-      </p>
+      <BackLink evaluationId={evaluationId} />
       <h1>
         <span className="mono">{claim.claim_id}</span>{" "}
         <span className={`pill status-${claim.status}`}>
@@ -286,7 +230,11 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       <div className="columns">
         <ClaimPanel claim={claim} />
         <div className="side">
-          <DecisionPanel claim={claim} onSignedOff={reload} />
+          <DecisionPanel
+            claim={claim}
+            copy={evaluationId !== null}
+            onSignedOff={reload}
+          />
           <ReadsPanel reads={reads} />
           <PolicyPanel policy={policy} />
           <CustomerPanel customer={customer} />

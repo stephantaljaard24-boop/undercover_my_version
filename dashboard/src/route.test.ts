@@ -9,5 +9,10 @@ it("finds the page for a hash", () => {
     claimId: "CLM-1001",
   });
   expect(routeOf("#/instructions")).toEqual({ page: "instructions" });
+  expect(routeOf("#/scoreboard")).toEqual({ page: "scoreboard" });
+  expect(routeOf("#/evaluations/evaluation-1a2b3c4d")).toEqual({
+    page: "evaluation",
+    runId: "evaluation-1a2b3c4d",
+  });
   expect(routeOf("#/nowhere")).toEqual({ page: "queue" });
 });

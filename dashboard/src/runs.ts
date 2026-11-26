@@ -71,6 +71,10 @@ type DispatchWire = Omit<Dispatch, "claims" | "summary"> & {
   summary: SummaryWire | null;
 };
 
+function payoutOf(payout: string | null): number | null {
+  return payout === null ? null : toCents(payout);
+}
+
 function summaryOf(summary: SummaryWire): Summary {
   return {
     ...summary,
@@ -89,8 +93,117 @@ export async function fetchCurrentDispatch(): Promise<Dispatch | null> {
     ...dispatch,
     claims: dispatch.claims.map((claim) => ({
       ...claim,
-      payout: claim.payout === null ? null : toCents(claim.payout),
+      payout: payoutOf(claim.payout),
     })),
     summary: dispatch.summary && summaryOf(dispatch.summary),
   };
+}
+
+/** The labelled sets an evaluation can work. */
+export const SET_NAMES = ["evaluation", "held_out"] as const;
+export type SetName = (typeof SET_NAMES)[number];
+
+/** Start an evaluation of a set with this many claim agents at once. */
+export async function startEvaluation(
+  setName: SetName,
+  tiny: boolean,
+  agents: number,
+): Promise<void> {
+  await post("/api/evaluations", { set_name: setName, tiny, agents });
+}
+
+/** How an evaluation did. Each share is the backend's text, from "0" to "1". */
+export interface Measures {
+  decision_accuracy: string;
+  accuracy: string;
+  cost_of_mistakes: number;
+  straight_through: string;
+  cost_per_claim: string;
+  milliseconds_per_claim: number;
+  run_milliseconds: number | null;
+}
+
+export interface Evaluation {
+  run_id: string;
+  status: RunStatus;
+  agents: number;
+  model: string;
+  effort: string;
+  started_at: string;
+  set_name: SetName;
+  tiny: boolean;
+  claim_count: number;
+  measures: Measures | null;
+}
+
+/** A copy's answer beside the handlers' decision on the claim it came from. */
+export interface EvaluationClaim extends RunClaim {
+  original_id: string;
+  explanation: string | null;
+  handler_decision: Verdict;
+  handler_payout: number;
+  /** True when the answer is not right, and null while there is none. */
+  miss: boolean | null;
+}
+
+export interface EvaluationDetail extends Evaluation {
+  claims: EvaluationClaim[];
+}
+
+type MeasuresWire = Omit<Measures, "cost_of_mistakes"> & {
+  cost_of_mistakes: string;
+};
+
+type EvaluationWire = Omit<Evaluation, "measures"> & {
+  measures: MeasuresWire | null;
+};
+
+type EvaluationClaimWire = Omit<
+  EvaluationClaim,
+  "payout" | "handler_payout"
+> & { payout: string | null; handler_payout: string };
+
+type EvaluationDetailWire = EvaluationWire & {
+  claims: EvaluationClaimWire[];
+};
+
+function evaluationOf(evaluation: EvaluationWire): Evaluation {
+  const { measures } = evaluation;
+  return {
+    ...evaluation,
+    measures: measures && {
+      ...measures,
+      cost_of_mistakes: toCents(measures.cost_of_mistakes),
+    },
+  };
+}
+
+/** Every evaluation, newest first. */
+export async function fetchEvaluations(): Promise<Evaluation[]> {
+  const evaluations = await get<EvaluationWire[]>("/api/evaluations");
+  return evaluations.map(evaluationOf);
+}
+
+export async function fetchEvaluation(
+  runId: string,
+): Promise<EvaluationDetail> {
+  const path = `/api/evaluations/${encodeURIComponent(runId)}`;
+  const detail = await get<EvaluationDetailWire>(path);
+  return {
+    ...evaluationOf(detail),
+    claims: detail.claims.map((claim) => ({
+      ...claim,
+      payout: payoutOf(claim.payout),
+      handler_payout: toCents(claim.handler_payout),
+    })),
+  };
+}
+
+/** The evaluation a claim is a copy for, or null for a claim of the queue. */
+export async function fetchClaimEvaluation(
+  claimId: string,
+): Promise<string | null> {
+  const path = `/api/claims/${claimId}/evaluation`;
+  const found = await get<{ run_id: string } | null>(path);
+  return found?.run_id ?? null;
 }

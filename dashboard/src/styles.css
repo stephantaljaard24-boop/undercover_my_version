@@ -508,3 +508,37 @@ dd {
 .error {
   color: var(--raspberry);
 }
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scoreboard th,
+.scoreboard td,
+.results th,
+.results td {
+  padding: 10px 10px;
+  font-size: 14px;
+}
+
+.scoreboard th {
+  font-size: 13px;
+}
+
+.scoreboard td:first-child {
+  min-width: 230px;
+}
+
+/* Rows that are not one big link need no position, which draws cell seams. */
+.results tbody tr {
+  position: static;
+}
+
+.queue tbody tr.miss {
+  background: color-mix(in srgb, var(--raspberry) 18%, var(--panel));
+}
+
+.miss-pill {
+  background: var(--raspberry);
+  color: #ffffff;
+}

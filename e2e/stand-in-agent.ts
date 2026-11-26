@@ -1,12 +1,13 @@
 // Stands in for the agent's service in the end-to-end tests. It keeps the claims
 // the backend told it about and lists them at GET /received, and it keeps what
-// each dispatch was started with and lists that at GET /starts.
+// each run was started with and lists that at GET /starts.
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
 import { text } from "node:stream/consumers";
 
 const PORT = 8003;
 const RESUME = /^\/api\/claims\/([^/]+)\/resume$/;
+const START = /^\/api\/(dispatches|evaluations)$/;
 const received: string[] = [];
 const starts: unknown[] = [];
 
@@ -20,7 +21,7 @@ createServer((request, response) => {
   if (request.method === "POST" && resumed?.[1]) {
     received.push(resumed[1]);
     response.writeHead(202).end();
-  } else if (request.method === "POST" && request.url === "/api/dispatches") {
+  } else if (request.method === "POST" && START.test(request.url ?? "")) {
     void text(request).then((body) => {
       starts.push(JSON.parse(body));
       response.writeHead(202).end();

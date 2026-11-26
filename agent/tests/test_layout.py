@@ -13,7 +13,8 @@ UNDERCOVER = [p for p in SOURCES if p.parent == AGENT / "undercover"]
 DISPATCHER = AGENT / "dispatcher.py"
 MAX_LINES = 300
 BACKEND_PATH = re.compile(
-    r"/api/(claims|policies|customers|documents|instructions|runs|dispatches)"
+    r"/api/(claims|policies|customers|documents|instructions|runs|dispatches|"
+    r"evaluations)"
 )
 VAGUE_NAMES = {"main.py", "utils.py", "helpers.py", "runner.py"}
 ENTRY_POINTS = ("agent.__main__", "agent.service")
@@ -21,6 +22,7 @@ SERVICE_PATHS = {
     "/api/health",
     "/api/claims/{claim_id}/resume",
     "/api/dispatches",
+    "/api/evaluations",
 }
 
 
@@ -86,6 +88,16 @@ def test_the_backend_is_named_only_in_its_client():
     assert sorted(named) == ["backend.py", "service.py"]
     uses_httpx = [p.name for p in FILES if "httpx" in p.read_text(encoding="utf-8")]
     assert sorted(uses_httpx) == ["backend.py", "stubs.py"]
+
+
+def test_nothing_in_the_agent_reads_an_evaluation():
+    reading = re.compile(r"""/api/evaluations|/evaluation["'?]|get_evaluation""")
+    named = [p.name for p in SOURCES if reading.search(p.read_text("utf-8"))]
+    # The service names only its own route, which starts an evaluation.
+    assert named == ["service.py"]
+    service = (AGENT / "service.py").read_text(encoding="utf-8")
+    assert service.count("/api/evaluations") == 1
+    assert '@app.post("/api/evaluations"' in service
 
 
 def test_the_service_names_only_its_own_paths():

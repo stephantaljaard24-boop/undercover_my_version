@@ -3,12 +3,24 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import Connection, RowMapping, delete, insert, select, update
+from sqlalchemy import (
+    Connection,
+    Executable,
+    RowMapping,
+    delete,
+    insert,
+    select,
+    update,
+)
 
 from backend import schema
 from backend.run_models import (
+    Copy,
+    CopyNote,
+    EvaluationRun,
     ModelCall,
     NewDispatch,
+    NewEvaluation,
     Run,
     RunClaim,
     RunKind,
@@ -16,6 +28,7 @@ from backend.run_models import (
     WorkTime,
 )
 from backend.schema import claims, decisions, model_calls, run_claims, runs, work_times
+from backend.store.claims import insert_copies
 from backend.store.statements import found, one, write
 
 
@@ -40,12 +53,67 @@ def latest_run(conn: Connection, kind: RunKind) -> Run | None:
 
 
 def create_run(
-    conn: Connection, run_id: str, kind: RunKind, settings: NewDispatch
+    conn: Connection,
+    run_id: str,
+    kind: RunKind,
+    settings: NewDispatch,
+    *also: Executable,
 ) -> Run:
-    """Store a new run, which is running."""
+    """Store a new run, which is running, with whatever else it starts with."""
     values = {**settings.model_dump(), "run_id": run_id, "kind": kind}
-    write(conn, insert(runs).values(**values, status="running", started_at=now()))
+    new = insert(runs).values(**values, status="running", started_at=now())
+    write(conn, new, *also)
     return run(conn, run_id)
+
+
+def create_evaluation(
+    conn: Connection, run_id: str, settings: NewEvaluation, copies: list[Copy]
+) -> Run:
+    """Store a new evaluation and its copies, each with the claim it came from."""
+    worked = [
+        {"run_id": run_id, "claim_id": c.claim_id, "original_id": c.original_id}
+        for c in copies
+    ]
+    return create_run(
+        conn,
+        run_id,
+        "evaluation",
+        settings,
+        insert_copies(run_id, copies),
+        insert(run_claims).values(worked),
+    )
+
+
+def evaluations(conn: Connection) -> list[EvaluationRun]:
+    """Every evaluation, newest first."""
+    query = select(runs).where(runs.c.kind == "evaluation")
+    rows = conn.execute(query.order_by(runs.c.number.desc())).mappings()
+    return [EvaluationRun(**row) for row in rows]
+
+
+def evaluation(conn: Connection, run_id: str) -> EvaluationRun:
+    """One evaluation, or a 404 for any other run."""
+    query = select(runs).where(runs.c.run_id == run_id, runs.c.kind == "evaluation")
+    return EvaluationRun(**found(one(conn, query), run_id))
+
+
+def copy_notes(conn: Connection, run_id: str) -> dict[str, CopyNote]:
+    """For each copy of an evaluation, its original and the agent's explanation."""
+    query = (
+        select(
+            run_claims.c.claim_id,
+            run_claims.c.original_id,
+            decisions.c.explanation,
+        )
+        .select_from(
+            run_claims.outerjoin(
+                decisions, decisions.c.claim_id == run_claims.c.claim_id
+            )
+        )
+        .where(run_claims.c.run_id == run_id)
+    )
+    notes = (CopyNote(**row) for row in conn.execute(query).mappings())
+    return {note.claim_id: note for note in notes}
 
 
 def set_claims(conn: Connection, run_id: str, claim_ids: list[str]) -> None:

@@ -1,16 +1,17 @@
 """What a run's claims add up to, from where they stand and what was spent."""
 
 from collections import Counter
+from collections.abc import Sequence
 from decimal import Decimal
 
 from backend.run_models import HeldPayout, RunClaim, Summary
 
 
-def total_cost(claims: list[RunClaim]) -> Decimal:
+def total_cost(claims: Sequence[RunClaim]) -> Decimal:
     return sum((claim.cost for claim in claims), Decimal(0))
 
 
-def total_milliseconds(claims: list[RunClaim]) -> int:
+def total_milliseconds(claims: Sequence[RunClaim]) -> int:
     return sum(claim.milliseconds for claim in claims)
 
 

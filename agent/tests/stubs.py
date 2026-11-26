@@ -73,6 +73,22 @@ class ByClaimModel(StubModel):
         return ChatResult(generations=[ChatGeneration(message=cast(AIMessage, reply))])
 
 
+class SameForEveryClaim(StubModel):
+    """A chat model that approves every claim for the same payout."""
+
+    payout: str
+    messages: Iterator = Field(default_factory=lambda: iter(()))
+
+    def _generate(self, messages, *args, **kwargs):
+        asked = messages[-1].content == "Record your decision on this claim."
+        reply = (
+            decision_call(payout=self.payout)
+            if asked
+            else AIMessage(content="The claim is covered.")
+        )
+        return ChatResult(generations=[ChatGeneration(message=reply)])
+
+
 def call(name, call_id=None, **args):
     return AIMessage(
         content="",

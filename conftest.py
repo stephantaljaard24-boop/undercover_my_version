@@ -28,6 +28,16 @@ def started(monkeypatch) -> list[int]:
     return agents
 
 
+@pytest.fixture(autouse=True)
+def evaluations_started(monkeypatch) -> list[tuple[str, bool, int]]:
+    """What each evaluation the backend asked the agent to start was with."""
+    asked: list[tuple[str, bool, int]] = []
+    monkeypatch.setattr(
+        agent_service, "start_evaluation", lambda *settings: asked.append(settings)
+    )
+    return asked
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("UNDERCOVER_DB", str(tmp_path / "test.db"))

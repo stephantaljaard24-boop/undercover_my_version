@@ -203,22 +203,22 @@ Dashboard (`dashboard/src/`): `http.ts` (new: requests and the backend's reason 
 
 **Success criteria**
 
-- [ ] `uv run pytest -q backend` passes, with tests that:
-  - [ ] a seed loads 25 held-out claims and 50 handler decisions, the queue stays at 25, and no claim operation returns a held-out claim.
-  - [ ] each set, whole and `tiny`, copies the right number of claims (25 or 5) with new ids, and the queue is unchanged.
-  - [ ] a sign-off on a copy is refused.
-  - [ ] every measure matches figures worked out by hand in the test from made-up handler decisions, including payouts $1.00 and $1.01 apart, each kind of mistake, an undecided claim and a stopped evaluation.
-- [ ] `uv run pytest -q agent` passes, with tests that:
-  - [ ] an evaluation leaves the queue as it was, and its held claims count as finished with no saved progress.
-  - [ ] a dispatch never lists a copy.
-  - [ ] `get_claim` on a copy holds nothing from the handlers' decisions.
-  - [ ] a claim tool given `../evaluations/x` as an id gets a refusal and nothing from the answer key.
-  - [ ] an evaluation is refused while a dispatch runs.
-- [ ] Layout tests show `store/answers.py` imported only by `routes/evaluations.py`, the answer key's tables named only in `schema.py`, `seed.py` and `store/answers.py`, and that nothing in `agent/` calls the operations that read evaluations.
-- [ ] `vitest` passes, covering the scoreboard, the evaluation page, both forms' values and a copy's claim page.
-- [ ] `e2e/scoreboard.spec.ts` starts an evaluation on the dashboard and finds that the stand-in received the set and N; plays one through the API and sees it on the scoreboard with its claims; opens a held copy with no sign-off form; and finds the queue's counts unchanged.
-- [ ] Through the Playwright MCP server on a local backend, the scoreboard and an evaluation page show a played evaluation, in light and dark mode, with misses easy to spot.
-- [ ] The saved API is updated, and `npm run check` passes.
+- [x] `uv run pytest -q backend` passes, with tests that:
+  - [x] a seed loads 25 held-out claims and 50 handler decisions, the queue stays at 25, and no claim operation returns a held-out claim.
+  - [x] each set, whole and `tiny`, copies the right number of claims (25 or 5) with new ids, and the queue is unchanged.
+  - [x] a sign-off on a copy is refused.
+  - [x] every measure matches figures worked out by hand in the test from made-up handler decisions, including payouts $1.00 and $1.01 apart, each kind of mistake, an undecided claim and a stopped evaluation.
+- [x] `uv run pytest -q agent` passes, with tests that:
+  - [x] an evaluation leaves the queue as it was, and its held claims count as finished with no saved progress.
+  - [x] a dispatch never lists a copy.
+  - [x] `get_claim` on a copy holds nothing from the handlers' decisions.
+  - [x] a claim tool given `../evaluations/x` as an id gets a refusal and nothing from the answer key.
+  - [x] an evaluation is refused while a dispatch runs.
+- [x] Layout tests show `store/answers.py` imported only by `routes/evaluations.py`, the answer key's tables named only in `schema.py`, `seed.py` and `store/answers.py`, and that nothing in `agent/` calls the operations that read evaluations.
+- [x] `vitest` passes, covering the scoreboard, the evaluation page, both forms' values and a copy's claim page.
+- [x] `e2e/scoreboard.spec.ts` starts an evaluation on the dashboard and finds that the stand-in received the set and N; plays one through the API and sees it on the scoreboard with its claims; opens a held copy with no sign-off form; and finds the queue's counts unchanged.
+- [x] Through the Playwright MCP server on a local backend, the scoreboard and an evaluation page show a played evaluation, in light and dark mode, with misses easy to spot.
+- [x] The saved API is updated, and `npm run check` passes.
 
 ## Phase 5: the live runs and the documents
 

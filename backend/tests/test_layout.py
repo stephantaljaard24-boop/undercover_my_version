@@ -33,6 +33,18 @@ def test_sql_is_written_only_in_the_store():
     assert found <= HOLDS_SQL
 
 
+def test_only_the_evaluations_read_the_answer_key():
+    key = re.compile(r"held_out_claims|handler_decisions")
+    named = sorted(
+        p.relative_to(BACKEND).as_posix()
+        for p in SOURCES
+        if key.search(p.read_text(encoding="utf-8"))
+    )
+    assert named == ["schema.py", "seed.py", "store/answers.py"]
+    readers = [p.name for p in SOURCES if "backend.store.answers" in imports(p)]
+    assert readers == ["evaluations.py"]
+
+
 def test_nothing_imports_the_entry_point():
     assert [p.name for p in SOURCES if "backend.main" in imports(p)] == []
 

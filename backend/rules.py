@@ -1,6 +1,7 @@
 """The rules for moving claims and runs along: statuses, attempts, sign-off and
 payment."""
 
+import json
 from decimal import Decimal
 from uuid import uuid4
 
@@ -8,7 +9,7 @@ from fastapi import HTTPException
 
 from backend.data import load_json
 from backend.models import ClaimDetail, Decision, Handler, Status
-from backend.run_models import Run, RunKind
+from backend.run_models import Copy, Run, RunKind
 
 MAX_ATTEMPTS = 2
 
@@ -27,6 +28,22 @@ def require_status(claim_id: str, status: str, expected: Status) -> None:
 def new_thread_id(claim_id: str) -> str:
     """Name a new thread of work on a claim."""
     return f"{claim_id}-{uuid4().hex[:8]}"
+
+
+def copy_of(original_id: str, data: str) -> Copy:
+    """A copy of a claim for an evaluation, with an id that says nothing of the
+    original, written into its record too."""
+    claim_id = f"CLM-{uuid4().hex[:8]}"
+    record = {**json.loads(data), "claim_id": claim_id}
+    return Copy(claim_id=claim_id, original_id=original_id, data=json.dumps(record))
+
+
+def require_queue_claim(claim_id: str, evaluation_id: str | None) -> None:
+    """Raise a 409 for an evaluation's copy, which nobody signs off."""
+    if evaluation_id is not None:
+        raise HTTPException(
+            409, f"Claim {claim_id} is an evaluation's copy, which nobody signs off"
+        )
 
 
 def new_run_id(kind: RunKind) -> str:

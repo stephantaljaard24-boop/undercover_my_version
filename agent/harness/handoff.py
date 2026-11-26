@@ -7,9 +7,11 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Run:
-    """The run an item is worked in."""
+    """The run an item is worked in, and whether it keeps work that pauses, to be
+    resumed later."""
 
     run_id: str
+    keep_paused: bool = True
 
 
 @dataclass(frozen=True)

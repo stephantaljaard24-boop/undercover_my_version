@@ -8,6 +8,7 @@ from agent import service
 from agent.dispatcher import Dispatcher
 from agent.tests.stubs import (
     Killed,
+    SameForEveryClaim,
     approval,
     call,
     leave_only,
@@ -198,6 +199,50 @@ def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
         assert start(started).status_code == 202
 
 
+def start_evaluation(service_client, **settings):
+    path = service.app.url_path_for("start_evaluation")
+    body = {"set_name": "held_out", "tiny": True, "agents": 5, **settings}
+    return service_client.post(path, json=body)
+
+
+def test_a_start_creates_an_evaluation_that_works_its_copies(db, agent_with):
+    agent_with(SameForEveryClaim(payout="20.00"))
+    response = start_evaluation(TestClient(service.app), agents=4)
+    assert response.status_code == 202
+    assert response.json() == {"set_name": "held_out", "tiny": True, "agents": 4}
+    db.rollback()
+    run = runs.evaluations(db)[0]
+    assert (run.set_name, run.tiny, run.agents) == ("held_out", True, 4)
+    assert run.status == "finished"
+    assert not service.run_lock.locked()
+
+
+def test_an_evaluation_is_refused_while_a_dispatch_runs(monkeypatch):
+    going, release = threading.Event(), threading.Event()
+
+    class Slow:
+        def dispatch(self, agents):
+            going.set()
+            release.wait(timeout=10)
+
+    monkeypatch.setattr(service, "open_dispatcher", lambda: nullcontext(Slow()))
+    first = threading.Thread(target=start, args=(TestClient(service.app),))
+    first.start()
+    assert going.wait(timeout=10)
+    refused = start_evaluation(TestClient(service.app))
+    assert (refused.status_code, refused.json()) == (409, {"detail": RUNNING})
+    release.set()
+    first.join(timeout=10)
+
+
+@pytest.mark.parametrize("settings", [{"set_name": "security"}, {"agents": 26}])
+def test_an_evaluation_needs_a_known_set_and_25_agents_at_most(
+    service_client, settings
+):
+    assert start_evaluation(service_client, **settings).status_code == 422
+    assert not service.run_lock.locked()
+
+
 def test_the_service_knows_whether_the_backend_is_up(backend):
     assert backend.is_up()
     assert not unreachable_backend().is_up()
@@ -226,7 +271,7 @@ def test_the_services_dispatcher_sets_up_the_checkpoints_first(
 def test_the_service_has_a_health_check_and_follows_the_api_rules(service_client):
     assert service_client.get("/api/health").json() == {"status": "ok"}
     paths = service.app.openapi()["paths"]
-    assert len(paths) == 3
+    assert len(paths) == 4
     for path, methods in paths.items():
         for method, operation in methods.items():
             assert operation.get("operationId"), (method, path)

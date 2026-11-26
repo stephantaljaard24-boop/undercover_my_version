@@ -17,15 +17,24 @@ def address() -> str:
 
 
 def start_dispatch(agents: int) -> None:
-    """Ask the agent's service to start a dispatch.
+    """Ask the agent's service to start a dispatch."""
+    start("/api/dispatches", {"agents": agents})
+
+
+def start_evaluation(set_name: str, tiny: bool, agents: int) -> None:
+    """Ask the agent's service to start an evaluation of a set."""
+    settings = {"set_name": set_name, "tiny": tiny, "agents": agents}
+    start("/api/evaluations", settings)
+
+
+def start(path: str, settings: dict[str, object]) -> None:
+    """Ask the agent's service to start a run.
 
     Raise a 409 with the service's reason if it refuses, and a 503 if it can't be
     reached.
     """
     try:
-        response = httpx.post(
-            f"{address()}/api/dispatches", json={"agents": agents}, timeout=TIMEOUT
-        )
+        response = httpx.post(f"{address()}{path}", json=settings, timeout=TIMEOUT)
     except httpx.HTTPError:
         raise HTTPException(503, "The agent's service isn't running.") from None
     if response.status_code == httpx.codes.CONFLICT:

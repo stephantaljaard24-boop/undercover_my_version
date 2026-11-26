@@ -61,7 +61,25 @@ class Dispatcher:
         """Work every claim in the queue that is in progress or waiting."""
         choice = chosen_model()
         run_id = self.backend.create_dispatch(agents, choice.name, choice.effort)
-        return self.run(Run(run_id), self.queue_to_work, agents)
+
+        def claims_to_work() -> list[str]:
+            claim_ids = self.queue_to_work()
+            self.backend.set_run_claims(run_id, claim_ids)
+            return claim_ids
+
+        return self.run(Run(run_id), claims_to_work, agents)
+
+    def evaluate(self, set_name: str, tiny: bool, agents: int) -> list[str]:
+        """Work a new evaluation's copies of a set, whole or tiny.
+
+        A copy that waits for a sign-off is finished, because nobody signs it off.
+        """
+        choice = chosen_model()
+        evaluation = self.backend.create_evaluation(
+            set_name, tiny, agents, choice.name, choice.effort
+        )
+        run = Run(evaluation.run_id, keep_paused=False)
+        return self.run(run, lambda: evaluation.claim_ids, agents)
 
     def queue_to_work(self) -> list[str]:
         """The queue's claims to work, oldest submitted first.
@@ -89,9 +107,7 @@ class Dispatcher:
         """The graph that lists a run's claims and sends each to a claim agent."""
 
         def list_claims(state: Dispatch) -> dict[str, list[str]]:
-            claim_ids = claims_to_work()
-            self.backend.set_run_claims(state["run"].run_id, claim_ids)
-            return {"claim_ids": claim_ids}
+            return {"claim_ids": claims_to_work()}
 
         def fan_out(state: Dispatch) -> list[Send]:
             return [

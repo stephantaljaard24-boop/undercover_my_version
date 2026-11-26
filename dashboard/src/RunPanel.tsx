@@ -1,3 +1,4 @@
+import { ClaimLink } from "./ClaimLink";
 import { DecisionBadge } from "./DecisionBadge";
 import {
   formatCost,
@@ -8,14 +9,7 @@ import {
 } from "./labels";
 import { formatCents } from "./money";
 import type { Dispatch, RunClaim, Summary } from "./runs";
-
-function ClaimLink({ claimId }: Readonly<{ claimId: string }>) {
-  return (
-    <a className="mono" href={`#/claims/${claimId}`}>
-      {claimId}
-    </a>
-  );
-}
+import { Total } from "./Total";
 
 function ClaimList({
   title,
@@ -33,15 +27,6 @@ function ClaimList({
         ))}
       </ul>
     </>
-  );
-}
-
-function Total({ label, value }: Readonly<{ label: string; value: string }>) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd className="mono">{value}</dd>
-    </div>
   );
 }
 

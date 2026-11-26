@@ -10,6 +10,8 @@ afterEach(() => {
 
 function respond(url: string): Response {
   if (url.startsWith("/api/instructions/")) return new Response("Be careful.");
+  if (url.startsWith("/api/evaluations/"))
+    return new Response("", { status: 404 });
   return Response.json(url === "/api/dispatches/current" ? null : []);
 }
 
@@ -35,6 +37,16 @@ it("follows the hash to the instructions and a claim", async () => {
     window.location.hash = "#/instructions";
   });
   expect(await screen.findAllByText("Be careful.")).toBeDefined();
+  act(() => {
+    window.location.hash = "#/scoreboard";
+  });
+  expect(await screen.findByText("No evaluations yet.")).toBeDefined();
+  act(() => {
+    window.location.hash = "#/evaluations/evaluation-1a2b3c4d";
+  });
+  expect(
+    await screen.findByText("The evaluation could not be loaded."),
+  ).toBeDefined();
   act(() => {
     window.location.hash = "#/claims/CLM-1001";
   });

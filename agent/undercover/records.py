@@ -89,6 +89,13 @@ class PayoutCalculation(BaseModel):
     needs_sign_off: bool
 
 
+class NewEvaluation(BaseModel):
+    """An evaluation that has just been recorded, with the copies it works."""
+
+    run_id: str
+    claim_ids: list[str]
+
+
 class QueuedClaim(BaseModel):
     """A claim in the queue: when it came in, and where it stands."""
 

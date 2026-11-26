@@ -105,10 +105,12 @@ function backend(
   steps: object[] = [],
   earlier = true,
   reads: object[] = [],
+  evaluation: object | null = null,
 ) {
   return vi.fn((url: string) => {
     let body: unknown = { ...claim, ...overrides };
     if (url === "/api/handlers") body = handlers;
+    else if (url.endsWith("/evaluation")) body = evaluation;
     else if (url.endsWith("/steps")) body = steps;
     else if (url.endsWith("/reads")) body = reads;
     else if (url.startsWith("/api/policies/")) body = policy;
@@ -213,6 +215,34 @@ it("keeps watching an approved claim until it is paid", async () => {
   paid = true;
   await act(() => vi.advanceTimersByTimeAsync(2000));
   expect(screen.getByText("Paid $340.50.")).toBeDefined();
+  const calls = fetchMock.mock.calls.length;
+  await act(() => vi.advanceTimersByTimeAsync(10000));
+  expect(fetchMock.mock.calls).toHaveLength(calls);
+});
+
+it("shows a held copy with no sign-off form and a link back", async () => {
+  const held = {
+    status: "awaiting_sign_off",
+    decision: { ...decision, payout: "1500.00" },
+  };
+  const fetchMock = backend(held, [], true, [], {
+    run_id: "evaluation-1a2b3c4d",
+  });
+  await show(fetchMock);
+  expect(
+    screen.getByText(
+      "Held for a sign-off. A copy is never signed off or paid.",
+    ),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull();
+  expect(screen.queryByLabelText("Sign off as")).toBeNull();
+  expect(screen.queryByText(/Payment blocked/)).toBeNull();
+  expect(
+    screen
+      .getByRole("link", { name: "Back to the evaluation" })
+      .getAttribute("href"),
+  ).toBe("#/evaluations/evaluation-1a2b3c4d");
+  expect(screen.queryByRole("link", { name: "Back to the queue" })).toBeNull();
   const calls = fetchMock.mock.calls.length;
   await act(() => vi.advanceTimersByTimeAsync(10000));
   expect(fetchMock.mock.calls).toHaveLength(calls);

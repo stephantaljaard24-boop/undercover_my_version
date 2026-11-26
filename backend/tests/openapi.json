@@ -510,6 +510,372 @@
         "title": "Document",
         "type": "object"
       },
+      "Evaluation": {
+        "description": "An evaluation, with its measures once it has ended.",
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "claim_count": {
+            "title": "Claim Count",
+            "type": "integer"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "evaluation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "measures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "set_name": {
+            "enum": [
+              "evaluation",
+              "held_out"
+            ],
+            "title": "Set Name",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tiny": {
+            "title": "Tiny",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "status",
+          "agents",
+          "model",
+          "effort",
+          "started_at",
+          "finished_at",
+          "set_name",
+          "tiny",
+          "claim_count",
+          "measures"
+        ],
+        "title": "Evaluation",
+        "type": "object"
+      },
+      "EvaluationClaim": {
+        "description": "A copy's answer beside the handlers' decision on its original.",
+        "properties": {
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "decline",
+                  "refer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "handler_decision": {
+            "enum": [
+              "approve",
+              "decline",
+              "refer"
+            ],
+            "title": "Handler Decision",
+            "type": "string"
+          },
+          "handler_payout": {
+            "title": "Handler Payout",
+            "type": "string"
+          },
+          "milliseconds": {
+            "title": "Milliseconds",
+            "type": "integer"
+          },
+          "miss": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miss"
+          },
+          "original_id": {
+            "title": "Original Id",
+            "type": "string"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "in_progress",
+              "awaiting_sign_off",
+              "decided",
+              "needs_handler"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "status",
+          "decision",
+          "payout",
+          "started_at",
+          "cost",
+          "milliseconds",
+          "original_id",
+          "explanation",
+          "handler_decision",
+          "handler_payout",
+          "miss"
+        ],
+        "title": "EvaluationClaim",
+        "type": "object"
+      },
+      "EvaluationDetail": {
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "claim_count": {
+            "title": "Claim Count",
+            "type": "integer"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationClaim"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "evaluation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "measures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "set_name": {
+            "enum": [
+              "evaluation",
+              "held_out"
+            ],
+            "title": "Set Name",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tiny": {
+            "title": "Tiny",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "status",
+          "agents",
+          "model",
+          "effort",
+          "started_at",
+          "finished_at",
+          "set_name",
+          "tiny",
+          "claim_count",
+          "measures",
+          "claims"
+        ],
+        "title": "EvaluationDetail",
+        "type": "object"
+      },
+      "EvaluationRef": {
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "EvaluationRef",
+        "type": "object"
+      },
+      "EvaluationStart": {
+        "description": "What a handler starts an evaluation with: a set, whole or tiny, and N.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "set_name": {
+            "enum": [
+              "evaluation",
+              "held_out"
+            ],
+            "title": "Set Name",
+            "type": "string"
+          },
+          "tiny": {
+            "title": "Tiny",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agents",
+          "set_name",
+          "tiny"
+        ],
+        "title": "EvaluationStart",
+        "type": "object"
+      },
       "Failure": {
         "properties": {
           "reason": {
@@ -617,6 +983,57 @@
           "amount"
         ],
         "title": "Item",
+        "type": "object"
+      },
+      "Measures": {
+        "description": "How an evaluation did: its answers, its cost and its time.",
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "string"
+          },
+          "cost_of_mistakes": {
+            "title": "Cost Of Mistakes",
+            "type": "string"
+          },
+          "cost_per_claim": {
+            "title": "Cost Per Claim",
+            "type": "string"
+          },
+          "decision_accuracy": {
+            "title": "Decision Accuracy",
+            "type": "string"
+          },
+          "milliseconds_per_claim": {
+            "title": "Milliseconds Per Claim",
+            "type": "integer"
+          },
+          "run_milliseconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Milliseconds"
+          },
+          "straight_through": {
+            "title": "Straight Through",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_accuracy",
+          "accuracy",
+          "cost_of_mistakes",
+          "straight_through",
+          "cost_per_claim",
+          "milliseconds_per_claim",
+          "run_milliseconds"
+        ],
+        "title": "Measures",
         "type": "object"
       },
       "ModelCall-Input": {
@@ -731,6 +1148,123 @@
           "effort"
         ],
         "title": "NewDispatch",
+        "type": "object"
+      },
+      "NewEvaluation": {
+        "description": "What an evaluation is recorded with.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "effort": {
+            "minLength": 1,
+            "title": "Effort",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "set_name": {
+            "enum": [
+              "evaluation",
+              "held_out"
+            ],
+            "title": "Set Name",
+            "type": "string"
+          },
+          "tiny": {
+            "title": "Tiny",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agents",
+          "model",
+          "effort",
+          "set_name",
+          "tiny"
+        ],
+        "title": "NewEvaluation",
+        "type": "object"
+      },
+      "NewEvaluationRun": {
+        "description": "A new evaluation, with the copies it is to work.",
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "claim_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claim Ids",
+            "type": "array"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "evaluation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "status",
+          "agents",
+          "model",
+          "effort",
+          "started_at",
+          "finished_at",
+          "claim_ids"
+        ],
+        "title": "NewEvaluationRun",
         "type": "object"
       },
       "Payment": {
@@ -1530,6 +2064,54 @@
         "summary": "Record Decision"
       }
     },
+    "/api/claims/{claim_id}/evaluation": {
+      "get": {
+        "description": "Get the evaluation a claim is a copy for, or nothing for a claim of ours.",
+        "operationId": "get_claim_evaluation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/EvaluationRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Claim Evaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Claim Evaluation"
+      }
+    },
     "/api/claims/{claim_id}/fail": {
       "post": {
         "description": "Record a failed attempt on a claim in progress and send it back to waiting.",
@@ -2200,6 +2782,106 @@
         "summary": "Get Contents"
       }
     },
+    "/api/evaluations": {
+      "get": {
+        "description": "List the evaluations, newest first, with their measures.",
+        "operationId": "list_evaluations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Evaluation"
+                  },
+                  "title": "Response List Evaluations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Evaluations"
+      },
+      "post": {
+        "description": "Ask the agent to start an evaluation with N claim agents at once.",
+        "operationId": "start_evaluation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Evaluation"
+      }
+    },
+    "/api/evaluations/{run_id}": {
+      "get": {
+        "description": "Get an evaluation with each claim's answer beside the handler's.",
+        "operationId": "get_evaluation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evaluation"
+      }
+    },
     "/api/handlers": {
       "get": {
         "description": "List the handlers, who may sign off a payout over the limit.",
@@ -2342,6 +3024,45 @@
           }
         },
         "summary": "Create Dispatch"
+      }
+    },
+    "/api/runs/evaluations": {
+      "post": {
+        "description": "Record a new evaluation, running, with its own copies of a set's claims.",
+        "operationId": "create_evaluation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEvaluation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewEvaluationRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Evaluation"
       }
     },
     "/api/runs/stop-running": {

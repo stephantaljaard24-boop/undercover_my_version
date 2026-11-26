@@ -1,12 +1,12 @@
-"""The agent's service: the backend asks it to start a dispatch, and tells it when a
-handler has signed off a claim. One run goes at a time."""
+"""The agent's service: the backend asks it to start a dispatch or an evaluation, and
+tells it when a handler has signed off a claim. One run goes at a time."""
 
 import logging
 import threading
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -38,6 +38,11 @@ class DispatchSettings(BaseModel):
     agents: Annotated[int, Field(ge=1, le=MAX_AGENTS)]
 
 
+class EvaluationSettings(DispatchSettings):
+    set_name: Literal["evaluation", "held_out"]
+    tiny: bool
+
+
 @contextmanager
 def open_claims() -> Iterator[ClaimAgent]:
     """The claim agent on the real backend and the real database."""
@@ -59,11 +64,11 @@ def carry_on(claim_id: str) -> None:
         logger.info(claims.carry_on(claim_id, paused_only=True).line)
 
 
-def dispatch(agents: int) -> None:
-    """Run one dispatch, then let the next run start."""
+def run_one(work: Callable[[Dispatcher], object]) -> None:
+    """Do one run's work with a dispatcher, then let the next run start."""
     try:
         with open_dispatcher() as dispatcher:
-            dispatcher.dispatch(agents)
+            work(dispatcher)
     finally:
         run_lock.release()
 
@@ -122,5 +127,20 @@ def start_dispatch(
 ) -> DispatchSettings:
     """Start a dispatch of the queue, once the answer is sent."""
     take_run_lock()
-    tasks.add_task(dispatch, settings.agents)
+    tasks.add_task(run_one, lambda dispatcher: dispatcher.dispatch(settings.agents))
+    return settings
+
+
+@app.post("/api/evaluations", operation_id="start_evaluation", status_code=202)
+def start_evaluation(
+    settings: EvaluationSettings, tasks: BackgroundTasks
+) -> EvaluationSettings:
+    """Start an evaluation of a labelled set, once the answer is sent."""
+    take_run_lock()
+    tasks.add_task(
+        run_one,
+        lambda dispatcher: dispatcher.evaluate(
+            settings.set_name, settings.tiny, settings.agents
+        ),
+    )
     return settings

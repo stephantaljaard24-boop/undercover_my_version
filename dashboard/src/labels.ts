@@ -1,5 +1,6 @@
 import type { SectionRead, Status, Verdict } from "./api";
-import type { RunStatus } from "./runs";
+import { formatCents } from "./money";
+import type { Evaluation, Measures, RunStatus, SetName } from "./runs";
 
 export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting",
@@ -25,6 +26,50 @@ export const VERDICT_LABELS: Record<Verdict, string> = {
   decline: "Declined",
   refer: "Referred",
 };
+
+export const SET_LABELS: Record<SetName, string> = {
+  evaluation: "Evaluation set",
+  held_out: "Held-out set",
+};
+
+/** Name an evaluation by its set, saying when it is only the tiny claims. */
+export function setTitle({
+  set_name,
+  tiny,
+}: Pick<Evaluation, "set_name" | "tiny">): string {
+  return tiny ? `${SET_LABELS[set_name]}, tiny` : SET_LABELS[set_name];
+}
+
+/** Show a share of claims, such as "0.8400", as 84%. */
+export function formatShare(share: string): string {
+  return `${String(Math.round(Number(share) * 100))}%`;
+}
+
+/** The measures of an evaluation, in the order the scoreboard shows them. */
+export const MEASURES: {
+  label: string;
+  value: (measures: Measures) => string;
+}[] = [
+  {
+    label: "Decision accuracy",
+    value: (m) => formatShare(m.decision_accuracy),
+  },
+  { label: "Accuracy", value: (m) => formatShare(m.accuracy) },
+  { label: "Cost of mistakes", value: (m) => formatCents(m.cost_of_mistakes) },
+  { label: "Straight-through", value: (m) => formatShare(m.straight_through) },
+  { label: "Cost per claim", value: (m) => formatCost(m.cost_per_claim) },
+  {
+    label: "Time per claim",
+    value: (m) => formatDuration(m.milliseconds_per_claim),
+  },
+  {
+    label: "Run time",
+    value: (m) =>
+      m.run_milliseconds === null
+        ? "Not finished"
+        : formatDuration(m.run_milliseconds),
+  },
+];
 
 /** Show a model cost in dollars, such as "0.000532", as $0.000532. */
 export function formatCost(cost: string): string {

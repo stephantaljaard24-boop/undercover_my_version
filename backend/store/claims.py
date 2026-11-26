@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import (
     Connection,
+    Executable,
     RowMapping,
     Select,
     exists,
@@ -30,6 +31,7 @@ from backend.models import (
     Status,
     Step,
 )
+from backend.run_models import Copy
 from backend.schema import claims, customers, decisions, payments, policies, sign_offs
 from backend.store.statements import found, one, write
 
@@ -94,6 +96,29 @@ def claim_detail(conn: Connection, claim_id: str) -> ClaimDetail:
     )
 
 
+def queue_records(conn: Connection, claim_ids: list[str]) -> dict[str, str]:
+    """The records of claims of the queue, by claim id."""
+    query = select(claims.c.claim_id, claims.c.data).where(
+        claims.c.claim_id.in_(claim_ids), claims.c.evaluation_id.is_(None)
+    )
+    return {row.claim_id: row.data for row in conn.execute(query)}
+
+
+def insert_copies(run_id: str, copies: list[Copy]) -> Executable:
+    """Add an evaluation's copies, waiting and marked as its own."""
+    return insert(claims).values(
+        [
+            {
+                "claim_id": copy.claim_id,
+                "data": copy.data,
+                "status": "waiting",
+                "evaluation_id": run_id,
+            }
+            for copy in copies
+        ]
+    )
+
+
 def claim_summaries(conn: Connection) -> list[ClaimSummary]:
     """Every claim in the queue, with its customer's name and its decision."""
     names = {
@@ -105,6 +130,7 @@ def claim_summaries(conn: Connection) -> list[ClaimSummary]:
         .select_from(
             claims.outerjoin(decisions, decisions.c.claim_id == claims.c.claim_id)
         )
+        .where(claims.c.evaluation_id.is_(None))
         .order_by(claims.c.claim_id)
     ).mappings()
     summaries = []

@@ -11,6 +11,7 @@ from backend.models import Money, Status, Verdict
 # The most claim agents that may work at once.
 MAX_AGENTS = 25
 MICRODOLLAR = Decimal("0.000001")
+TEN_THOUSANDTH = Decimal("0.0001")
 
 Count = Annotated[int, Field(ge=0)]
 Agents = Annotated[int, Field(ge=1, le=MAX_AGENTS)]
@@ -19,6 +20,13 @@ Cost = Annotated[
     Decimal,
     PlainSerializer(lambda d: str(d.quantize(MICRODOLLAR)), return_type=str),
 ]
+# A share of an evaluation's claims, from 0 to 1, sent to four places.
+Share = Annotated[
+    Decimal,
+    PlainSerializer(lambda d: str(d.quantize(TEN_THOUSANDTH)), return_type=str),
+]
+# The labelled sets an evaluation can copy.
+SetName = Literal["evaluation", "held_out"]
 RunKind = Literal["dispatch", "evaluation"]
 RunStatus = Literal["running", "finished", "stopped"]
 
@@ -53,6 +61,20 @@ class NewDispatch(BaseModel):
     effort: Annotated[str, Field(min_length=1)]
 
 
+class EvaluationStart(DispatchStart):
+    """What a handler starts an evaluation with: a set, whole or tiny, and N."""
+
+    set_name: SetName
+    tiny: bool
+
+
+class NewEvaluation(NewDispatch):
+    """What an evaluation is recorded with."""
+
+    set_name: SetName
+    tiny: bool
+
+
 class RunClaims(BaseModel):
     claim_ids: list[str]
 
@@ -66,6 +88,41 @@ class Run(BaseModel):
     effort: str
     started_at: datetime
     finished_at: datetime | None
+
+
+class NewEvaluationRun(Run):
+    """A new evaluation, with the copies it is to work."""
+
+    claim_ids: list[str]
+
+
+class EvaluationRun(Run):
+    set_name: SetName
+    tiny: bool
+
+
+class HandlerDecision(BaseModel):
+    """The handlers' decision on a claim of a labelled set."""
+
+    claim_id: str
+    decision: Verdict
+    payout: Decimal
+
+
+class Copy(BaseModel):
+    """A claim copied for an evaluation: its new id, record and original."""
+
+    claim_id: str
+    original_id: str
+    data: str
+
+
+class CopyNote(BaseModel):
+    """Which claim a copy was made from, and why the agent decided as it did."""
+
+    claim_id: str
+    original_id: str
+    explanation: str | None
 
 
 class RunClaim(BaseModel):
@@ -105,3 +162,41 @@ class Dispatch(Run):
     milliseconds: int
     run_milliseconds: int | None
     summary: Summary | None
+
+
+class Measures(BaseModel):
+    """How an evaluation did: its answers, its cost and its time."""
+
+    decision_accuracy: Share
+    accuracy: Share
+    cost_of_mistakes: Money
+    straight_through: Share
+    cost_per_claim: Cost
+    milliseconds_per_claim: int
+    run_milliseconds: int | None
+
+
+class EvaluationClaim(RunClaim):
+    """A copy's answer beside the handlers' decision on its original."""
+
+    original_id: str
+    explanation: str | None
+    handler_decision: Verdict
+    handler_payout: Money
+    # True when the answer is not right. None while there is no answer yet.
+    miss: bool | None
+
+
+class Evaluation(EvaluationRun):
+    """An evaluation, with its measures once it has ended."""
+
+    claim_count: int
+    measures: Measures | None
+
+
+class EvaluationDetail(Evaluation):
+    claims: list[EvaluationClaim]
+
+
+class EvaluationRef(BaseModel):
+    run_id: str

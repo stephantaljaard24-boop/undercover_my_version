@@ -1,6 +1,14 @@
 """The tables, written once for SQLite and Postgres. Money and records are text."""
 
-from sqlalchemy import Column, Integer, MetaData, Table, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Integer,
+    MetaData,
+    Table,
+    Text,
+    UniqueConstraint,
+)
 
 metadata = MetaData()
 
@@ -13,6 +21,8 @@ claims = Table(
     Column("attempts", Integer, nullable=False, server_default="0"),
     Column("thread_id", Text),
     Column("started_at", Text),
+    # The evaluation a copy was made for. A claim of the queue has none.
+    Column("evaluation_id", Text),
 )
 policies = Table(
     "policies",
@@ -72,6 +82,9 @@ runs = Table(
     Column("started_at", Text, nullable=False),
     Column("finished_at", Text),
     Column("summary", Text),
+    # The labelled set an evaluation copies, and whether it is only the tiny part.
+    Column("set_name", Text),
+    Column("tiny", Boolean),
 )
 sign_offs = Table(
     "sign_offs",
@@ -105,5 +118,24 @@ run_claims = Table(
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("run_id", Text, nullable=False),
     Column("claim_id", Text, nullable=False),
+    # The claim an evaluation's copy was made from.
+    Column("original_id", Text),
     UniqueConstraint("run_id", "claim_id"),
+)
+# The answer key: what evaluations are built from and scored against. Only the
+# evaluations read it.
+held_out_claims = Table(
+    "held_out_claims",
+    metadata,
+    Column("claim_id", Text, primary_key=True),
+    Column("data", Text, nullable=False),
+)
+handler_decisions = Table(
+    "handler_decisions",
+    metadata,
+    Column("set_name", Text, primary_key=True),
+    Column("claim_id", Text, primary_key=True),
+    Column("decision", Text, nullable=False),
+    Column("payout", Text, nullable=False),
+    Column("tiny", Boolean, nullable=False),
 )

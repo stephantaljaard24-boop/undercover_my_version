@@ -94,7 +94,8 @@ class ClaimAgent:
 
         A thread with no saved step is started, one that stopped partway is
         carried on, and one that paused is resumed once the backend has the
-        sign-off. With paused_only it does nothing else.
+        sign-off. With paused_only it does nothing else. In a run that keeps no
+        paused work, a claim that pauses is finished and its progress deleted.
         """
         backend = self.backend
         run_id = run.run_id if run else None
@@ -112,6 +113,8 @@ class ClaimAgent:
                 if state.interrupts:
                     signed = backend.claim(claim_id).sign_off
                     if signed is None:
+                        if run and not run.keep_paused:
+                            saver.delete_thread(thread_id)
                         return
                     graph_input = Command(resume={"handler": signed.signed_off_by})
                 elif paused_only or (state.values and not state.next):

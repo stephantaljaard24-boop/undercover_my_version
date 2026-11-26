@@ -57,6 +57,30 @@ export async function createDispatch(agents: number): Promise<string> {
   return runId;
 }
 
+/** Record a new evaluation, which makes its own copies of a set's claims. */
+export async function createEvaluation(
+  setName: "evaluation" | "held_out",
+  tiny: boolean,
+  agents: number,
+): Promise<{ runId: string; claimIds: string[] }> {
+  const response = await fetch(`${API}/runs/evaluations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      set_name: setName,
+      tiny,
+      agents,
+      model: "a-made-up-model",
+      effort: "low",
+    }),
+  });
+  const run = (await response.json()) as {
+    run_id: string;
+    claim_ids: string[];
+  };
+  return { runId: run.run_id, claimIds: run.claim_ids };
+}
+
 export async function setRunClaims(
   runId: string,
   claimIds: string[],
