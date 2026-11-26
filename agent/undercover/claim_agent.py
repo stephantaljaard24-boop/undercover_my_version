@@ -123,14 +123,14 @@ class ClaimAgent:
                     graph_input = None
                 else:
                     graph_input = initial_input(claim_id)
-                outcome = run_graph(
+                paused = run_graph(
                     graph,
                     graph_input,
                     thread_id,
                     on_step=lambda kind, text: backend.add_step(claim_id, kind, text),
                     tags=[claim_id, run_id] if run_id else [claim_id],
                 )
-                if not outcome.paused:
+                if not paused:
                     return
 
     def settle(

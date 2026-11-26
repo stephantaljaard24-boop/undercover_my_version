@@ -45,8 +45,8 @@ export function StartEvaluation({
             setTiny(event.target.value === "tiny");
           }}
         >
-          <option value="all">All 25 claims</option>
-          <option value="tiny">Tiny: 5 claims</option>
+          <option value="all">Whole set</option>
+          <option value="tiny">Tiny: five claims</option>
         </select>
       </div>
     </StartForm>

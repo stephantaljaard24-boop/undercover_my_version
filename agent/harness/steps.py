@@ -2,7 +2,6 @@
 
 import json
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
@@ -13,14 +12,6 @@ from agent.harness import tracing
 
 RESULT_LIMIT = 400
 PAUSED = "paused"
-
-
-@dataclass
-class Outcome:
-    """How a run ended: its last reply, and whether it is waiting to be resumed."""
-
-    reply: str
-    paused: bool
 
 
 def steps_of(message: BaseMessage) -> list[tuple[str, str]]:
@@ -73,19 +64,19 @@ def run_graph(
     thread_id: str,
     on_step: Callable[[str, str], object] | None = None,
     tags: list[str] | None = None,
-) -> Outcome:
-    """Run a graph, hand each step to on_step, and say how the run ended."""
-    outcome = Outcome(reply="", paused=False)
+) -> bool:
+    """Run a graph and hand each step to on_step.
+
+    True when the run paused and is waiting to be resumed.
+    """
+    paused = False
     try:
         for kind, text in stream_steps(graph, graph_input, thread_id, tags):
             if kind == PAUSED:
-                outcome.paused = True
-                continue
-            if on_step:
+                paused = True
+            elif on_step:
                 on_step(kind, text)
-            if kind == "reply":
-                outcome.reply = text
     finally:
         if tags is not None:
             tracing.flush()
-    return outcome
+    return paused

@@ -1,5 +1,6 @@
 """The queries for runs, the claims they work and what the work used."""
 
+from collections import defaultdict
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -146,20 +147,14 @@ def summary_of(conn: Connection, run_id: str) -> Summary | None:
     return Summary.model_validate_json(text) if text else None
 
 
-def spent(conn: Connection, run_id: str, table, column) -> list[tuple[str, object]]:
-    """What a run recorded in one usage table, as (claim id, amount)."""
-    query = select(table.c.claim_id, column).where(table.c.run_id == run_id)
-    return [(row[0], row[1]) for row in conn.execute(query)]
-
-
 def run_claims_of(conn: Connection, run_id: str) -> list[RunClaim]:
     """A run's claims in order, each with where it stands and what the run spent."""
-    costs: dict[str, Decimal] = {}
-    for claim_id, cost in spent(conn, run_id, model_calls, model_calls.c.cost):
-        costs[claim_id] = costs.get(claim_id, Decimal(0)) + Decimal(str(cost))
-    times: dict[str, int] = {}
-    for claim_id, taken in spent(conn, run_id, work_times, work_times.c.milliseconds):
-        times[claim_id] = times.get(claim_id, 0) + int(str(taken))
+    costs: defaultdict[str, Decimal] = defaultdict(Decimal)
+    for row in conn.execute(select(model_calls).where(model_calls.c.run_id == run_id)):
+        costs[row.claim_id] += Decimal(row.cost)
+    times: defaultdict[str, int] = defaultdict(int)
+    for row in conn.execute(select(work_times).where(work_times.c.run_id == run_id)):
+        times[row.claim_id] += row.milliseconds
     query = (
         select(
             claims.c.claim_id,
@@ -179,8 +174,8 @@ def run_claims_of(conn: Connection, run_id: str) -> list[RunClaim]:
     return [
         RunClaim(
             **row,
-            cost=costs.get(row["claim_id"], Decimal(0)),
-            milliseconds=times.get(row["claim_id"], 0),
+            cost=costs[row["claim_id"]],
+            milliseconds=times[row["claim_id"]],
         )
         for row in conn.execute(query).mappings()
     ]
