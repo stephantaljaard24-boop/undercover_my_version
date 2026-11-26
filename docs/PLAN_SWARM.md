@@ -312,5 +312,5 @@ Read the whole diff as a reviewer would, fix what I'd ask to change, then run `n
 - [x] **11. Typed answers.** `rg -n "status_code|\.json\(\)" agent backend --glob "!**/tests/**"` finds them only in the two clients and the routes. (Only the two clients read a response; the other matches are status codes that routes declare.)
 - [x] **12. Instructions are goals and limits.** `test_instructions.py` passes, and `git diff` shows `claim.md` unchanged. (`claim.md` is unchanged.)
 - [x] **13. The answer key.** The layout tests from Phase 4 pass; `rg -ni "evals|handler_decisions|held_out" agent --glob "!**/tests/**"` finds only the request that starts an evaluation by its set's name. (The one match is the service's request to start an evaluation.)
-- [x] `git log` shows a commit for each phase with the hook passing, no `--no-verify`, nothing pushed, and no file from outside the build. (Eight commits, nothing pushed.)
+- [x] `git log` shows a commit for each phase with the hook passing, no `--no-verify`, nothing pushed, and no file from outside the build. (One for each phase and one for each fix, nothing pushed.)
 - [x] `npm run check` passes, and I report the results. (266 Python tests at 99% coverage, 51 vitest at 99%, 16 Playwright, with `.env` moved away.)
