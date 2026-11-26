@@ -8,7 +8,20 @@ import {
   recordUsage,
   setRunClaims,
   startClaim,
+  startsReceived,
 } from "./support";
+
+test("a dispatch started on the dashboard reaches the agent with N", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const agents = page.getByLabel("Claim agents at once");
+  await expect(agents).toHaveValue("3");
+  await agents.fill("7");
+  await page.getByRole("button", { name: "Start dispatch" }).click();
+  await expect.poll(startsReceived).toContainEqual({ agents: 7 });
+  await expect(page.getByRole("alert")).toBeHidden();
+});
 
 test("the run panel follows a dispatch and shows its summary", async ({
   page,

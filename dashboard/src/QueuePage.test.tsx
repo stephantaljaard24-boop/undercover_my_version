@@ -156,6 +156,11 @@ it("shows the current dispatch above the queue", async () => {
   ).toHaveLength(6);
 });
 
+it("offers to start a dispatch, with or without one before", async () => {
+  await show(backend());
+  expect(screen.getByRole("form", { name: "Start a dispatch" })).toBeDefined();
+});
+
 it("shows no run panel when there has been no dispatch", async () => {
   await show(backend());
   expect(screen.queryByRole("region", { name: "Current dispatch" })).toBeNull();

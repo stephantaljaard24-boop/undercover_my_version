@@ -1,8 +1,23 @@
 import type { Status, Verdict } from "./api";
-import { get } from "./http";
+import { get, post } from "./http";
 import { toCents } from "./money";
 
 export type RunStatus = "running" | "finished" | "stopped";
+
+/** The most claim agents that may work at once, and how many a form starts with. */
+export const MAX_AGENTS = 25;
+export const DEFAULT_AGENTS = 3;
+
+/** True for a whole number of claim agents from 1 to the most allowed. */
+export function isAgentCount(text: string): boolean {
+  const count = Number(text);
+  return Number.isInteger(count) && count >= 1 && count <= MAX_AGENTS;
+}
+
+/** Start a dispatch of the queue with this many claim agents at once. */
+export async function startDispatch(agents: number): Promise<void> {
+  await post("/api/dispatches", { agents });
+}
 
 /** One claim of a run: where it stands now, and what the run spent on it. */
 export interface RunClaim {

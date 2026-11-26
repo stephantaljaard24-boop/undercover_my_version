@@ -179,13 +179,13 @@ Dashboard (`dashboard/src/`): `http.ts` (new: requests and the backend's reason 
 
 **Success criteria**
 
-- [ ] `uv run pytest -q agent` passes, with tests that a start creates a dispatch with N and works the queue; a second start is refused while it runs and accepted after; start-up marks a running run stopped and refuses starts until then; a broken dispatch is marked stopped and frees the lock; 0 and 26 give 422; and the service's operations follow the API rules.
-- [ ] `uv run pytest -q backend` passes, with tests that the start passes N on and writes no row, and gives 409 and 503 with their reasons.
-- [ ] The claim agent's tools are unchanged, so it has none that starts a run.
-- [ ] `vitest` passes, covering the field's default and limits, the call, and both refusals.
-- [ ] `e2e/run.spec.ts` chooses 7, starts a dispatch on the dashboard and finds that the stand-in received 7.
-- [ ] Through the Playwright MCP server on a local backend with no agent service, "Start dispatch" says the service isn't running.
-- [ ] The saved API is updated, and `npm run check` passes.
+- [x] `uv run pytest -q agent` passes, with tests that a start creates a dispatch with N and works the queue; a second start is refused while it runs and accepted after; start-up marks a running run stopped and refuses starts until then; a broken dispatch is marked stopped and frees the lock; 0 and 26 give 422; and the service's operations follow the API rules.
+- [x] `uv run pytest -q backend` passes, with tests that the start passes N on and writes no row, and gives 409 and 503 with their reasons.
+- [x] The claim agent's tools are unchanged, so it has none that starts a run.
+- [x] `vitest` passes, covering the field's default and limits, the call, and both refusals.
+- [x] `e2e/run.spec.ts` chooses 7, starts a dispatch on the dashboard and finds that the stand-in received 7.
+- [x] Through the Playwright MCP server on a local backend with no agent service, "Start dispatch" says the service isn't running.
+- [x] The saved API is updated, and `npm run check` passes.
 
 ## Phase 4: evaluations and the scoreboard
 

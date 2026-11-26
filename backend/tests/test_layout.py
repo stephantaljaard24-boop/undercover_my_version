@@ -59,5 +59,6 @@ def test_the_agents_address_is_written_only_in_its_client():
         for p in SOURCES
         if "UNDERCOVER_AGENT" in p.read_text(encoding="utf-8")
         or "/resume" in p.read_text(encoding="utf-8")
+        or "{address()}" in p.read_text(encoding="utf-8")
     ]
-    assert named == ["agent_client.py"]
+    assert named == ["agent_service.py"]

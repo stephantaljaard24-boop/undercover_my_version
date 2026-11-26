@@ -39,6 +39,12 @@ class WorkTime(BaseModel):
     milliseconds: Count
 
 
+class DispatchStart(BaseModel):
+    """What a handler starts a dispatch with."""
+
+    agents: Agents
+
+
 class NewDispatch(BaseModel):
     """What a dispatch is started with: claim agents at once, model and effort."""
 

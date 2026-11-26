@@ -4,6 +4,7 @@ import { formatCents } from "./money";
 import { formatDate, formatType, STATUS_LABELS } from "./labels";
 import { RunPanel } from "./RunPanel";
 import { fetchCurrentDispatch } from "./runs";
+import { StartDispatch } from "./StartDispatch";
 import { usePolling } from "./usePolling";
 
 const QUEUE_POLL_MS = 3000;
@@ -22,7 +23,7 @@ async function loadQueue() {
 }
 
 export function QueuePage() {
-  const { data, failed } = usePolling(loadQueue, keepPolling);
+  const { data, failed, reload } = usePolling(loadQueue, keepPolling);
 
   if (!data) {
     return (
@@ -36,6 +37,7 @@ export function QueuePage() {
   return (
     <>
       <h1>Claims queue</h1>
+      <StartDispatch onStarted={reload} />
       {run && <RunPanel run={run} />}
       <section className="counts" aria-label="Claims by status">
         {STATUSES.map((status) => (

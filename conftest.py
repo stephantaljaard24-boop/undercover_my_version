@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import agent_client
+from backend import agent_service
 from backend.main import app
 from backend.seed import seed
 
@@ -16,8 +16,16 @@ def sqlite_only(monkeypatch):
 def notified(monkeypatch) -> list[str]:
     """The claims the backend told the agent about. No test reaches a real service."""
     claims: list[str] = []
-    monkeypatch.setattr(agent_client, "notify_signed_off", claims.append)
+    monkeypatch.setattr(agent_service, "notify_signed_off", claims.append)
     return claims
+
+
+@pytest.fixture(autouse=True)
+def started(monkeypatch) -> list[int]:
+    """The N of each dispatch the backend asked the agent to start."""
+    agents: list[int] = []
+    monkeypatch.setattr(agent_service, "start_dispatch", agents.append)
+    return agents
 
 
 @pytest.fixture

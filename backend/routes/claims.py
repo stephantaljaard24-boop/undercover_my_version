@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, BackgroundTasks
 
-from backend import agent_client, payout, rules
+from backend import agent_service, payout, rules
 from backend.models import (
     Amount,
     ClaimDetail,
@@ -108,7 +108,7 @@ def sign_off_claim(
     handler = rules.signing_handler(choice.handler_id)
     rules.require_status(claim_id, claim.status, "awaiting_sign_off")
     claims.add_sign_off(conn, claim_id, handler)
-    tasks.add_task(agent_client.notify_signed_off, claim_id)
+    tasks.add_task(agent_service.notify_signed_off, claim_id)
     return claims.claim_detail(conn, claim_id)
 
 

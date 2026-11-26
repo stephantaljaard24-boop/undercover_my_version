@@ -471,6 +471,22 @@
         "title": "Dispatch",
         "type": "object"
       },
+      "DispatchStart": {
+        "description": "What a handler starts a dispatch with.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agents"
+        ],
+        "title": "DispatchStart",
+        "type": "object"
+      },
       "Document": {
         "properties": {
           "content": {
@@ -2076,6 +2092,45 @@
           }
         },
         "summary": "Get Customer"
+      }
+    },
+    "/api/dispatches": {
+      "post": {
+        "description": "Ask the agent to start a dispatch with N claim agents at once.",
+        "operationId": "start_dispatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Dispatch"
       }
     },
     "/api/dispatches/current": {

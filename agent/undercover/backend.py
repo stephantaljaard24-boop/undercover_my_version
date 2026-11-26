@@ -55,6 +55,14 @@ class Backend:
     ) -> None:
         self.client.close()
 
+    def is_up(self) -> bool:
+        """True once the backend answers."""
+        try:
+            self._send("GET", "/api/health")
+        except httpx.TransportError:
+            return False
+        return True
+
     def _send(self, method: str, path: str, body: object = None) -> httpx.Response:
         """Send a request. A refusal raises Refused and any other failure raises."""
         response = self.client.request(method, path, json=body)

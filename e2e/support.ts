@@ -121,8 +121,16 @@ export async function signOff(
   await post(`/claims/${claimId}/sign-off`, { handler_id: handlerId });
 }
 
+const AGENT = "http://127.0.0.1:8003";
+
 /** The claims the backend has told the stand-in for the agent about. */
 export async function toldToTheAgent(): Promise<string[]> {
-  const response = await fetch("http://127.0.0.1:8003/received");
+  const response = await fetch(`${AGENT}/received`);
   return (await response.json()) as string[];
+}
+
+/** What each run was started with, as the stand-in for the agent received it. */
+export async function startsReceived(): Promise<unknown[]> {
+  const response = await fetch(`${AGENT}/starts`);
+  return (await response.json()) as unknown[];
 }

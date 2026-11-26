@@ -1,14 +1,21 @@
-"""Dispatches as the dashboard sees them."""
+"""Dispatches as the dashboard sees them: starting one, and the latest."""
 
 from fastapi import APIRouter
 
-from backend import rules
+from backend import agent_service, rules
 from backend.routes.dependencies import Db
-from backend.run_models import Dispatch
+from backend.run_models import Dispatch, DispatchStart
 from backend.store import runs
 from backend.summary import total_cost, total_milliseconds
 
 router = APIRouter()
+
+
+@router.post("/dispatches", operation_id="start_dispatch", status_code=202)
+def start_dispatch(start: DispatchStart) -> DispatchStart:
+    """Ask the agent to start a dispatch with N claim agents at once."""
+    agent_service.start_dispatch(start.agents)
+    return start
 
 
 @router.get("/dispatches/current", operation_id="get_current_dispatch")

@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from backend import agent_client, db, rules
-from backend.agent_client import notify_signed_off
+from backend import agent_service, db, rules
+from backend.agent_service import notify_signed_off
 from backend.store import claims
 from backend.tests.test_workflow import APPROVE, decide, pay, start, status
 
@@ -107,7 +107,7 @@ def test_the_agent_is_told_only_after_the_sign_off_is_saved(client, monkeypatch)
         with db.engine().connect() as conn:
             seen.append(claims.claim_detail(conn, claim_id).sign_off is not None)
 
-    monkeypatch.setattr(agent_client, "notify_signed_off", check)
+    monkeypatch.setattr(agent_service, "notify_signed_off", check)
     hold(client)
     sign_off(client)
     assert seen == [True]
@@ -117,7 +117,7 @@ def test_the_sign_off_stands_when_the_agent_cannot_be_reached(client, monkeypatc
     def unreachable(*_args, **_kwargs):
         raise httpx.ConnectError("the agent is not running")
 
-    monkeypatch.setattr(agent_client, "notify_signed_off", notify_signed_off)
+    monkeypatch.setattr(agent_service, "notify_signed_off", notify_signed_off)
     monkeypatch.setattr(httpx, "post", unreachable)
     hold(client)
     response = sign_off(client)

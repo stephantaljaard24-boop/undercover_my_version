@@ -7,8 +7,9 @@ from pathlib import Path
 AGENT = Path(__file__).parent.parent
 FILES = [p for p in AGENT.rglob("*.py") if p.name != "test_layout.py"]
 SOURCES = [p for p in FILES if "tests" not in p.parts]
-HARNESS = [p for p in SOURCES if "harness" in p.parts]
-UNDERCOVER = [p for p in SOURCES if "undercover" in p.parts]
+HARNESS = [p for p in SOURCES if p.parent == AGENT / "harness"]
+# Matched by folder, because the repository may be in a folder of the same name.
+UNDERCOVER = [p for p in SOURCES if p.parent == AGENT / "undercover"]
 DISPATCHER = AGENT / "dispatcher.py"
 MAX_LINES = 300
 BACKEND_PATH = re.compile(
@@ -16,7 +17,11 @@ BACKEND_PATH = re.compile(
 )
 VAGUE_NAMES = {"main.py", "utils.py", "helpers.py", "runner.py"}
 ENTRY_POINTS = ("agent.__main__", "agent.service")
-SERVICE_PATHS = {"/api/health", "/api/claims/{claim_id}/resume"}
+SERVICE_PATHS = {
+    "/api/health",
+    "/api/claims/{claim_id}/resume",
+    "/api/dispatches",
+}
 
 
 def imports(path: Path) -> set[str]:
@@ -55,7 +60,7 @@ def test_the_dispatcher_does_not_import_the_claim_agent():
 
 
 def test_only_the_service_imports_the_dispatcher():
-    assert set(importing(SOURCES, "agent.dispatcher")) <= {"service.py"}
+    assert importing(SOURCES, "agent.dispatcher") == ["service.py"]
 
 
 def test_nothing_in_the_agent_imports_the_backend_server():

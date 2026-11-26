@@ -213,8 +213,42 @@ a {
   color: #ffffff;
 }
 
-.run {
+.run,
+.start {
   margin-bottom: 24px;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.card .error {
+  margin: 0;
+  font-weight: 500;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--page);
+}
+
+.field input[type="number"] {
+  width: 80px;
+  font-family: var(--mono);
 }
 
 .totals {

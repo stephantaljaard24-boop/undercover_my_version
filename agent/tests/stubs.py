@@ -124,6 +124,16 @@ def leave_only(*claim_ids):
                 claims.set_status(conn, f"CLM-{number}", "decided")
 
 
+def unreachable_backend() -> Backend:
+    """A Backend whose server isn't running."""
+
+    class Nothing:
+        def request(self, *_args, **_kwargs):
+            raise httpx.ConnectError("nothing is listening")
+
+    return backend_over(Nothing())
+
+
 def backend_over[B: Backend](client, kind: type[B] = Backend) -> B:  # type: ignore[assignment]
     """A Backend that talks through a test client (which stands in for httpx's)."""
     return kind(cast(httpx.Client, client))
