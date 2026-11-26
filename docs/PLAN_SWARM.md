@@ -299,18 +299,18 @@ All five misses on the evaluation set are claims the handlers referred and the a
 
 Read the whole diff as a reviewer would, fix what I'd ask to change, then run `npm run check`. The checks from `docs/CODE_STANDARDS.md`, each with the search or test that shows it:
 
-- [ ] **1. Simple.** I list every new module and what it does, and cut anything with no use; `rg -n "create_agent|AgentMiddleware" agent` finds nothing.
-- [ ] **2. Comments only when necessary.** `rg -n "^\s*#" backend agent --glob "!**/tests/**"` shows only comments that say why.
-- [ ] **3. Concise, no emojis, no README.** `git status` shows no product README and no change to the root `README.md`; `rg -n "\p{Extended_Pictographic}" backend agent dashboard/src e2e docs` finds none.
-- [ ] **4. Not over-defensive.** I list each `try` and `except` added, each for a reason in the brief.
-- [ ] **5. uv.** `rg -n "python3" package.json lefthook.yml agent backend` finds nothing.
-- [ ] **6. TypeScript strict, no `any`.** `rg -n "\bany\b" dashboard/src e2e --glob "*.ts*"` finds no type; `tsc` passes.
-- [ ] **7. Money.** `rg -n "float\(|: float|Float" backend agent` finds nothing that holds an amount or a cost; `rg -n "parseFloat|Number\(" dashboard/src` finds neither used on one.
-- [ ] **8. One job per module, under 300 lines.** Both layout tests pass; I report the longest files.
-- [ ] **9. Say each thing once.** `rg -n "/api/" agent --glob "!**/tests/**"` finds paths only in `undercover/backend.py` and `service.py`; `rg -n "8002|UNDERCOVER_AGENT" backend --glob "!**/tests/**"` finds `agent_service.py` only; `rg -n "ModelRateLimitError" agent --glob "!**/tests/**"` finds `harness/model.py` only; the limit of 25 agents and the scoring amounts are each written once for each side that needs them.
-- [ ] **10. Layers point one way.** Both layout tests pass.
-- [ ] **11. Typed answers.** `rg -n "status_code|\.json\(\)" agent backend --glob "!**/tests/**"` finds them only in the two clients and the routes.
-- [ ] **12. Instructions are goals and limits.** `test_instructions.py` passes, and `git diff` shows `claim.md` unchanged.
-- [ ] **13. The answer key.** The layout tests from Phase 4 pass; `rg -ni "evals|handler_decisions|held_out" agent --glob "!**/tests/**"` finds only the request that starts an evaluation by its set's name.
-- [ ] `git log` shows a commit for each phase with the hook passing, no `--no-verify`, nothing pushed, and no file from outside the build.
-- [ ] `npm run check` passes, and I report the results.
+- [x] **1. Simple.** I list every new module and what it does, and cut anything with no use; `rg -n "create_agent|AgentMiddleware" agent` finds nothing. (Found nothing. Every new module is used; four small ones go beyond the layout (`DecisionBadge`, `StartForm`, `ClaimLink`, `Total`), each shared by two screens or forms. The review removed a reply that nothing read since the queue agent went.)
+- [x] **2. Comments only when necessary.** `rg -n "^\s*#" backend agent --glob "!**/tests/**"` shows only comments that say why. (Each says why.)
+- [x] **3. Concise, no emojis, no README.** `git status` shows no product README and no change to the root `README.md`; `rg -n "\p{Extended_Pictographic}" backend agent dashboard/src e2e docs` finds none. (No emoji, no README changed.)
+- [x] **4. Not over-defensive.** I list each `try` and `except` added, each for a reason in the brief. (Added: a busy model (command line, claim agent), a broken dispatch marked stopped, work timed however it ends, the run lock freed, the backend not yet up, a service that can't be reached (503), a connection closed after its request and its thread limit made once per event loop.)
+- [x] **5. uv.** `rg -n "python3" package.json lefthook.yml agent backend` finds nothing. (Found nothing.)
+- [x] **6. TypeScript strict, no `any`.** `rg -n "\bany\b" dashboard/src e2e --glob "*.ts*"` finds no type; `tsc` passes. (The one match is the word in a comment.)
+- [x] **7. Money.** `rg -n "float\(|: float|Float" backend agent` finds nothing that holds an amount or a cost; `rg -n "parseFloat|Number\(" dashboard/src` finds neither used on one. (The one `float` is the test stub standing in for OpenRouter's JSON number. `Number` reads an agent count, a share, and the whole dollars and cents of an amount into integer cents.)
+- [x] **8. One job per module, under 300 lines.** Both layout tests pass; I report the longest files. (Longest Python files: `store/claims.py` 244, `undercover/backend.py` 223, `models.py` 204, `run_models.py` 202.)
+- [x] **9. Say each thing once.** `rg -n "/api/" agent --glob "!**/tests/**"` finds paths only in `undercover/backend.py` and `service.py`; `rg -n "8002|UNDERCOVER_AGENT" backend --glob "!**/tests/**"` finds `agent_service.py` only; `rg -n "ModelRateLimitError" agent --glob "!**/tests/**"` finds `harness/model.py` only; the limit of 25 agents and the scoring amounts are each written once for each side that needs them. (As listed; the other `/api/` match is OpenRouter's address. 25 agents and the scoring amounts are written once on each side that needs them.)
+- [x] **10. Layers point one way.** Both layout tests pass.
+- [x] **11. Typed answers.** `rg -n "status_code|\.json\(\)" agent backend --glob "!**/tests/**"` finds them only in the two clients and the routes. (Only the two clients read a response; the other matches are status codes that routes declare.)
+- [x] **12. Instructions are goals and limits.** `test_instructions.py` passes, and `git diff` shows `claim.md` unchanged. (`claim.md` is unchanged.)
+- [x] **13. The answer key.** The layout tests from Phase 4 pass; `rg -ni "evals|handler_decisions|held_out" agent --glob "!**/tests/**"` finds only the request that starts an evaluation by its set's name. (The one match is the service's request to start an evaluation.)
+- [x] `git log` shows a commit for each phase with the hook passing, no `--no-verify`, nothing pushed, and no file from outside the build. (Eight commits, nothing pushed.)
+- [x] `npm run check` passes, and I report the results. (266 Python tests at 99% coverage, 51 vitest at 99%, 16 Playwright, with `.env` moved away.)
