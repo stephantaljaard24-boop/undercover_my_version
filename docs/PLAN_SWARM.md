@@ -239,15 +239,61 @@ Documents: `docs/SPEC.md` (the sections on working the queue and on what the tea
 
 **Success criteria**
 
-- [ ] With `.env` moved out of the way, then put back, `npm run check` is green.
-- [ ] After the kill, the N=3 dispatch shows as stopped, and the claims it left in progress are carried on by the N=25 dispatch with the same thread ids and attempts, each decided once.
-- [ ] The new claims' start times show them started together, and the N=25 run's time is well under the sum of its claims' times.
-- [ ] I report each claim's time at N=25 beside N=3 for claims worked from the start. If they are slower, I say where the time goes: model time from Langfuse against the rest, and backend request times during and after the run.
-- [ ] Claims held for sign-off wait, and a sign-off on the dashboard shows "Paid" within five seconds, timed through the Playwright MCP server.
-- [ ] No claim fails for want of a database connection (no such error in the steps or the logs), and `select count(*) from pg_stat_activity where usename = 'postgres'`, through the Supabase MCP server, never shows more than 12. I report the highest.
-- [ ] Both evaluations appear on the scoreboard with every measure, and the queue page's counts are the same before and after them. I report the measures.
-- [ ] Langfuse's v2 observations API, filtered by the N=25 dispatch's tag, returns a session for each of its claims.
-- [ ] The five documents describe the product as it now is, and every criterion in this plan is ticked.
+- [x] With `.env` moved out of the way, then put back, `npm run check` is green. (Green: 266 Python, 51 vitest and 16 Playwright tests.)
+- [x] After the kill, the N=3 dispatch shows as stopped, and the claims it left in progress are carried on by the N=25 dispatch with the same thread ids and attempts, each decided once. (CLM-1003, CLM-1004 and CLM-1012: same threads, attempt 0, one decision each.)
+- [x] The new claims' start times show them started together, and the N=25 run's time is well under the sum of its claims' times. (16 new claims started within 1.5 seconds; 72 seconds against 17 minutes 40 seconds.)
+- [x] I report each claim's time at N=25 beside N=3 for claims worked from the start. If they are slower, I say where the time goes: model time from Langfuse against the rest, and backend request times during and after the run. (Slower; see below.)
+- [ ] Claims held for sign-off wait, and a sign-off on the dashboard shows "Paid" within five seconds, timed through the Playwright MCP server. **Not met under full load:** the page showed "Paid" after 7.0 and 5.3 seconds during the dispatch of 25, and 7.0 during the evaluation at 25. See below.
+- [x] No claim fails for want of a database connection (no such error in the steps or the logs), and `select count(*) from pg_stat_activity where usename = 'postgres'`, through the Supabase MCP server, never shows more than 12. I report the highest. (None in the repeated runs, after the fix below. Highest count: 10.)
+- [x] Both evaluations appear on the scoreboard with every measure, and the queue page's counts are the same before and after them. I report the measures. (The counts changed only by the one claim I signed off during the first evaluation.)
+- [x] Langfuse's v2 observations API, filtered by the N=25 dispatch's tag, returns a session for each of its claims. (`dispatch-76f8cd4b`: 19 claims, 19 sessions, none missing.)
+- [ ] The five documents describe the product as it now is, and every criterion in this plan is ticked. (The documents are updated. One criterion above is not met, so this stays open.)
+
+### What the live runs showed
+
+**A bug found, and a second reseed.** The first dispatch of 25 timed out 51 backend requests waiting for a database connection: five claims failed once and were retried, three were left in progress, none went to a handler and nothing was paid twice. FastAPI opened each request's connection on the same threads that run the routes, so with the model asking for many sections at once, waiting requests took all 40 threads and the four holding a connection could not finish. `db.py` now opens connections on threads of their own (a test with 120 requests at once fails without it). You chose to reseed again and repeat the whole sequence, which departs from the brief's one reseed. Everything below is from the repeat.
+
+**Runs** (`openai/gpt-6-luna`, low effort):
+
+| Run | Claims | Run time | Model cost |
+|---|---|---|---|
+| `dispatch-2ef9b00f`, N=3, killed | 6 finished, 3 left in progress | stopped | $0.013450 |
+| `dispatch-76f8cd4b`, N=25 | 19: 18 decided, 1 waiting for sign-off | 72 s | $0.036525 |
+| `evaluation-5642429d`, evaluation set, N=25 | 25 | 83 s | $0.047926 |
+| `evaluation-c6341dd3`, held-out `tiny`, N=5 | 5 | 47 s | $0.010206 |
+
+Supabase showed 9 to 10 `postgres` connections in every sample.
+
+**Claim times, worked from the start** (seconds):
+
+| | Claims | Each claim | Mean | Median | Model time, mean |
+|---|---|---|---|---|---|
+| N=3 | 6 | 1001 27.3, 1008 23.5, 1010 26.5, 1011 28.9, 1015 35.5, 1018 26.5 | 28.1 | 26.9 | 13.4 |
+| N=25 | 16 | 1002 69.5, 1005 57.9, 1006 61.2, 1007 60.6, 1009 59.9, 1013 65.3, 1014 57.6, 1016 53.8, 1017 56.8, 1019 59.6, 1020 61.6, 1021 60.6, 1022 64.1, 1023 62.5, 1024 59.4, 1025 56.0 | 60.4 | 60.3 | 13.3 |
+
+At N=25 each claim took about twice as long. Model time did not change (Langfuse generations), and claims made about as many model calls (7.7 against 7.5). The extra 32 seconds is waiting outside the model:
+
+- Backend requests: a claim read took 653 ms on average during the dispatch (at most 1.4 s) against 123 ms after it. In Langfuse, reading a section took a median 1.03 s against 0.22 s at N=3, and reading a policy or a customer about 1.0 s against 0.12 s.
+- Each claim sends about 38 steps to the backend, one at a time, and each model call and stretch of work is a request too. I judge these to be the largest part of the wait; I did not time the step requests or the checkpoint writes on their own.
+- A backend request holds one of the four connections for several round trips of about 35 ms (the check as the connection is lent, the transaction's start, each query and its end).
+
+**Sign-off.** The claim was paid 3.45 s and 3.3 s after the click during the dispatch of 25, and 5.3 s after it during the evaluation at 25 (from Langfuse's timing of the payment). The page showed "Paid" after 7.0 s, 5.3 s and 7.0 s. The brief's "pays within five seconds" held twice in three; showing it within five seconds did not. I made the page check every second after a sign-off (it was every two) before the third timing, which was not enough at full load. Likely remedies, none built: fewer round trips for each backend request, sending a node's steps together, and letting the resume reuse the claim it has already read.
+
+**Evaluations.**
+
+| Measure | Evaluation set, 25 | Held-out `tiny`, 5 |
+|---|---|---|
+| Decision accuracy | 80% | 100% |
+| Accuracy | 80% | 100% |
+| Cost of mistakes | $2,172.00 | $0.00 |
+| Straight-through | 96% | 80% |
+| Cost per claim | $0.001917 | $0.002041 |
+| Time per claim | 71 s | 29 s |
+| Run time | 83 s | 47 s |
+
+All five misses on the evaluation set are claims the handlers referred and the agent decided: four it approved (costing their payouts, $672) and one it declined ($1,500).
+
+**One difference from the brief's setup:** the test browser could not load `http://localhost:5173`, which answered other clients normally, so I watched the same dashboard through a second Vite server on `127.0.0.1`, against the same running backend and agent.
 
 ## Phase 6: review
 

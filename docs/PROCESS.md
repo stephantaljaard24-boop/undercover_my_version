@@ -38,7 +38,7 @@ When the last phase is done, read the whole diff as a reviewer would and fix wha
 ## Rules
 
 - Add tests with each change. Tests never call a model, the end-to-end tests included: use a stub model, or test the screens with data already in place.
-- When a build changes the agent, run it on one claim with a real model before you hand the work over, with `MODEL_NAME=openrouter/free` unless asked otherwise, and report what it decided. This is a check by hand, not a test. For any live run with the real model, reseed first and cap the run at five claims.
+- When a build changes the agent, run it on one claim with a real model before you hand the work over, with `MODEL_NAME=openrouter/free` unless asked otherwise, and report what it decided. This is a check by hand, not a test. For any live run with the real model, reseed first and keep to the runs its brief lists; where it lists none, cap the run at five claims, such as an evaluation of a set's `tiny` claims.
 - Outside a plan, commit each change once you have checked it.
 - Before you add a call, query, path or constant, search for it. If it exists, use it. If it is written in a second place, move both to one.
 - `npm run check` includes the layout tests, which fail on a backend path or SQL written in the wrong place, an import that points the wrong way, a vague file name and a Python source file over 300 lines.
