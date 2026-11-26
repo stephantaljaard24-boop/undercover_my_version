@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 from agent.harness.todos import TodoItem
 from agent.tests.stubs import backend_over
 from agent.undercover.backend import Backend, Refused
-from backend import store
 from backend.main import app
+from backend.store import claims, runs
 
 
 def test_it_asks_for_claims(backend):
@@ -33,7 +33,7 @@ def test_it_records_a_failure_and_a_step(backend, db):
     backend.start_claim("CLM-1001")
     backend.add_step("CLM-1001", "reply", "Hello.")
     assert backend.fail_claim("CLM-1001", "broke").status == "waiting"
-    assert [s.kind for s in store.steps(db, "CLM-1001")] == ["reply", "error"]
+    assert [s.kind for s in claims.steps(db, "CLM-1001")] == ["reply", "error"]
 
 
 def test_it_reads_documents_and_instructions(backend):
@@ -49,7 +49,7 @@ def test_it_runs_the_queue(backend, db):
     run_id = backend.start_run(3)
     backend.set_todos(run_id, [TodoItem(text="CLM-1001", status="todo")])
     backend.finish_run(run_id, "Done.")
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert (run.claim_limit, run.summary, run.finished) == (3, "Done.", True)
     assert [(t.text, t.status) for t in run.todos] == [("CLM-1001", "todo")]

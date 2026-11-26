@@ -6,14 +6,14 @@ from fastapi.testclient import TestClient
 from agent import service
 from agent.tests.stubs import Killed, approval, call, script, sign_off
 from agent.undercover.claim_agent import ClaimAgent
-from backend import store
+from backend.store import claims
 
 
 @pytest.fixture
 def service_client(monkeypatch, backend, checkpoints) -> TestClient:
     """The agent's service over the test backend, and a model nobody calls."""
-    claims = ClaimAgent(backend, checkpoints, script())
-    monkeypatch.setattr(service, "open_claims", lambda: nullcontext(claims))
+    agent = ClaimAgent(backend, checkpoints, script())
+    monkeypatch.setattr(service, "open_claims", lambda: nullcontext(agent))
     return TestClient(service.app)
 
 
@@ -60,7 +60,7 @@ def test_a_claim_the_command_line_is_working_is_left_alone(
         ).work_claim("CLM-1001")
     assert resume(service_client, "CLM-1001").status_code == 202
     assert backend.claim("CLM-1001").status == "in_progress"
-    assert store.claim_row(db, "CLM-1001")["attempts"] == 0
+    assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
 
 
 def test_the_service_has_a_health_check_and_follows_the_api_rules(service_client):

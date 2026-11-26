@@ -2,6 +2,7 @@
 what goes wrong."""
 
 from collections.abc import Callable
+from functools import partial
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import RunnableConfig
@@ -10,8 +11,10 @@ from langgraph.types import Command
 from agent.harness.checkpoints import Checkpoints
 from agent.harness.model import chat_model
 from agent.harness.steps import run_graph
-from agent.undercover.backend import Backend, Claim, Refused
+from agent.harness.timing import timed
+from agent.undercover.backend import Backend, Refused
 from agent.undercover.claim_graph import build_claim_graph, initial_input
+from agent.undercover.records import Claim
 
 
 def describe(claim: Claim, problem: str | None) -> str:
@@ -119,8 +122,10 @@ class ClaimAgent:
         a decision stays in progress on its thread, and the next run carries it on.
         """
         problem = None
+        record = partial(self.backend.record_work_time, claim_id, None)
         try:
-            work()
+            with timed(record):
+                work()
         except Exception as error:
             problem = f"{type(error).__name__}: {error}"
         claim = self.backend.claim(claim_id)

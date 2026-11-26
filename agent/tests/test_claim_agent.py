@@ -19,9 +19,10 @@ from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from agent.undercover.claim_graph import build_claim_graph
 from agent.undercover.tools import claim_tools
-from backend import schema, store
+from backend import schema
 from backend.main import app
 from backend.models import SectionRef
+from backend.store import claims
 
 
 def work(make_claims, llm, claim_id="CLM-1001"):
@@ -33,7 +34,7 @@ def tools_of(backend):
 
 
 def kinds(db, claim_id):
-    return [step.kind for step in store.steps(db, claim_id)]
+    return [step.kind for step in claims.steps(db, claim_id)]
 
 
 def count(db, table):
@@ -67,7 +68,7 @@ def test_reading_a_section_records_it(backend, db):
         {"claim_id": "CLM-1001", "document": "claims_manual", "section": "9"}
     )
     assert text.startswith("## 9. Repeat claims")
-    assert store.reads(db, "CLM-1001") == [
+    assert claims.reads(db, "CLM-1001") == [
         SectionRef(document="claims_manual", section="9")
     ]
 
@@ -103,7 +104,7 @@ def test_approve_and_pay(backend, db, make_claims, saver):
     assert claim.payment is not None
     assert claim.payment.amount == "420.00"
     assert count(db, schema.decisions) == count(db, schema.payments) == 1
-    steps = store.steps(db, "CLM-1001")
+    steps = claims.steps(db, "CLM-1001")
     assert [s.kind for s in steps] == [
         "tool_call",
         "tool_result",
@@ -133,7 +134,7 @@ def test_a_payout_over_the_limit_waits_for_a_sign_off_and_is_then_paid_once(
     assert claim.status == "awaiting_sign_off"
     assert claim.payment is None
     waiting = "Decision recorded. The payment is waiting for a handler's sign-off."
-    assert store.steps(db, "CLM-1003")[-1].text == waiting
+    assert claims.steps(db, "CLM-1003")[-1].text == waiting
     assert make_claims(script()).carry_on("CLM-1003") == (
         "CLM-1003: nothing to carry on (awaiting_sign_off)"
     )
@@ -146,7 +147,7 @@ def test_a_payout_over_the_limit_waits_for_a_sign_off_and_is_then_paid_once(
     assert claim.thread_id == thread
     assert count(db, schema.payments) == 1
     assert restarted.carry_on("CLM-1003").startswith("CLM-1003: nothing to carry on")
-    assert store.steps(db, "CLM-1003")[-1].text == "Paid $1500.00."
+    assert claims.steps(db, "CLM-1003")[-1].text == "Paid $1500.00."
 
 
 def test_the_service_only_carries_on_a_signed_off_claim(client, backend, make_claims):
@@ -188,7 +189,7 @@ def test_a_claim_stopped_partway_carries_on_from_its_last_step(
     assert line == "CLM-1001: approve $420.00, paid"
     claim = backend.claim("CLM-1001")
     assert claim.thread_id == stopped.thread_id
-    assert store.claim_row(db, "CLM-1001")["attempts"] == 0
+    assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
     assert count(db, schema.decisions) == 1
     assert kinds(db, "CLM-1001") == [
         "tool_call",
@@ -216,7 +217,7 @@ def test_a_claim_that_fails_before_its_decision_starts_afresh(backend, db, make_
     assert line == "CLM-1001: failed (RuntimeError: model is down), back in the queue"
     failed = backend.claim("CLM-1001")
     assert failed.status == "waiting"
-    assert store.claim_row(db, "CLM-1001")["attempts"] == 1
+    assert claims.claim_row(db, "CLM-1001")["attempts"] == 1
 
     assert work(make_claims, script(*approval())) == "CLM-1001: approve $420.00, paid"
     assert backend.claim("CLM-1001").thread_id != failed.thread_id
@@ -252,7 +253,7 @@ def test_a_failure_after_the_decision_keeps_the_claim_to_carry_on(
     )
     claim = backend.claim("CLM-1001")
     assert claim.status == "in_progress"
-    assert store.claim_row(db, "CLM-1001")["attempts"] == 0
+    assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
 
     flaky.broken = False
     line = ClaimAgent(flaky, checkpoints, script()).carry_on("CLM-1001")
@@ -282,11 +283,11 @@ def test_decline_and_refer_end_after_the_decision(backend, db, make_claims):
         COVERED,
         decision_call(decision="refer", payout="0.00"),
     )
-    claims = make_claims(llm)
-    assert claims.work_claim("CLM-1001") == "CLM-1001: decline"
-    assert claims.work_claim("CLM-1002") == "CLM-1002: refer"
+    agent = make_claims(llm)
+    assert agent.work_claim("CLM-1001") == "CLM-1001: decline"
+    assert agent.work_claim("CLM-1002") == "CLM-1002: refer"
     assert backend.claim("CLM-1001").status == "decided"
-    assert store.steps(db, "CLM-1001")[-1].text == "Decision recorded."
+    assert claims.steps(db, "CLM-1001")[-1].text == "Decision recorded."
 
 
 def test_the_agent_looks_up_sections(backend, db, make_claims):
@@ -302,7 +303,7 @@ def test_the_agent_looks_up_sections(backend, db, make_claims):
         decision_call(),
     )
     work(make_claims, llm)
-    assert [(r.document, r.section) for r in store.reads(db, "CLM-1001")] == [
+    assert [(r.document, r.section) for r in claims.reads(db, "CLM-1001")] == [
         ("claims_manual", "9"),
         ("policy_wording", "3"),
     ]
@@ -339,7 +340,7 @@ def test_a_tool_that_fails_once_is_retried(client, backend, db, checkpoints):
     flaky = backend_over(FlakyOnce(app))
     line = ClaimAgent(flaky, checkpoints, script(*approval())).work_claim("CLM-1001")
     assert line == "CLM-1001: approve $420.00, paid"
-    assert "My flight home from Rome" in store.steps(db, "CLM-1001")[1].text
+    assert "My flight home from Rome" in claims.steps(db, "CLM-1001")[1].text
 
 
 def test_a_runaway_loop_is_cut_off(backend, make_claims, monkeypatch):

@@ -12,8 +12,9 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from agent.undercover.backend import Backend
-from backend import rules, store
+from backend import rules
 from backend.db import engine
+from backend.store import claims
 
 
 class StubModel(GenericFakeChatModel):
@@ -111,7 +112,7 @@ def approval(claim_id="CLM-1001", **changes):
 def sign_off(claim_id):
     """A handler signs the claim off, which the dashboard does through the backend."""
     with engine().connect() as conn:
-        store.add_sign_off(conn, claim_id, rules.signing_handler("HND-01"))
+        claims.add_sign_off(conn, claim_id, rules.signing_handler("HND-01"))
 
 
 def script(*replies):

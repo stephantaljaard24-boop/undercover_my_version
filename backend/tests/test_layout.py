@@ -9,7 +9,8 @@ SOURCES = [p for p in BACKEND.rglob("*.py") if "tests" not in p.parts]
 SQL = re.compile(
     r"\b(SELECT|INSERT|UPDATE|DELETE)\b|\b(select|insert|update|delete)\(|\.execute\("
 )
-HOLDS_SQL = {"store.py", "db.py", "schema.py", "seed.py"}
+STORE = BACKEND / "store"
+HOLDS_SQL = {"db.py", "schema.py", "seed.py"}
 MAX_LINES = 300
 VAGUE_NAMES = {"utils.py", "helpers.py", "runner.py"}
 
@@ -27,7 +28,8 @@ def imports(path: Path) -> set[str]:
 
 
 def test_sql_is_written_only_in_the_store():
-    found = {p.name for p in SOURCES if SQL.search(p.read_text(encoding="utf-8"))}
+    outside = [p for p in SOURCES if p.parent != STORE]
+    found = {p.name for p in outside if SQL.search(p.read_text(encoding="utf-8"))}
     assert found <= HOLDS_SQL
 
 

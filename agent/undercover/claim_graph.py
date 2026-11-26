@@ -4,6 +4,7 @@ from typing import Annotated, Any, Literal, TypedDict, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
+from langchain_core.runnables import Runnable
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -13,6 +14,7 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
 from agent.harness.graphs import count_call, retry_policy
+from agent.harness.model import usage_of
 from agent.undercover.backend import Backend
 from agent.undercover.tools import claim_tools
 
@@ -81,17 +83,23 @@ def build_claim_graph(
     decider = llm.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
     system = SystemMessage(instructions)
 
+    def ask(model: Runnable, claim_id: str, messages: list[AnyMessage]) -> AIMessage:
+        """Call the model and record what the call used, whatever it answered."""
+        reply = cast(AIMessage, model.invoke([system, *messages]))
+        backend.record_model_call(claim_id, None, usage_of(reply))
+        return reply
+
     def agent(state: ClaimState) -> dict[str, Any]:
         """Call the model with the conversation so far."""
         calls = count_call(state["model_calls"])
-        reply = with_tools.invoke([system, *state["messages"]])
+        reply = ask(with_tools, state["claim_id"], state["messages"])
         return {"messages": [reply], "model_calls": calls}
 
     def decide(state: ClaimState) -> dict[str, Any]:
         """Turn the agent's work into a decision."""
         calls = count_call(state["model_calls"])
-        ask = HumanMessage("Record your decision on this claim.")
-        reply = cast(AIMessage, decider.invoke([system, *state["messages"], ask]))
+        request = HumanMessage("Record your decision on this claim.")
+        reply = ask(decider, state["claim_id"], [*state["messages"], request])
         if not reply.tool_calls:
             raise ValueError("The model gave no decision")
         decision = ClaimDecision(**reply.tool_calls[0]["args"])

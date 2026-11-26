@@ -491,6 +491,92 @@
         "title": "Item",
         "type": "object"
       },
+      "ModelCall-Input": {
+        "description": "What one model call on a claim used, and the run it was made in, if any.",
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "input_tokens": {
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "run_id",
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "title": "ModelCall",
+        "type": "object"
+      },
+      "ModelCall-Output": {
+        "description": "What one model call on a claim used, and the run it was made in, if any.",
+        "properties": {
+          "cost": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cost",
+            "type": "string"
+          },
+          "input_tokens": {
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "run_id",
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "title": "ModelCall",
+        "type": "object"
+      },
       "Payment": {
         "properties": {
           "amount": {
@@ -1042,6 +1128,33 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WorkTime": {
+        "description": "One stretch of work on a claim, and the run it happened in, if any.",
+        "properties": {
+          "milliseconds": {
+            "minimum": 0.0,
+            "title": "Milliseconds",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "run_id",
+          "milliseconds"
+        ],
+        "title": "WorkTime",
+        "type": "object"
       }
     }
   },
@@ -1212,6 +1325,56 @@
           }
         },
         "summary": "Fail Claim"
+      }
+    },
+    "/api/claims/{claim_id}/model-calls": {
+      "post": {
+        "description": "Record the tokens and cost of one model call made on a claim.",
+        "operationId": "record_model_call",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCall-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCall-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Model Call"
       }
     },
     "/api/claims/{claim_id}/payment": {
@@ -1586,6 +1749,56 @@
           }
         },
         "summary": "Add Step"
+      }
+    },
+    "/api/claims/{claim_id}/work-time": {
+      "post": {
+        "description": "Record the time spent on one stretch of work on a claim.",
+        "operationId": "record_work_time",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkTime"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Work Time"
       }
     },
     "/api/customers/{customer_id}": {

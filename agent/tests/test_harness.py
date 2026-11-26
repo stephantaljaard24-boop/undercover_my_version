@@ -1,5 +1,7 @@
 """The harness on its own: no claims, no backend."""
 
+from decimal import Decimal
+
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import ToolException, tool
@@ -7,7 +9,13 @@ from langchain_core.tools import ToolException, tool
 from agent.harness import agents, graphs
 from agent.harness.agents import build_agent
 from agent.harness.limits import Run
-from agent.harness.model import chat_model
+from agent.harness.model import (
+    ModelChoice,
+    Usage,
+    chat_model,
+    chosen_model,
+    usage_of,
+)
 from agent.harness.steps import RESULT_LIMIT, run_agent, steps_of
 from agent.harness.todos import TodoItem, todo_tool
 from agent.harness.tools import text_tool
@@ -106,12 +114,38 @@ def test_the_run_names_the_items_it_must_still_work():
     assert run.unfinished([]) == []
 
 
-def test_model_name(monkeypatch):
+def test_the_default_model_is_luna_at_low_effort(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert chat_model().model_name == "deepseek/deepseek-v4.1-flash"
+    assert chosen_model() == ModelChoice("openai/gpt-6-luna", "low")
+    model = chat_model()
+    assert model.model_name == "openai/gpt-6-luna"
+    assert model.reasoning_effort == "low"
+
+
+def test_model_name_chooses_another_model_with_no_effort(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
-    assert chat_model().model_name == "openrouter/free"
+    assert chosen_model() == ModelChoice("openrouter/free", "none")
+    model = chat_model()
+    assert model.model_name == "openrouter/free"
+    assert model.reasoning_effort is None
+
+
+def test_a_model_call_gives_up_after_a_minute_and_the_client_does_not_retry(
+    monkeypatch,
+):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    model = chat_model()
+    assert model.request_timeout == 60
+    assert model.root_client.max_retries == 0
+
+
+def test_the_usage_of_a_reply_is_what_openrouter_reports():
+    used = {"prompt_tokens": 1200, "completion_tokens": 80, "cost": 0.00043238}
+    reply = AIMessage(content="ok", response_metadata={"token_usage": used})
+    assert usage_of(reply) == Usage(1200, 80, Decimal("0.00043238"))
+    assert usage_of(AIMessage(content="ok")) == Usage(0, 0, Decimal(0))
 
 
 def test_the_model_call_limit_stops_the_next_call():

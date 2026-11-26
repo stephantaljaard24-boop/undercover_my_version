@@ -1,8 +1,9 @@
 import httpx
 import pytest
 
-from backend import agent_client, db, rules, store
+from backend import agent_client, db, rules
 from backend.agent_client import notify_signed_off
+from backend.store import claims
 from backend.tests.test_workflow import APPROVE, decide, pay, start, status
 
 OVER_THE_LIMIT = {**APPROVE, "payout": "1500.00"}
@@ -104,7 +105,7 @@ def test_the_agent_is_told_only_after_the_sign_off_is_saved(client, monkeypatch)
 
     def check(claim_id):
         with db.engine().connect() as conn:
-            seen.append(store.claim_detail(conn, claim_id).sign_off is not None)
+            seen.append(claims.claim_detail(conn, claim_id).sign_off is not None)
 
     monkeypatch.setattr(agent_client, "notify_signed_off", check)
     hold(client)

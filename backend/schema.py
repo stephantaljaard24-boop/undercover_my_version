@@ -83,6 +83,24 @@ sign_offs = Table(
     Column("signed_off_by", Text, nullable=False),
     Column("signed_off_at", Text, nullable=False),
 )
+model_calls = Table(
+    "model_calls",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("claim_id", Text, nullable=False),
+    Column("run_id", Text),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("cost", Text, nullable=False),
+)
+work_times = Table(
+    "work_times",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("claim_id", Text, nullable=False),
+    Column("run_id", Text),
+    Column("milliseconds", Integer, nullable=False),
+)
 run_claims = Table(
     "run_claims",
     metadata,

@@ -1,17 +1,18 @@
 from fastapi.testclient import TestClient
 
-from backend import db, store
+from backend import db
 from backend.main import app
 from backend.seed import seed
+from backend.store import claims
 
 
 def test_queue_is_the_twenty_five_claims(client):
-    claims = client.get("/api/claims").json()
-    assert [c["claim_id"] for c in claims] == [f"CLM-{n}" for n in range(1001, 1026)]
-    assert {c["status"] for c in claims} == {"waiting"}
-    assert claims[0]["customer_name"] == "Maya Patel"
-    assert claims[0]["decision"] is None
-    assert claims[0]["payout"] is None
+    queue = client.get("/api/claims").json()
+    assert [c["claim_id"] for c in queue] == [f"CLM-{n}" for n in range(1001, 1026)]
+    assert {c["status"] for c in queue} == {"waiting"}
+    assert queue[0]["customer_name"] == "Maya Patel"
+    assert queue[0]["decision"] is None
+    assert queue[0]["payout"] is None
 
 
 def test_the_security_claim_is_not_loaded(client):
@@ -64,7 +65,7 @@ def test_texts(client):
 
 def test_seed_resets_the_database(client):
     with db.engine().connect() as conn:
-        store.set_status(conn, "CLM-1001", "decided")
+        claims.set_status(conn, "CLM-1001", "decided")
     assert client.get("/api/claims/CLM-1001").json()["status"] == "decided"
     seed()
     assert {c["status"] for c in client.get("/api/claims").json()} == {"waiting"}

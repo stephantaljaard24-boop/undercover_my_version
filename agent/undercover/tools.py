@@ -3,7 +3,8 @@
 from langchain_core.tools import BaseTool
 
 from agent.harness.tools import text_tool
-from agent.undercover.backend import Backend, Benefit, PayoutLine
+from agent.undercover.backend import Backend
+from agent.undercover.records import Benefit, PayoutLine
 
 
 def claim_tools(backend: Backend) -> list[BaseTool]:

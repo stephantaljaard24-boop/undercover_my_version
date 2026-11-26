@@ -9,8 +9,9 @@ from agent.harness.model import chat_model
 from agent.harness.steps import run_agent
 from agent.harness.todos import todo_tool
 from agent.harness.tools import text_tool
-from agent.undercover.backend import Backend, Refused, RunState
+from agent.undercover.backend import Backend, Refused
 from agent.undercover.claim_agent import ClaimAgent
+from agent.undercover.records import RunState
 
 QUEUE_CALL_LIMIT = 400
 

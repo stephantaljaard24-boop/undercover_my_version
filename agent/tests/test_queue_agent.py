@@ -5,8 +5,8 @@ from agent.__main__ import main as cli
 from agent.tests.stubs import ByClaimModel, Killed, call, decision_call, script
 from agent.undercover import queue_agent
 from agent.undercover.claim_agent import ClaimAgent
-from backend import store
 from backend.db import engine
+from backend.store import claims, runs
 
 DECLINE = {
     "decision": "decline",
@@ -19,7 +19,7 @@ DECLINE = {
 def leave_decided(*claim_ids):
     with engine().connect() as conn:
         for claim_id in claim_ids:
-            store.set_status(conn, claim_id, "decided")
+            claims.set_status(conn, claim_id, "decided")
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +63,7 @@ def test_a_full_run(backend, db, capsys, make_claims):
     )
     summary = queue_agent.run_queue(backend, make_claims(helpers), llm=llm)
     assert summary == "Both claims declined."
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.finished is True
     assert run.claim_limit == 2
@@ -94,7 +94,7 @@ def test_the_cap_stops_the_run_starting_more_claims(backend, db, make_claims):
     assert status(backend, "CLM-1001") == "decided"
     assert status(backend, "CLM-1002") == "waiting"
     assert "cap of 1 claims is used up" in tool_texts(llm)[1]
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.claim_limit == 1
     assert run.finished is True
@@ -129,7 +129,7 @@ def test_a_failed_claim_is_tried_again_and_decided(backend, db, make_claims):
     assert tool_texts(llm)[0].startswith("CLM-1001: failed (TimeoutError")
     assert tool_texts(llm)[1] == "CLM-1001: decline"
     assert status(backend, "CLM-1001") == "decided"
-    assert store.steps(db, "CLM-1001")[0].kind == "error"
+    assert claims.steps(db, "CLM-1001")[0].kind == "error"
 
 
 def test_a_claim_that_fails_twice_is_left_for_a_handler(backend, make_claims):
@@ -172,7 +172,7 @@ def test_finishing_is_refused_while_a_claim_is_missed(backend, db, make_claims):
         " Work them first."
     )
     assert texts[3] == "Run finished."
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.summary == "Both declined."
 
@@ -189,7 +189,7 @@ def test_a_failed_claim_waiting_for_its_retry_blocks_the_finish(
     assert tool_texts(llm)[1].startswith(
         "Refused: still waiting and within the cap: CLM-1001"
     )
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.summary == "Giving up."
     assert run.finished is True
@@ -266,7 +266,7 @@ def test_a_run_that_stops_without_finishing_keeps_the_last_reply(
         queue_agent.run_queue(backend, make_claims(), llm=llm)
         == "I worked what I could."
     )
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.summary == "I worked what I could."
     assert run.finished is True
@@ -285,7 +285,7 @@ def test_nothing_waiting_means_no_run(backend, db, capsys, make_claims):
     leave_decided("CLM-1001", "CLM-1002")
     assert queue_agent.run_queue(backend, make_claims(), llm=script()) == ""
     assert capsys.readouterr().out == "No claims are waiting.\n"
-    assert store.current_run(db) is None
+    assert runs.current_run(db) is None
 
 
 def stop_claim(make_claims, claim_id):
@@ -317,8 +317,8 @@ def test_a_run_carries_on_a_stopped_claim_before_it_starts_new_ones(
         "CLM-1002: decline",
     ]
     assert backend.claim("CLM-1001").thread_id == thread
-    assert store.claim_row(db, "CLM-1001")["attempts"] == 0
-    run = store.current_run(db)
+    assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
+    run = runs.current_run(db)
     assert run is not None
     assert run.claim_limit == 1
     assert run.started == ["CLM-1002"]
@@ -333,7 +333,7 @@ def test_a_stopped_run_is_finished_by_the_next_run(backend, db, make_claims):
     helpers = ByClaimModel(scripts={"CLM-1001": decide("CLM-1001")})
     with pytest.raises(Killed):
         queue_agent.run_queue(backend, make_claims(helpers), limit=1, llm=first)
-    stopped = store.current_run(db)
+    stopped = runs.current_run(db)
     assert stopped is not None
     assert stopped.finished is False
     assert stopped.started == ["CLM-1001"]
@@ -350,7 +350,7 @@ def test_a_stopped_run_is_finished_by_the_next_run(backend, db, make_claims):
     assert "Already started: CLM-1001." in prompt
     assert "- CLM-1002: todo" in prompt
     assert "cap of 1 claims is used up" in tool_texts(second)[0]
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert run.run_id == stopped.run_id
     assert (run.finished, run.summary) == (True, "Carried on.")
@@ -363,7 +363,7 @@ def test_a_finished_run_is_not_carried_on(backend, db, make_claims):
     queue_agent.run_queue(
         backend, make_claims(), limit=2, llm=script(AIMessage(content="Ok."))
     )
-    run = store.current_run(db)
+    run = runs.current_run(db)
     assert run is not None
     assert (run.run_id, run.claim_limit) == (2, 2)
 

@@ -5,10 +5,10 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 
-from backend import store
 from backend.documents import sections
 from backend.models import SectionRead, SectionRef
 from backend.routes.dependencies import Db
+from backend.store import claims
 
 router = APIRouter()
 
@@ -44,19 +44,19 @@ def get_contents(document: str) -> str:
 )
 def read_section(claim_id: str, ref: SectionRef, conn: Db) -> str:
     """Read one section of a document and record the read on the claim."""
-    store.claim_row(conn, claim_id)
+    claims.claim_row(conn, claim_id)
     _, text = section_of(ref.document, ref.section)
-    store.add_read(conn, claim_id, ref)
+    claims.add_read(conn, claim_id, ref)
     return text
 
 
 @router.get("/claims/{claim_id}/reads", operation_id="list_reads")
 def list_reads(claim_id: str, conn: Db) -> list[SectionRead]:
     """List the sections read on a claim, in the order first read."""
-    store.claim_row(conn, claim_id)
+    claims.claim_row(conn, claim_id)
     return [
         SectionRead(**ref.model_dump(), title=section_of(ref.document, ref.section)[0])
-        for ref in store.reads(conn, claim_id)
+        for ref in claims.reads(conn, claim_id)
     ]
 
 
