@@ -521,12 +521,14 @@ dd {
   font-size: 14px;
 }
 
-.scoreboard th {
+/* Headings wrap, so that every measure fits across the page. */
+.scoreboard th.amount {
   font-size: 13px;
+  white-space: normal;
 }
 
 .scoreboard td:first-child {
-  min-width: 230px;
+  min-width: 210px;
 }
 
 /* Rows that are not one big link need no position, which draws cell seams. */

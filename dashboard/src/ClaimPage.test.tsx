@@ -248,6 +248,20 @@ it("shows a held copy with no sign-off form and a link back", async () => {
   expect(fetchMock.mock.calls).toHaveLength(calls);
 });
 
+it("watches a signed-off claim every second until it is paid", async () => {
+  const fetchMock = backend({
+    status: "in_progress",
+    decision,
+    sign_off: signOff,
+  });
+  await show(fetchMock);
+  const calls = fetchMock.mock.calls.length;
+  await act(() => vi.advanceTimersByTimeAsync(999));
+  expect(fetchMock.mock.calls).toHaveLength(calls);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(fetchMock.mock.calls.length).toBeGreaterThan(calls);
+});
+
 it("shows a payment blocked until a handler signs off", async () => {
   await show(
     backend({
