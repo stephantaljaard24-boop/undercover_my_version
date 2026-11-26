@@ -49,18 +49,12 @@ def test_nothing_is_traced_without_the_keys(monkeypatch):
     tracing.flush()
 
 
-def test_run_agent_passes_the_trace_settings_and_flushes(monkeypatch):
+def test_a_tagged_run_is_given_the_trace_settings_and_flushed(monkeypatch):
     set_keys(monkeypatch)
     flushed = []
     monkeypatch.setattr(tracing, "flush", lambda: flushed.append(True))
     agent = FakeAgent()
-    steps.run_agent(
-        as_graph(agent),
-        "Decide claim CLM-1001.",
-        "CLM-1001-ab12cd34",
-        None,
-        ["CLM-1001"],
-    )
+    steps.run_graph(as_graph(agent), {}, "CLM-1001-ab12cd34", tags=["CLM-1001"])
     assert agent.config["configurable"] == {"thread_id": "CLM-1001-ab12cd34"}
     assert agent.config["metadata"]["langfuse_session_id"] == "CLM-1001-ab12cd34"
     assert flushed == [True]
@@ -69,5 +63,5 @@ def test_run_agent_passes_the_trace_settings_and_flushes(monkeypatch):
 def test_an_untagged_run_is_not_traced(monkeypatch):
     set_keys(monkeypatch)
     agent = FakeAgent()
-    steps.run_agent(as_graph(agent), "Work the queue.", "queue-1")
-    assert agent.config == {"configurable": {"thread_id": "queue-1"}}
+    steps.run_graph(as_graph(agent), {}, "thread-1")
+    assert agent.config == {"configurable": {"thread_id": "thread-1"}}

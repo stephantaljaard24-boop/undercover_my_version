@@ -1,5 +1,8 @@
+from typing import cast
+
 import psycopg
 import pytest
+from sqlalchemy.pool import QueuePool
 
 from backend import db
 
@@ -43,11 +46,19 @@ def test_the_postgres_engine_uses_the_undercover_schema(monkeypatch):
     assert seen["options"] == "-c search_path=undercover"
 
 
-def test_the_postgres_pool_holds_four_connections_at_most():
+def test_the_postgres_pool_holds_four_connections_and_a_request_waits_for_one():
     engine = db.make_engine(
         db.postgres_url("postgresql://user:secret@host:5432/postgres")
     )
-    assert engine.pool.size() + engine.pool._max_overflow == 4  # type: ignore[attr-defined]  # noqa: SLF001
+    pool = cast(QueuePool, engine.pool)
+    # Exactly four are kept, so none is closed and reopened under load.
+    assert (pool.size(), pool._max_overflow) == (4, 0)  # noqa: SLF001
+    assert pool.timeout() == 60
+
+
+def test_a_request_waits_for_a_locked_sqlite_file(client):
+    with db.engine().connect() as conn:
+        assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 30_000
 
 
 def test_tables_exist_after_a_seed_and_not_before(tmp_path, monkeypatch):

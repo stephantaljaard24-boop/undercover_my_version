@@ -53,24 +53,44 @@ def set_status(conn: Connection, claim_id: str, status: Status) -> None:
 
 
 def start_claim(conn: Connection, claim_id: str, thread_id: str) -> None:
-    """Move the claim to in progress, on a new thread."""
-    write(conn, claim_status(claim_id, status="in_progress", thread_id=thread_id))
+    """Move the claim to in progress, on a new thread, and note when."""
+    values = {"thread_id": thread_id, "started_at": datetime.now(UTC).isoformat()}
+    write(conn, claim_status(claim_id, status="in_progress", **values))
 
 
 def claim_detail(conn: Connection, claim_id: str) -> ClaimDetail:
-    row = claim_row(conn, claim_id)
-    decision = one(conn, of_claim(decisions, claim_id))
-    payment = one(conn, of_claim(payments, claim_id))
-    signed = one(conn, of_claim(sign_offs, claim_id))
-    sign_off = SignOff(**signed) if signed else None
+    """A claim with its decision, payment and sign-off, read in one query."""
+    parts = {"decision": decisions, "payment": payments, "sign_off": sign_offs}
+    columns = [
+        column.label(f"{name}__{column.name}")
+        for name, table in parts.items()
+        for column in table.c
+    ]
+    source = claims
+    for table in parts.values():
+        source = source.outerjoin(table, table.c.claim_id == claims.c.claim_id)
+    query = select(claims, *columns).select_from(source)
+    row = found(one(conn, query.where(claims.c.claim_id == claim_id)), claim_id)
+
+    def part(name: str) -> dict[str, object] | None:
+        prefix = f"{name}__"
+        values = {
+            str(key).removeprefix(prefix): value
+            for key, value in row.items()
+            if str(key).startswith(prefix)
+        }
+        return values if values["claim_id"] is not None else None
+
+    decision, payment, signed = (part(name) for name in parts)
+    sign_off = SignOff.model_validate(signed) if signed else None
     signer = sign_off.model_dump(exclude={"handler_id"}) if sign_off else {}
     return ClaimDetail(
         **dict(Claim(**json.loads(row["data"]))),
         status=row["status"],
         thread_id=row["thread_id"],
-        decision=Decision(**decision) if decision else None,
+        decision=Decision.model_validate(decision) if decision else None,
         sign_off=sign_off,
-        payment=Payment(**payment, **signer) if payment else None,
+        payment=Payment.model_validate({**payment, **signer}) if payment else None,
     )
 
 

@@ -46,36 +46,47 @@ export async function addRead(
   await post(`/claims/${claimId}/reads`, { document, section });
 }
 
-export interface Todo {
-  text: string;
-  status: "todo" | "in_progress" | "done" | "left_for_handler";
-}
-
-/** Start a run, set its to-do list and return its id. */
-export async function startRun(
-  claimLimit: number,
-  todos: Todo[],
-): Promise<number> {
-  const response = await fetch(`${API}/runs`, {
+/** Record a new dispatch, as the agent does, and return its id. */
+export async function createDispatch(agents: number): Promise<string> {
+  const response = await fetch(`${API}/runs/dispatches`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ claim_limit: claimLimit }),
+    body: JSON.stringify({ agents, model: "a-made-up-model", effort: "low" }),
   });
-  const { run_id: runId } = (await response.json()) as { run_id: number };
-  await setTodos(runId, todos);
+  const { run_id: runId } = (await response.json()) as { run_id: string };
   return runId;
 }
 
-export async function setTodos(runId: number, todos: Todo[]): Promise<void> {
-  await fetch(`${API}/runs/${String(runId)}/todos`, {
+export async function setRunClaims(
+  runId: string,
+  claimIds: string[],
+): Promise<void> {
+  const response = await fetch(`${API}/runs/${runId}/claims`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ todos }),
+    body: JSON.stringify({ claim_ids: claimIds }),
   });
+  if (!response.ok) throw new Error(`claims gave ${String(response.status)}`);
 }
 
-export async function finishRun(runId: number, summary: string): Promise<void> {
-  await post(`/runs/${String(runId)}/finish`, { summary });
+export async function finishRun(runId: string): Promise<void> {
+  await post(`/runs/${runId}/finish`);
+}
+
+/** Record a made-up model call and stretch of work on a claim of a run. */
+export async function recordUsage(
+  claimId: string,
+  runId: string,
+  cost: string,
+  milliseconds: number,
+): Promise<void> {
+  await post(`/claims/${claimId}/model-calls`, {
+    run_id: runId,
+    input_tokens: 1000,
+    output_tokens: 50,
+    cost,
+  });
+  await post(`/claims/${claimId}/work-time`, { run_id: runId, milliseconds });
 }
 
 /** Record a made-up decision, which is not one of the handlers' answers. */

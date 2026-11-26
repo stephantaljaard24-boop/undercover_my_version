@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 INSTRUCTIONS = Path(__file__).parent.parent / "instructions"
-MAX_WORDS = {"claim.md": 400, "queue.md": 250}
+MAX_WORDS = {"claim.md": 400}
 NUMBERED = re.compile(r"^\s*\d+[.)]\s", re.MULTILINE)
 TOOLS = [
     "get_claim",
@@ -12,12 +12,9 @@ TOOLS = [
     "get_customer",
     "get_contents",
     "read_section",
+    "calculate_payout",
     "record_decision",
     "pay_claim",
-    "list_waiting_claims",
-    "write_todos",
-    "work_claim",
-    "finish_run",
 ]
 
 

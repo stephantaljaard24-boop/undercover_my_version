@@ -1,4 +1,4 @@
-"""Running an agent or a graph and turning its messages into steps."""
+"""Running a graph and turning its messages into steps."""
 
 import json
 from collections.abc import Callable, Iterator
@@ -89,15 +89,3 @@ def run_graph(
         if tags is not None:
             tracing.flush()
     return outcome
-
-
-def run_agent(
-    agent: CompiledStateGraph,
-    prompt: str,
-    thread_id: str,
-    on_step: Callable[[str, str], object] | None = None,
-    tags: list[str] | None = None,
-) -> str:
-    """Run an agent on a prompt, hand each step to on_step, return the last reply."""
-    graph_input = {"messages": [{"role": "user", "content": prompt}]}
-    return run_graph(agent, graph_input, thread_id, on_step, tags).reply

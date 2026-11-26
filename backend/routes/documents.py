@@ -61,16 +61,6 @@ def list_reads(claim_id: str, conn: Db) -> list[SectionRead]:
 
 
 @router.get(
-    "/instructions/queue",
-    operation_id="get_queue_instructions",
-    response_class=PlainTextResponse,
-)
-def get_queue_instructions() -> str:
-    """Get the instructions for running the queue."""
-    return (INSTRUCTIONS / "queue.md").read_text(encoding="utf-8")
-
-
-@router.get(
     "/instructions/claim",
     operation_id="get_claim_instructions",
     response_class=PlainTextResponse,

@@ -8,7 +8,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import Connection
 
-from agent.harness import agents
+from agent.harness import graphs
 from agent.harness.checkpoints import Checkpoints
 from agent.tests.stubs import backend_over
 from agent.undercover.backend import Backend
@@ -18,7 +18,8 @@ from backend.db import engine
 
 @pytest.fixture(autouse=True)
 def no_retry_delay(monkeypatch):
-    monkeypatch.setattr(agents, "RETRY_DELAY", 0)
+    monkeypatch.setattr(graphs, "RETRY_DELAY", 0)
+    monkeypatch.setattr(graphs, "BUSY_DELAY", 0)
 
 
 @pytest.fixture

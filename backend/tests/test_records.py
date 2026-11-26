@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from backend import db
 from backend.main import app
@@ -55,6 +56,18 @@ def test_unknown_records_are_404(client):
     assert client.get("/api/claims/CLM-0000").status_code == 404
     assert client.get("/api/policies/POL-0000").status_code == 404
     assert client.get("/api/customers/CUS-0000").status_code == 404
+
+
+def test_a_claim_is_read_with_all_that_happened_to_it_in_one_query(client):
+    statements: list[str] = []
+
+    def note(conn, cursor, statement, *_):
+        statements.append(statement)
+
+    event.listen(db.engine(), "before_cursor_execute", note)
+    client.get("/api/claims/CLM-1001")
+    event.remove(db.engine(), "before_cursor_execute", note)
+    assert len(statements) == 1
 
 
 def test_texts(client):

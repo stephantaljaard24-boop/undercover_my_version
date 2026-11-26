@@ -8,14 +8,12 @@ import httpx
 from langchain_core.tools import ToolException
 
 from agent.harness.model import Usage
-from agent.harness.todos import TodoItem
 from agent.undercover.records import (
     Benefit,
     Claim,
     PayoutCalculation,
     PayoutLine,
     QueuedClaim,
-    RunState,
     StartedClaim,
 )
 
@@ -29,6 +27,10 @@ class Refused(ToolException):
         self.reason = reason
 
 
+# A request may wait its turn for a database connection behind many others.
+TIMEOUT = 90
+
+
 class Backend:
     """Asks the UnderCover backend for what the agent needs, in the product's terms."""
 
@@ -38,8 +40,9 @@ class Backend:
     @classmethod
     def connect(cls) -> Self:
         """Connect to the backend at BACKEND_URL, or on this machine at port 8000."""
-        url = os.getenv("BACKEND_URL", "http://localhost:8000")
-        return cls(httpx.Client(base_url=url, timeout=10))
+        # Not "localhost", which Windows can take two seconds to connect to.
+        url = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+        return cls(httpx.Client(base_url=url, timeout=TIMEOUT))
 
     def __enter__(self) -> Self:
         return self
@@ -68,13 +71,10 @@ class Backend:
         """The claim in full, as the backend sends it."""
         return self._send("GET", f"/api/claims/{claim_id}").text
 
-    def claims_with(self, status: str) -> list[QueuedClaim]:
-        """The claims in the queue that have this status."""
+    def queue(self) -> list[QueuedClaim]:
+        """Every claim in the queue."""
         claims = self._send("GET", "/api/claims").json()
-        return [QueuedClaim(**claim) for claim in claims if claim["status"] == status]
-
-    def waiting_claims(self) -> list[QueuedClaim]:
-        return self.claims_with("waiting")
+        return [QueuedClaim(**claim) for claim in claims]
 
     def policy_text(self, policy_id: str) -> str:
         return self._send("GET", f"/api/policies/{policy_id}").text
@@ -167,26 +167,20 @@ class Backend:
     def claim_instructions(self) -> str:
         return self._send("GET", "/api/instructions/claim").text
 
-    def queue_instructions(self) -> str:
-        return self._send("GET", "/api/instructions/queue").text
+    def create_dispatch(self, agents: int, model: str, effort: str) -> str:
+        """Record a new dispatch that is running, and return its id."""
+        body = {"agents": agents, "model": model, "effort": effort}
+        return self._send("POST", "/api/runs/dispatches", body).json()["run_id"]
 
-    def start_run(self, claim_limit: int) -> int:
-        """Start a run with a cap on its claims, and return its id."""
-        body = {"claim_limit": claim_limit}
-        return self._send("POST", "/api/runs", body).json()["run_id"]
+    def set_run_claims(self, run_id: str, claim_ids: list[str]) -> None:
+        """Record the claims a run is to work, in their order."""
+        body = {"claim_ids": claim_ids}
+        self._send("PUT", f"/api/runs/{run_id}/claims", body)
 
-    def current_run(self) -> RunState | None:
-        """The latest run, or None if there has been none."""
-        run = self._send("GET", "/api/runs/current").json()
-        return RunState(**run) if run else None
+    def finish_run(self, run_id: str) -> None:
+        """Finish a run, and have its summary made from the records."""
+        self._send("POST", f"/api/runs/{run_id}/finish")
 
-    def add_run_claim(self, run_id: int, claim_id: str) -> None:
-        """Record that the run has started a claim."""
-        self._send("POST", f"/api/runs/{run_id}/claims", {"claim_id": claim_id})
-
-    def set_todos(self, run_id: int, todos: list[TodoItem]) -> None:
-        body = {"todos": [todo.model_dump() for todo in todos]}
-        self._send("PUT", f"/api/runs/{run_id}/todos", body)
-
-    def finish_run(self, run_id: int, summary: str) -> None:
-        self._send("POST", f"/api/runs/{run_id}/finish", {"summary": summary})
+    def stop_running_runs(self) -> None:
+        """Mark any run still recorded as running as stopped."""
+        self._send("POST", "/api/runs/stop-running")

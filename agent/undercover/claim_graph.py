@@ -76,8 +76,12 @@ def build_claim_graph(
     llm: BaseChatModel,
     instructions: str,
     checkpointer: BaseCheckpointSaver,
+    run_id: str | None = None,
 ) -> CompiledStateGraph:
-    """Build the graph that works one claim, saving its progress after every step."""
+    """Build the graph that works one claim, saving its progress after every step.
+
+    Each model call is recorded under the run, if the claim is worked in one.
+    """
     tools = claim_tools(backend)
     with_tools = llm.bind_tools(tools)
     decider = llm.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
@@ -86,7 +90,7 @@ def build_claim_graph(
     def ask(model: Runnable, claim_id: str, messages: list[AnyMessage]) -> AIMessage:
         """Call the model and record what the call used, whatever it answered."""
         reply = cast(AIMessage, model.invoke([system, *messages]))
-        backend.record_model_call(claim_id, None, usage_of(reply))
+        backend.record_model_call(claim_id, run_id, usage_of(reply))
         return reply
 
     def agent(state: ClaimState) -> dict[str, Any]:

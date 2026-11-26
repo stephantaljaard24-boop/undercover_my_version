@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from backend.db import tables_exist
-from backend.routes import claims, documents, records, runs
+from backend.routes import claims, dispatches, documents, records, runs
 from backend.seed import seed
 
 
@@ -19,7 +19,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
 
-for module in (claims, records, documents, runs):
+for module in (claims, records, documents, runs, dispatches):
     app.include_router(module.router, prefix="/api")
 
 

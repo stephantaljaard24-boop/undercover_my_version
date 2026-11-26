@@ -1,15 +1,6 @@
 """The tables, written once for SQLite and Postgres. Money and records are text."""
 
-from sqlalchemy import (
-    Boolean,
-    Column,
-    Integer,
-    MetaData,
-    Table,
-    Text,
-    UniqueConstraint,
-    false,
-)
+from sqlalchemy import Column, Integer, MetaData, Table, Text, UniqueConstraint
 
 metadata = MetaData()
 
@@ -21,6 +12,7 @@ claims = Table(
     Column("data", Text, nullable=False),
     Column("attempts", Integer, nullable=False, server_default="0"),
     Column("thread_id", Text),
+    Column("started_at", Text),
 )
 policies = Table(
     "policies",
@@ -69,11 +61,17 @@ reads = Table(
 runs = Table(
     "runs",
     metadata,
-    Column("run_id", Integer, primary_key=True, autoincrement=True),
-    Column("claim_limit", Integer, nullable=False),
-    Column("todos", Text, nullable=False),
+    # The order runs were made in. A run is known by its run_id.
+    Column("number", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", Text, nullable=False, unique=True),
+    Column("kind", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("agents", Integer, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("effort", Text, nullable=False),
+    Column("started_at", Text, nullable=False),
+    Column("finished_at", Text),
     Column("summary", Text),
-    Column("finished", Boolean, nullable=False, server_default=false()),
 )
 sign_offs = Table(
     "sign_offs",
@@ -105,7 +103,7 @@ run_claims = Table(
     "run_claims",
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("run_id", Integer, nullable=False),
+    Column("run_id", Text, nullable=False),
     Column("claim_id", Text, nullable=False),
     UniqueConstraint("run_id", "claim_id"),
 )

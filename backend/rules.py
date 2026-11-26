@@ -1,4 +1,5 @@
-"""The rules for moving a claim along: statuses, attempts, sign-off and payment."""
+"""The rules for moving claims and runs along: statuses, attempts, sign-off and
+payment."""
 
 from decimal import Decimal
 from uuid import uuid4
@@ -7,6 +8,7 @@ from fastapi import HTTPException
 
 from backend.data import load_json
 from backend.models import ClaimDetail, Decision, Handler, Status
+from backend.run_models import Run, RunKind
 
 MAX_ATTEMPTS = 2
 
@@ -25,6 +27,24 @@ def require_status(claim_id: str, status: str, expected: Status) -> None:
 def new_thread_id(claim_id: str) -> str:
     """Name a new thread of work on a claim."""
     return f"{claim_id}-{uuid4().hex[:8]}"
+
+
+def new_run_id(kind: RunKind) -> str:
+    """Name a new run, so that its id also tags its traces."""
+    return f"{kind}-{uuid4().hex[:8]}"
+
+
+def require_running(run: Run) -> None:
+    """Raise a 409 unless the run is running: an ended run stays as it was."""
+    if run.status != "running":
+        raise HTTPException(409, f"Run {run.run_id} is {run.status}, not running")
+
+
+def run_milliseconds(run: Run) -> int | None:
+    """How long a run took from start to finish, if it finished."""
+    if run.finished_at is None:
+        return None
+    return round((run.finished_at - run.started_at).total_seconds() * 1000)
 
 
 def status_after_decision(decision: Decision) -> Status:

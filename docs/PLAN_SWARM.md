@@ -145,25 +145,25 @@ Dashboard (`dashboard/src/`): `http.ts` (new: requests and the backend's reason 
 
 **Success criteria**
 
-- [ ] `uv.lock` has LangGraph 1.2.24 or later, and a test shows that a dispatch with one claim failing among several still returns.
-- [ ] `uv run pytest -q agent` passes, with tests on a stub model and an `InMemorySaver` that show:
-  - [ ] a dispatch works every claim in progress and waiting, oldest submitted first, and no other.
-  - [ ] never more than N claims are worked at once, for N of 1, 3 and 25, and N are when there are enough.
-  - [ ] a rate limit, and a timeout, that clear leave the same thread, no new attempt, one decision and one payment.
-  - [ ] a claim that stays busy is left in progress, the dispatch finishes the others, and the next dispatch carries it on.
-  - [ ] a claim that fails once goes back and is decided in the same dispatch; one that fails twice is left for a handler.
-  - [ ] a backend error on one claim doesn't stop the dispatch.
-  - [ ] a claim being resumed is left out; a sign-off during its claim's work waits its turn, and there is one payment.
-  - [ ] a claim worked by the dispatcher is not a child of the dispatcher's run, can be resumed from outside it, and is tagged with the run id.
-  - [ ] cost and time are recorded under the run, failed attempts included.
-  - [ ] the command line works a named claim and refuses to run without one.
-- [ ] `uv run pytest -q backend` passes, with tests for the run operations, the current dispatch's totals, and a summary built from records: the counts, each payout waiting for sign-off, and each claim left for a handler, in progress or waiting.
-- [ ] Without connecting, tests show the checkpoint pool and the backend pool each allow 4 at most and wait for a connection.
-- [ ] Both layout tests pass with the new rules: the harness imports nothing above it, `undercover` imports neither the dispatcher nor an entry point, the dispatcher doesn't import the claim agent, only the service imports the dispatcher, nothing in `agent/` imports `backend`, and queries are only in `backend/store/`, `db.py`, `schema.py` and `seed.py`.
-- [ ] `rg -ni "todo|queue_agent|queue\.md|claim_limit" agent backend dashboard/src e2e` finds nothing.
-- [ ] `vitest` passes at 80% or more, covering the run panel and the instructions page, and `e2e/run.spec.ts` shows a dispatch the test plays through the API, then its summary.
-- [ ] Through the Playwright MCP server on a local backend, the run panel shows a played dispatch's claims, cost, time and summary, in light and dark mode.
-- [ ] The saved API is updated, and `npm run check` passes.
+- [x] `uv.lock` has LangGraph 1.2.24 or later, and a test shows that a dispatch with one claim failing among several still returns.
+- [x] `uv run pytest -q agent` passes, with tests on a stub model and an `InMemorySaver` that show:
+  - [x] a dispatch works every claim in progress and waiting, oldest submitted first, and no other.
+  - [x] never more than N claims are worked at once, for N of 1, 3 and 25, and N are when there are enough.
+  - [x] a rate limit, and a timeout, that clear leave the same thread, no new attempt, one decision and one payment.
+  - [x] a claim that stays busy is left in progress, the dispatch finishes the others, and the next dispatch carries it on.
+  - [x] a claim that fails once goes back and is decided in the same dispatch; one that fails twice is left for a handler.
+  - [x] a backend error on one claim doesn't stop the dispatch.
+  - [x] a claim being resumed is left out; a sign-off during its claim's work waits its turn, and there is one payment.
+  - [x] a claim worked by the dispatcher is not a child of the dispatcher's run, can be resumed from outside it, and is tagged with the run id.
+  - [x] cost and time are recorded under the run, failed attempts included.
+  - [x] the command line works a named claim and refuses to run without one.
+- [x] `uv run pytest -q backend` passes, with tests for the run operations, the current dispatch's totals, and a summary built from records: the counts, each payout waiting for sign-off, and each claim left for a handler, in progress or waiting.
+- [x] Without connecting, tests show the checkpoint pool and the backend pool each allow 4 at most and wait for a connection.
+- [x] Both layout tests pass with the new rules: the harness imports nothing above it, `undercover` imports neither the dispatcher nor an entry point, the dispatcher doesn't import the claim agent, only the service imports the dispatcher, nothing in `agent/` imports `backend`, and queries are only in `backend/store/`, `db.py`, `schema.py` and `seed.py`.
+- [x] `rg -ni "todo|queue_agent|queue\.md|claim_limit" agent backend dashboard/src e2e` finds nothing.
+- [x] `vitest` passes at 80% or more, covering the run panel and the instructions page, and `e2e/run.spec.ts` shows a dispatch the test plays through the API, then its summary.
+- [x] Through the Playwright MCP server on a local backend, the run panel shows a played dispatch's claims, cost, time and summary, in light and dark mode.
+- [x] The saved API is updated, and `npm run check` passes.
 
 ## Phase 3: starting a dispatch from the dashboard
 

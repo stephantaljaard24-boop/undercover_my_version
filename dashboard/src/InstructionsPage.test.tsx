@@ -7,23 +7,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows the instructions for the queue and for a claim", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((url: string) =>
-      Promise.resolve(
-        new Response(
-          url.endsWith("/queue") ? "You run the queue." : "You work one claim.",
-        ),
-      ),
-    ),
+it("shows the claim agent's instructions", async () => {
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>(() =>
+    Promise.resolve(new Response("You work one claim.")),
   );
+  vi.stubGlobal("fetch", fetchMock);
   render(<InstructionsPage />);
-  expect(await screen.findByText("You run the queue.")).toBeDefined();
-  expect(screen.getByText("You work one claim.")).toBeDefined();
+  expect(await screen.findByText("You work one claim.")).toBeDefined();
   expect(screen.getByText("Agent instructions")).toBeDefined();
-  expect(screen.getByText("Running the queue")).toBeDefined();
   expect(screen.getByText("Working a claim")).toBeDefined();
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    "/api/instructions/claim",
+  ]);
 });
 
 it("says so when the instructions cannot be loaded", async () => {

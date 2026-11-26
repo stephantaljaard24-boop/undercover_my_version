@@ -10,7 +10,7 @@ afterEach(() => {
 
 function respond(url: string): Response {
   if (url.startsWith("/api/instructions/")) return new Response("Be careful.");
-  return Response.json(url === "/api/runs/current" ? null : []);
+  return Response.json(url === "/api/dispatches/current" ? null : []);
 }
 
 function stubBackend() {

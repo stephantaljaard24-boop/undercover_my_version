@@ -183,14 +183,13 @@ a {
 }
 
 .status-waiting,
-.todo-todo,
 .decision-approve {
   background: var(--sea-green);
   color: var(--midnight);
 }
 
 .status-in_progress,
-.todo-in_progress,
+.run-running,
 .decision-refer {
   background: var(--marigold);
   color: var(--midnight);
@@ -203,13 +202,13 @@ a {
 }
 
 .status-decided,
-.todo-done {
+.run-finished {
   background: var(--cerulean);
   color: #ffffff;
 }
 
 .status-needs_handler,
-.todo-left_for_handler {
+.run-stopped {
   background: var(--raspberry);
   color: #ffffff;
 }
@@ -218,21 +217,54 @@ a {
   margin-bottom: 24px;
 }
 
-.summary {
-  white-space: pre-line;
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
 }
 
-.todos {
-  display: grid;
+.totals div {
+  display: flex;
   gap: 8px;
+}
+
+.summary {
+  margin-bottom: 16px;
+}
+
+.card .claim-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
   padding: 0;
   list-style: none;
 }
 
-.todos li {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
+.run-claims {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+}
+
+.run-claims th,
+.run-claims td {
+  padding: 6px 12px;
+  text-align: left;
+}
+
+.run-claims th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.run-claims tbody tr:nth-child(even) {
+  background: var(--stripe);
+}
+
+.run-claims .amount {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .reads {
@@ -244,7 +276,8 @@ a {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .queue {
+  .queue,
+  .run-claims {
     display: block;
     overflow-x: auto;
   }

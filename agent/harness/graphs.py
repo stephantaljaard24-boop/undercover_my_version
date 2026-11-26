@@ -1,9 +1,11 @@
-"""What a hand-written graph needs in place of an agent's middleware."""
+"""What a graph needs to cope with a failing model or tool and a runaway loop."""
 
 from langgraph.types import RetryPolicy
 
-from agent.harness import agents
-
+RETRIES = 2
+RETRY_DELAY = 1.0
+BUSY_ATTEMPTS = 4
+BUSY_DELAY = 10.0
 MODEL_CALL_LIMIT = 30
 
 
@@ -20,12 +22,23 @@ def count_call(calls: int, limit: int | None = None) -> int:
 
 
 def retry_policy() -> RetryPolicy:
-    """Try a failing node again a few times, as an agent's retry middleware does.
+    """Try a failing node again a few times, soon after.
 
     Hitting the call limit is not retried.
     """
     return RetryPolicy(
-        max_attempts=agents.RETRIES + 1,
-        initial_interval=agents.RETRY_DELAY,
+        max_attempts=RETRIES + 1,
+        initial_interval=RETRY_DELAY,
+        jitter=bool(RETRY_DELAY),
         retry_on=lambda error: not isinstance(error, CallLimitExceeded),
+    )
+
+
+def waiting_policy(passing: tuple[type[Exception], ...]) -> RetryPolicy:
+    """Wait out the failures that pass, longer before each new try."""
+    return RetryPolicy(
+        max_attempts=BUSY_ATTEMPTS,
+        initial_interval=BUSY_DELAY,
+        jitter=bool(BUSY_DELAY),
+        retry_on=passing,
     )

@@ -1,4 +1,5 @@
-import type { SectionRead, Status, TodoStatus, Verdict } from "./api";
+import type { SectionRead, Status, Verdict } from "./api";
+import type { RunStatus } from "./runs";
 
 export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting",
@@ -8,11 +9,10 @@ export const STATUS_LABELS: Record<Status, string> = {
   needs_handler: "Left for a handler",
 };
 
-export const TODO_LABELS: Record<TodoStatus, string> = {
-  todo: "To do",
-  in_progress: "In progress",
-  done: "Done",
-  left_for_handler: "Left for a handler",
+export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  running: "Running",
+  finished: "Finished",
+  stopped: "Stopped",
 };
 
 export const DOCUMENT_LABELS: Record<SectionRead["document"], string> = {
@@ -25,6 +25,25 @@ export const VERDICT_LABELS: Record<Verdict, string> = {
   decline: "Declined",
   refer: "Referred",
 };
+
+/** Show a model cost in dollars, such as "0.000532", as $0.000532. */
+export function formatCost(cost: string): string {
+  return `$${cost}`;
+}
+
+/** Show 4200 milliseconds as "4.2 s" and 125000 as "2 min 5 s". */
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 60_000) return `${(milliseconds / 1000).toFixed(1)} s`;
+  const seconds = Math.round(milliseconds / 1000);
+  return `${String(Math.floor(seconds / 60))} min ${String(seconds % 60)} s`;
+}
+
+/** Show a timestamp's time of day to the second, in the viewer's time. */
+export function formatTime(timestamp: string): string {
+  return new Date(timestamp).toLocaleTimeString("en-US", {
+    timeStyle: "medium",
+  });
+}
 
 /** Show "trip_delay" as "Trip delay". */
 export function formatType(type: string): string {

@@ -41,23 +41,23 @@ const claims = [
   },
 ];
 
-const run = {
-  run_id: 1,
-  claim_limit: 5,
-  todos: [
-    { text: "CLM-1001", status: "done" },
-    { text: "CLM-1002", status: "in_progress" },
-    { text: "CLM-1003", status: "todo" },
-    { text: "CLM-1004", status: "left_for_handler" },
-  ],
+const dispatch = {
+  run_id: "dispatch-1a2b3c4d",
+  status: "running",
+  agents: 3,
+  model: "openai/gpt-6-luna",
+  effort: "low",
+  claims: [],
+  cost: "0.000000",
+  milliseconds: 0,
+  run_milliseconds: null,
   summary: null,
-  finished: false,
 };
 
 function backend(list: object[] = claims, current: object | null = null) {
   return vi.fn((url: string) =>
     Promise.resolve(
-      Response.json(url === "/api/runs/current" ? current : list),
+      Response.json(url === "/api/dispatches/current" ? current : list),
     ),
   );
 }
@@ -145,48 +145,18 @@ it("counts claims left for a handler and shows their badge", async () => {
   ).toBeDefined();
 });
 
-it("shows the current run with its to-do list", async () => {
-  await show(backend(claims, run));
-  const panel = within(screen.getByRole("region", { name: "Current run" }));
-  expect(panel.getByText("Up to 5 claims. Running.")).toBeDefined();
-  expect(panel.getByText("Done").nextSibling?.textContent).toBe("CLM-1001");
-  expect(panel.getByText("In progress")).toBeDefined();
-  expect(panel.getByText("To do")).toBeDefined();
-  expect(panel.getByText("Left for a handler")).toBeDefined();
-  expect(panel.queryByText("Summary")).toBeNull();
+it("shows the current dispatch above the queue", async () => {
+  await show(backend(claims, dispatch));
+  const panel = screen.getByRole("region", { name: "Current dispatch" });
+  expect(within(panel).getByText("Running")).toBeDefined();
+  expect(
+    within(screen.getByRole("table", { name: "All claims" })).getAllByRole(
+      "row",
+    ),
+  ).toHaveLength(6);
 });
 
-it("shows to-do items that have the same text", async () => {
-  await show(
-    backend(claims, {
-      ...run,
-      todos: [
-        { text: "CLM-1001", status: "left_for_handler" },
-        { text: "CLM-1001", status: "todo" },
-      ],
-    }),
-  );
-  const panel = within(screen.getByRole("region", { name: "Current run" }));
-  expect(panel.getAllByText("CLM-1001", { exact: false })).toHaveLength(2);
-});
-
-it("shows the summary when the run has finished", async () => {
-  await show(
-    backend(claims, {
-      ...run,
-      claim_limit: 1,
-      todos: [],
-      summary: "One claim approved.",
-      finished: true,
-    }),
-  );
-  const panel = within(screen.getByRole("region", { name: "Current run" }));
-  expect(panel.getByText("Up to 1 claim. Finished.")).toBeDefined();
-  expect(panel.getByText("No to-do list yet.")).toBeDefined();
-  expect(panel.getByText("One claim approved.")).toBeDefined();
-});
-
-it("shows no run panel when there has been no run", async () => {
+it("shows no run panel when there has been no dispatch", async () => {
   await show(backend());
-  expect(screen.queryByRole("region", { name: "Current run" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Current dispatch" })).toBeNull();
 });

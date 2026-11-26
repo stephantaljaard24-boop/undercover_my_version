@@ -1,76 +1,121 @@
-"""The queries for the agent's runs, and for what its work on claims used."""
+"""The queries for runs, the claims they work and what the work used."""
 
-import json
+from datetime import UTC, datetime
+from decimal import Decimal
 
-from sqlalchemy import Connection, RowMapping, exists, insert, literal, select, update
+from sqlalchemy import Connection, RowMapping, delete, insert, select, update
 
 from backend import schema
-from backend.models import Run, Todo
-from backend.run_models import ModelCall, WorkTime
-from backend.schema import run_claims, runs
+from backend.run_models import (
+    ModelCall,
+    NewDispatch,
+    Run,
+    RunClaim,
+    RunKind,
+    Summary,
+    WorkTime,
+)
+from backend.schema import claims, decisions, model_calls, run_claims, runs, work_times
 from backend.store.statements import found, one, write
 
 
-def run_of(conn: Connection, row: RowMapping) -> Run:
-    started = conn.execute(
-        select(run_claims.c.claim_id)
-        .where(run_claims.c.run_id == row["run_id"])
+def now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def run_row(conn: Connection, run_id: str) -> RowMapping:
+    """Return a run's row, or raise a 404."""
+    query = select(runs).where(runs.c.run_id == run_id)
+    return found(one(conn, query), run_id)
+
+
+def run(conn: Connection, run_id: str) -> Run:
+    return Run(**run_row(conn, run_id))
+
+
+def latest_run(conn: Connection, kind: RunKind) -> Run | None:
+    query = select(runs).where(runs.c.kind == kind).order_by(runs.c.number.desc())
+    row = one(conn, query.limit(1))
+    return Run(**row) if row else None
+
+
+def create_run(
+    conn: Connection, run_id: str, kind: RunKind, settings: NewDispatch
+) -> Run:
+    """Store a new run, which is running."""
+    values = {**settings.model_dump(), "run_id": run_id, "kind": kind}
+    write(conn, insert(runs).values(**values, status="running", started_at=now()))
+    return run(conn, run_id)
+
+
+def set_claims(conn: Connection, run_id: str, claim_ids: list[str]) -> None:
+    """Replace the claims a run works, in their order."""
+    statements = [delete(run_claims).where(run_claims.c.run_id == run_id)]
+    rows = [{"run_id": run_id, "claim_id": claim_id} for claim_id in claim_ids]
+    if rows:
+        write(conn, *statements, insert(run_claims).values(rows))
+    else:
+        write(conn, *statements)
+
+
+def finish_run(conn: Connection, run_id: str, summary: Summary | None) -> None:
+    text = summary.model_dump_json() if summary else None
+    values = {"status": "finished", "finished_at": now(), "summary": text}
+    write(conn, update(runs).where(runs.c.run_id == run_id).values(**values))
+
+
+def stop_running_runs(conn: Connection) -> list[str]:
+    """Mark every run recorded as running as stopped, and return their ids."""
+    running = runs.c.status == "running"
+    stopped = update(runs).where(running).values(status="stopped")
+    ids = list(conn.execute(stopped.returning(runs.c.run_id)).scalars())
+    conn.commit()
+    return ids
+
+
+def summary_of(conn: Connection, run_id: str) -> Summary | None:
+    text = run_row(conn, run_id)["summary"]
+    return Summary.model_validate_json(text) if text else None
+
+
+def spent(conn: Connection, run_id: str, table, column) -> list[tuple[str, object]]:
+    """What a run recorded in one usage table, as (claim id, amount)."""
+    query = select(table.c.claim_id, column).where(table.c.run_id == run_id)
+    return [(row[0], row[1]) for row in conn.execute(query)]
+
+
+def run_claims_of(conn: Connection, run_id: str) -> list[RunClaim]:
+    """A run's claims in order, each with where it stands and what the run spent."""
+    costs: dict[str, Decimal] = {}
+    for claim_id, cost in spent(conn, run_id, model_calls, model_calls.c.cost):
+        costs[claim_id] = costs.get(claim_id, Decimal(0)) + Decimal(str(cost))
+    times: dict[str, int] = {}
+    for claim_id, taken in spent(conn, run_id, work_times, work_times.c.milliseconds):
+        times[claim_id] = times.get(claim_id, 0) + int(str(taken))
+    query = (
+        select(
+            claims.c.claim_id,
+            claims.c.status,
+            claims.c.started_at,
+            decisions.c.decision,
+            decisions.c.payout,
+        )
+        .select_from(
+            run_claims.join(
+                claims, claims.c.claim_id == run_claims.c.claim_id
+            ).outerjoin(decisions, decisions.c.claim_id == claims.c.claim_id)
+        )
+        .where(run_claims.c.run_id == run_id)
         .order_by(run_claims.c.id)
     )
-    return Run(
-        run_id=row["run_id"],
-        claim_limit=row["claim_limit"],
-        todos=json.loads(row["todos"]),
-        summary=row["summary"],
-        finished=row["finished"],
-        started=[r[0] for r in started],
-    )
-
-
-def run(conn: Connection, run_id: int) -> Run:
-    query = select(runs).where(runs.c.run_id == run_id)
-    return run_of(conn, found(one(conn, query), run_id))
-
-
-def start_run(conn: Connection, claim_limit: int) -> Run:
-    insert_run = (
-        insert(runs).values(claim_limit=claim_limit, todos="[]").returning(runs)
-    )
-    row = conn.execute(insert_run).mappings().one()
-    conn.commit()
-    return run_of(conn, row)
-
-
-def current_run(conn: Connection) -> Run | None:
-    row = one(conn, select(runs).order_by(runs.c.run_id.desc()).limit(1))
-    return run_of(conn, row) if row else None
-
-
-def update_run(conn: Connection, run_id: int, **values: object) -> Run:
-    run(conn, run_id)
-    write(conn, update(runs).where(runs.c.run_id == run_id).values(**values))
-    return run(conn, run_id)
-
-
-def set_todos(conn: Connection, run_id: int, todos: list[Todo]) -> Run:
-    return update_run(
-        conn, run_id, todos=json.dumps([todo.model_dump() for todo in todos])
-    )
-
-
-def finish_run(conn: Connection, run_id: int, summary: str) -> Run:
-    return update_run(conn, run_id, summary=summary, finished=True)
-
-
-def add_run_claim(conn: Connection, run_id: int, claim_id: str) -> Run:
-    """Record that a run started a claim, once."""
-    run(conn, run_id)
-    already = exists().where(
-        run_claims.c.run_id == run_id, run_claims.c.claim_id == claim_id
-    )
-    new = select(literal(run_id), literal(claim_id)).where(~already)
-    write(conn, insert(run_claims).from_select(["run_id", "claim_id"], new))
-    return run(conn, run_id)
+    return [
+        RunClaim(
+            **row,
+            cost=costs.get(row["claim_id"], Decimal(0)),
+            milliseconds=times.get(row["claim_id"], 0),
+        )
+        for row in conn.execute(query).mappings()
+    ]
 
 
 def add_model_call(conn: Connection, claim_id: str, call: ModelCall) -> None:

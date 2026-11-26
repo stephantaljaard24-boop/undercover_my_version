@@ -1,3 +1,4 @@
+import { get, fetchOk, post } from "./http";
 import { toCents } from "./money";
 
 /** Every status a claim can have, in the order the queue shows them. */
@@ -11,7 +12,6 @@ export const STATUSES = [
 export type Status = (typeof STATUSES)[number];
 export type Verdict = "approve" | "decline" | "refer";
 export type StepKind = "tool_call" | "tool_result" | "reply" | "error";
-export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
 
 /** Everything here shows amounts as whole cents. */
 export interface ClaimSummary {
@@ -126,29 +126,6 @@ export interface SectionRead {
   title: string;
 }
 
-export interface Todo {
-  text: string;
-  status: TodoStatus;
-}
-
-export interface Run {
-  run_id: number;
-  claim_limit: number;
-  todos: Todo[];
-  summary: string | null;
-  finished: boolean;
-}
-
-export interface QueueView {
-  claims: ClaimSummary[];
-  run: Run | null;
-}
-
-export interface Instructions {
-  queue: string;
-  claim: string;
-}
-
 export interface ClaimView {
   claim: ClaimDetail;
   policy: Policy;
@@ -182,16 +159,6 @@ type PolicyWire = Omit<Policy, "trip"> & {
 type CustomerWire = Omit<Customer, "previous_claims"> & {
   previous_claims: Wire<PreviousClaim, "amount_paid">[];
 };
-
-async function fetchOk(path: string): Promise<Response> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
-  return response;
-}
-
-async function get<T>(path: string): Promise<T> {
-  return (await (await fetchOk(path)).json()) as T;
-}
 
 export async function fetchClaims(): Promise<ClaimSummary[]> {
   const claims = await get<ClaimSummaryWire[]>("/api/claims");
@@ -259,15 +226,6 @@ export async function fetchClaimView(claimId: string): Promise<ClaimView> {
   };
 }
 
-/** Load the queue with the latest run and its to-do list. */
-export async function fetchQueueView(): Promise<QueueView> {
-  const [claims, run] = await Promise.all([
-    fetchClaims(),
-    get<Run | null>("/api/runs/current"),
-  ]);
-  return { claims, run };
-}
-
 export async function fetchHandlers(): Promise<Handler[]> {
   return get<Handler[]>("/api/handlers");
 }
@@ -278,18 +236,11 @@ export async function signOff(
   handlerId: string,
 ): Promise<void> {
   const path = `/api/claims/${claimId}/sign-off`;
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ handler_id: handlerId }),
-  });
-  if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
+  await post(path, { handler_id: handlerId });
 }
 
-export async function fetchInstructions(): Promise<Instructions> {
-  const [queue, claim] = await Promise.all([
-    fetchOk("/api/instructions/queue").then((response) => response.text()),
-    fetchOk("/api/instructions/claim").then((response) => response.text()),
-  ]);
-  return { queue, claim };
+/** What the claim agent is told when it works a claim. */
+export async function fetchInstructions(): Promise<string> {
+  const response = await fetchOk("/api/instructions/claim");
+  return response.text();
 }

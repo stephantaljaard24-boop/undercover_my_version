@@ -1,53 +1,32 @@
 """The harness on its own: no claims, no backend."""
 
+import contextvars
 from decimal import Decimal
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from langchain_core.tools import ToolException, tool
+from langchain_core.tools import ToolException
+from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg_pool import ConnectionPool
 
-from agent.harness import agents, graphs
-from agent.harness.agents import build_agent
-from agent.harness.limits import Run
+from agent.harness import graphs, timing
+from agent.harness.checkpoints import PostgresCheckpoints
+from agent.harness.handoff import Handled, Run, hand_off
+from agent.harness.locks import Locks
 from agent.harness.model import (
+    BUSY,
     ModelChoice,
     Usage,
     chat_model,
     chosen_model,
     usage_of,
 )
-from agent.harness.steps import RESULT_LIMIT, run_agent, steps_of
-from agent.harness.todos import TodoItem, todo_tool
+from agent.harness.steps import RESULT_LIMIT, steps_of
 from agent.harness.tools import text_tool
-from agent.tests.stubs import FlakyModel, call, script
+from agent.tests.stubs import call
+from agent.undercover.checkpoints import claim_checkpoints
 
-
-@tool
-def look(thing: str) -> str:
-    """Look at a thing."""
-    return f"a {thing}"
-
-
-def test_an_agent_retries_a_model_that_fails_once():
-    llm = FlakyModel(
-        messages=iter([call("look", thing="cat"), AIMessage(content="ok")])
-    )
-    agent = build_agent(llm, [look], "Be brief.")
-    assert run_agent(agent, "Look.", "t") == "ok"
-
-
-def test_an_agent_stops_after_too_many_model_calls(monkeypatch):
-    monkeypatch.setattr(agents, "MODEL_CALL_LIMIT", 2)
-    llm = script(*[call("look", call_id=str(n), thing="cat") for n in range(5)])
-    with pytest.raises(Exception, match="limit"):
-        run_agent(build_agent(llm, [look], "Be brief."), "Look.", "t")
-
-
-def test_the_system_prompt_and_the_call_limit_are_what_it_is_given():
-    llm = script(AIMessage(content="ok"))
-    run_agent(build_agent(llm, [look], "Be brief.", call_limit=5), "Look.", "t")
-    assert llm.seen[0][0].content == "Be brief."
-    assert llm.seen[0][1].content == "Look."
+DATABASE = "postgresql://user:secret@host:5432/postgres"
 
 
 def test_steps_of_each_kind_of_message():
@@ -59,19 +38,6 @@ def test_steps_of_each_kind_of_message():
     assert steps_of(HumanMessage(content="hello")) == []
 
 
-def test_run_agent_reports_steps_in_order_and_returns_the_last_reply():
-    llm = script(call("look", thing="cat"), AIMessage(content="A cat."))
-    steps = []
-    reply = run_agent(
-        build_agent(llm, [look], "Be brief."),
-        "Look.",
-        "t",
-        on_step=lambda kind, text: steps.append(kind),
-    )
-    assert reply == "A cat."
-    assert steps == ["tool_call", "tool_result", "reply"]
-
-
 def test_a_refusal_goes_back_to_the_model_as_text():
     @text_tool
     def refuse() -> str:
@@ -79,39 +45,6 @@ def test_a_refusal_goes_back_to_the_model_as_text():
         raise ToolException("Not today.")
 
     assert refuse.invoke({}) == "Not today."
-
-
-def test_the_to_do_tool_hands_the_whole_list_to_save():
-    saved = []
-    write = todo_tool(saved.append)
-    items = [{"text": "one", "status": "todo"}, {"text": "two", "status": "done"}]
-    assert write.invoke({"todos": items}) == "To-do list saved."
-    assert saved == [
-        [TodoItem(text="one", status="todo"), TodoItem(text="two", status="done")]
-    ]
-
-
-def test_a_status_outside_the_four_is_not_taken():
-    write = todo_tool(lambda _: None)
-    with pytest.raises(Exception, match="status"):
-        write.invoke({"todos": [{"text": "one", "status": "later"}]})
-
-
-def test_the_run_refuses_items_past_its_cap():
-    run = Run(2)
-    assert run.admit("a")
-    assert run.admit("b")
-    assert not run.admit("c")
-    assert run.admit("a")
-
-
-def test_the_run_names_the_items_it_must_still_work():
-    run = Run(2)
-    run.admit("a")
-    assert run.unfinished(["a", "b", "c"]) == ["a", "b", "c"]
-    run.admit("b")
-    assert run.unfinished(["a", "c"]) == ["a"]
-    assert run.unfinished([]) == []
 
 
 def test_the_default_model_is_luna_at_low_effort(monkeypatch):
@@ -160,3 +93,68 @@ def test_a_call_limit_is_not_retried_but_other_errors_are():
     assert callable(retry_on)
     assert retry_on(TimeoutError("timed out")) is True
     assert retry_on(graphs.CallLimitExceeded("too many")) is False
+
+
+def test_a_busy_model_is_waited_out_longer_each_time(monkeypatch):
+    monkeypatch.setattr(graphs, "BUSY_DELAY", 10.0)
+    policy = graphs.waiting_policy(BUSY)
+    assert policy.max_attempts == 4
+    assert (policy.initial_interval, policy.backoff_factor) == (10.0, 2.0)
+    assert policy.retry_on == BUSY
+
+
+def test_each_item_has_its_own_lock():
+    locks = Locks()
+    with locks.of("a"):
+        assert locks.held("a")
+        assert not locks.held("b")
+    assert not locks.held("a")
+
+
+def test_work_handed_off_sees_nothing_of_the_callers_context():
+    seen = contextvars.ContextVar("seen", default="nothing")
+    seen.set("the caller's")
+
+    def work(item: str, run: Run) -> Handled:
+        return Handled(f"{item} in {run.run_id} sees {seen.get()}")
+
+    handled = hand_off(work, "a", Run("run-1"))
+    assert handled == Handled("a in run-1 sees nothing", again=False)
+
+
+def test_work_is_timed_however_it_ends(monkeypatch):
+    ticks = iter([10.0, 11.5, 20.0, 22.0])
+    monkeypatch.setattr(timing, "clock", lambda: next(ticks))
+    taken: list[int] = []
+    with timing.timed(taken.append):
+        pass
+    with pytest.raises(ValueError, match="broke"), timing.timed(taken.append):
+        raise ValueError("broke")
+    assert taken == [1500, 2000]
+
+
+def test_the_checkpoint_pool_holds_four_connections_at_most_and_waits_for_one():
+    pool = PostgresCheckpoints(DATABASE, "undercover").pool
+    assert (pool.min_size, pool.max_size, pool.timeout) == (0, 4, 60)
+    assert pool.closed
+
+
+def test_each_piece_of_work_has_a_saver_of_its_own_on_the_shared_pool(monkeypatch):
+    monkeypatch.setattr(ConnectionPool, "open", lambda _: None)
+    checkpoints = PostgresCheckpoints(DATABASE, "undercover")
+    with checkpoints() as first, checkpoints() as second:
+        assert isinstance(first, PostgresSaver)
+        assert first is not second
+        assert first.conn is second.conn is checkpoints.pool
+    checkpoints.close()
+
+
+def test_a_process_has_one_pool_on_the_database_url(monkeypatch):
+    claim_checkpoints.cache_clear()
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(SystemExit, match="DATABASE_URL"):
+        claim_checkpoints()
+    monkeypatch.setenv("DATABASE_URL", DATABASE)
+    assert claim_checkpoints() is claim_checkpoints()
+    assert claim_checkpoints().schema == "undercover"
+    claim_checkpoints.cache_clear()

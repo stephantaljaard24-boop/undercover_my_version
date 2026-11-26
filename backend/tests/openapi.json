@@ -173,20 +173,6 @@
         "title": "ClaimDetail",
         "type": "object"
       },
-      "ClaimLimit": {
-        "properties": {
-          "claim_limit": {
-            "minimum": 1.0,
-            "title": "Claim Limit",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "claim_limit"
-        ],
-        "title": "ClaimLimit",
-        "type": "object"
-      },
       "ClaimSummary": {
         "properties": {
           "amount_claimed": {
@@ -377,6 +363,114 @@
         "title": "Decision",
         "type": "object"
       },
+      "Dispatch": {
+        "description": "A dispatch with its claims, its totals and, once finished, its summary.",
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/RunClaim"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "evaluation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "milliseconds": {
+            "title": "Milliseconds",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_milliseconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Milliseconds"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "status",
+          "agents",
+          "model",
+          "effort",
+          "started_at",
+          "finished_at",
+          "claims",
+          "cost",
+          "milliseconds",
+          "run_milliseconds",
+          "summary"
+        ],
+        "title": "Dispatch",
+        "type": "object"
+      },
       "Document": {
         "properties": {
           "content": {
@@ -466,6 +560,24 @@
           "handler_id"
         ],
         "title": "HandlerChoice",
+        "type": "object"
+      },
+      "HeldPayout": {
+        "properties": {
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "payout"
+        ],
+        "title": "HeldPayout",
         "type": "object"
       },
       "Item": {
@@ -575,6 +687,34 @@
           "cost"
         ],
         "title": "ModelCall",
+        "type": "object"
+      },
+      "NewDispatch": {
+        "description": "What a dispatch is started with: claim agents at once, model and effort.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "effort": {
+            "minLength": 1,
+            "title": "Effort",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agents",
+          "model",
+          "effort"
+        ],
+        "title": "NewDispatch",
         "type": "object"
       },
       "Payment": {
@@ -853,26 +993,102 @@
       },
       "Run": {
         "properties": {
-          "claim_limit": {
-            "title": "Claim Limit",
+          "agents": {
+            "title": "Agents",
             "type": "integer"
           },
-          "finished": {
-            "title": "Finished",
-            "type": "boolean"
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "evaluation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
           },
           "run_id": {
             "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "status",
+          "agents",
+          "model",
+          "effort",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Run",
+        "type": "object"
+      },
+      "RunClaim": {
+        "description": "One claim of a run: where it stands now, and what the run spent on it.",
+        "properties": {
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "decline",
+                  "refer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "milliseconds": {
+            "title": "Milliseconds",
             "type": "integer"
           },
-          "started": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Started",
-            "type": "array"
-          },
-          "summary": {
+          "payout": {
             "anyOf": [
               {
                 "type": "string"
@@ -881,38 +1097,58 @@
                 "type": "null"
               }
             ],
-            "title": "Summary"
+            "title": "Payout"
           },
-          "todos": {
-            "items": {
-              "$ref": "#/components/schemas/Todo"
-            },
-            "title": "Todos",
-            "type": "array"
-          }
-        },
-        "required": [
-          "run_id",
-          "claim_limit",
-          "todos",
-          "summary",
-          "finished",
-          "started"
-        ],
-        "title": "Run",
-        "type": "object"
-      },
-      "RunClaim": {
-        "properties": {
-          "claim_id": {
-            "title": "Claim Id",
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "in_progress",
+              "awaiting_sign_off",
+              "decided",
+              "needs_handler"
+            ],
+            "title": "Status",
             "type": "string"
           }
         },
         "required": [
-          "claim_id"
+          "claim_id",
+          "status",
+          "decision",
+          "payout",
+          "started_at",
+          "cost",
+          "milliseconds"
         ],
         "title": "RunClaim",
+        "type": "object"
+      },
+      "RunClaims": {
+        "properties": {
+          "claim_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claim Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "claim_ids"
+        ],
+        "title": "RunClaims",
         "type": "object"
       },
       "SectionRead": {
@@ -1005,58 +1241,59 @@
         "type": "object"
       },
       "Summary": {
+        "description": "How a dispatch's claims stood when it finished.",
         "properties": {
-          "summary": {
-            "minLength": 1,
-            "title": "Summary",
-            "type": "string"
-          }
-        },
-        "required": [
-          "summary"
-        ],
-        "title": "Summary",
-        "type": "object"
-      },
-      "Todo": {
-        "properties": {
-          "status": {
-            "enum": [
-              "todo",
-              "in_progress",
-              "done",
-              "left_for_handler"
-            ],
-            "title": "Status",
-            "type": "string"
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
           },
-          "text": {
-            "minLength": 1,
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text",
-          "status"
-        ],
-        "title": "Todo",
-        "type": "object"
-      },
-      "TodoList": {
-        "properties": {
-          "todos": {
+          "awaiting_sign_off": {
             "items": {
-              "$ref": "#/components/schemas/Todo"
+              "$ref": "#/components/schemas/HeldPayout"
             },
-            "title": "Todos",
+            "title": "Awaiting Sign Off",
+            "type": "array"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "integer"
+          },
+          "in_progress": {
+            "items": {
+              "type": "string"
+            },
+            "title": "In Progress",
+            "type": "array"
+          },
+          "needs_handler": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs Handler",
+            "type": "array"
+          },
+          "referred": {
+            "title": "Referred",
+            "type": "integer"
+          },
+          "waiting": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Waiting",
             "type": "array"
           }
         },
         "required": [
-          "todos"
+          "approved",
+          "declined",
+          "referred",
+          "awaiting_sign_off",
+          "needs_handler",
+          "in_progress",
+          "waiting"
         ],
-        "title": "TodoList",
+        "title": "Summary",
         "type": "object"
       },
       "Trip": {
@@ -1841,6 +2078,33 @@
         "summary": "Get Customer"
       }
     },
+    "/api/dispatches/current": {
+      "get": {
+        "description": "Get the latest dispatch with its claims, cost, time and summary.",
+        "operationId": "get_current_dispatch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Dispatch"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Current Dispatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Current Dispatch"
+      }
+    },
     "/api/documents/{document}/contents": {
       "get": {
         "description": "List the numbers and titles of a document's sections.",
@@ -1946,25 +2210,6 @@
         "summary": "Get Claim Instructions"
       }
     },
-    "/api/instructions/queue": {
-      "get": {
-        "description": "Get the instructions for running the queue.",
-        "operationId": "get_queue_instructions",
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Queue Instructions"
-      }
-    },
     "/api/policies/{policy_id}": {
       "get": {
         "description": "Get a policy with its plan, add-ons, trip and travelers.",
@@ -2005,15 +2250,15 @@
         "summary": "Get Policy"
       }
     },
-    "/api/runs": {
+    "/api/runs/dispatches": {
       "post": {
-        "description": "Start a run of the agent on the queue, with a cap on the claims it may start.",
-        "operationId": "start_run",
+        "description": "Record a new dispatch, which is running.",
+        "operationId": "create_dispatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimLimit"
+                "$ref": "#/components/schemas/NewDispatch"
               }
             }
           },
@@ -2041,40 +2286,36 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Start Run"
+        "summary": "Create Dispatch"
       }
     },
-    "/api/runs/current": {
-      "get": {
-        "description": "Get the latest run, or nothing if there has been none.",
-        "operationId": "get_current_run",
+    "/api/runs/stop-running": {
+      "post": {
+        "description": "Mark every run still recorded as running as stopped.",
+        "operationId": "stop_running_runs",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/Run"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "title": "Response Get Current Run"
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Stop Running Runs",
+                  "type": "array"
                 }
               }
             },
             "description": "Successful Response"
           }
         },
-        "summary": "Get Current Run"
+        "summary": "Stop Running Runs"
       }
     },
     "/api/runs/{run_id}/claims": {
-      "post": {
-        "description": "Record that the run has started a claim.",
-        "operationId": "add_run_claim",
+      "put": {
+        "description": "Record the claims a running run is to work, in their order.",
+        "operationId": "set_run_claims",
         "parameters": [
           {
             "in": "path",
@@ -2082,7 +2323,7 @@
             "required": true,
             "schema": {
               "title": "Run Id",
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -2090,7 +2331,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RunClaim"
+                "$ref": "#/components/schemas/RunClaims"
               }
             }
           },
@@ -2118,12 +2359,12 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Add Run Claim"
+        "summary": "Set Run Claims"
       }
     },
     "/api/runs/{run_id}/finish": {
       "post": {
-        "description": "Finish the run with a summary for the handlers.",
+        "description": "Finish a running run, and build a dispatch's summary from its records.",
         "operationId": "finish_run",
         "parameters": [
           {
@@ -2132,20 +2373,10 @@
             "required": true,
             "schema": {
               "title": "Run Id",
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Summary"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
@@ -2169,56 +2400,6 @@
           }
         },
         "summary": "Finish Run"
-      }
-    },
-    "/api/runs/{run_id}/todos": {
-      "put": {
-        "description": "Replace the run's to-do list.",
-        "operationId": "set_todos",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TodoList"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Run"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Set Todos"
       }
     }
   }

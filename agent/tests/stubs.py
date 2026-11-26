@@ -1,6 +1,5 @@
 """Stand-ins for a chat model, so no test calls a real one."""
 
-import time
 from collections.abc import Iterator
 from typing import cast
 from uuid import uuid4
@@ -53,25 +52,17 @@ class FlakyModel(StubModel):
 
 
 class ByClaimModel(StubModel):
-    """A chat model for helpers: each claim has its own script of replies.
+    """A chat model for many claims at once: each claim has its own script of replies.
 
     An entry that is an exception is raised, and a claim with no replies left fails.
-    It also records how many calls ran at the same time.
     """
 
     messages: Iterator = Field(default_factory=lambda: iter(()))
     scripts: dict[str, list] = Field(default_factory=dict)
-    active: int = 0
-    most_active: int = 0
 
     def _generate(self, messages, *args, **kwargs):
-        claim_id = next(m.content for m in messages if m.type == "human")[:-1].split()[
-            -1
-        ]
-        self.active += 1
-        self.most_active = max(self.most_active, self.active)
-        time.sleep(0.02)
-        self.active -= 1
+        first = next(m.content for m in messages if m.type == "human")
+        claim_id = first[:-1].split()[-1]
         self.seen.append(messages)
         script_ = self.scripts.get(claim_id)
         if not script_:
@@ -109,6 +100,12 @@ def approval(claim_id="CLM-1001", **changes):
     return [call("get_claim", claim_id=claim_id), COVERED, decision_call(**changes)]
 
 
+def priced(reply: AIMessage, cost: float) -> AIMessage:
+    """The reply as OpenRouter sends it, with what the call used."""
+    used = {"prompt_tokens": 1000, "completion_tokens": 50, "cost": cost}
+    return reply.model_copy(update={"response_metadata": {"token_usage": used}})
+
+
 def sign_off(claim_id):
     """A handler signs the claim off, which the dashboard does through the backend."""
     with engine().connect() as conn:
@@ -117,6 +114,14 @@ def sign_off(claim_id):
 
 def script(*replies):
     return StubModel(messages=iter(replies))
+
+
+def leave_only(*claim_ids):
+    """Leave only these claims of the queue to work, with the others decided."""
+    with engine().connect() as conn:
+        for number in range(1001, 1026):
+            if f"CLM-{number}" not in claim_ids:
+                claims.set_status(conn, f"CLM-{number}", "decided")
 
 
 def backend_over[B: Backend](client, kind: type[B] = Backend) -> B:  # type: ignore[assignment]

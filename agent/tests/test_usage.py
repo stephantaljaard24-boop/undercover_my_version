@@ -7,16 +7,17 @@ from langchain_core.messages import AIMessage
 from sqlalchemy import select
 
 from agent.harness import timing
-from agent.tests.stubs import approval, call, decision_call, script, sign_off
+from agent.tests.stubs import (
+    approval,
+    call,
+    decision_call,
+    priced,
+    script,
+    sign_off,
+)
 from backend import schema
 
 HOUR = 3_600_000
-
-
-def priced(reply: AIMessage, cost: float) -> AIMessage:
-    """The reply as OpenRouter sends it, with what the call used."""
-    used = {"prompt_tokens": 1000, "completion_tokens": 50, "cost": cost}
-    return reply.model_copy(update={"response_metadata": {"token_usage": used}})
 
 
 def rows(db, table):

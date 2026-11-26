@@ -1,13 +1,9 @@
-import { fetchQueueView, STATUSES } from "./api";
-import type { Run } from "./api";
+import { fetchClaims, STATUSES } from "./api";
+import { DecisionBadge } from "./DecisionBadge";
 import { formatCents } from "./money";
-import {
-  formatDate,
-  formatType,
-  STATUS_LABELS,
-  TODO_LABELS,
-  VERDICT_LABELS,
-} from "./labels";
+import { formatDate, formatType, STATUS_LABELS } from "./labels";
+import { RunPanel } from "./RunPanel";
+import { fetchCurrentDispatch } from "./runs";
 import { usePolling } from "./usePolling";
 
 const QUEUE_POLL_MS = 3000;
@@ -16,40 +12,17 @@ function keepPolling(): number {
   return QUEUE_POLL_MS;
 }
 
-function RunPanel({ run }: Readonly<{ run: Run }>) {
-  return (
-    <section className="panel card run" aria-label="Current run">
-      <h2>Current run</h2>
-      <p className="muted small">
-        Up to {run.claim_limit} {run.claim_limit === 1 ? "claim" : "claims"}.{" "}
-        {run.finished ? "Finished." : "Running."}
-      </p>
-      {run.todos.length === 0 ? (
-        <p className="muted">No to-do list yet.</p>
-      ) : (
-        <ul className="todos">
-          {run.todos.map((todo, index) => (
-            <li key={`${String(index)}-${todo.text}`}>
-              <span className={`pill todo-${todo.status}`}>
-                {TODO_LABELS[todo.status]}
-              </span>
-              {todo.text}
-            </li>
-          ))}
-        </ul>
-      )}
-      {run.summary && (
-        <>
-          <h3>Summary</h3>
-          <p className="summary">{run.summary}</p>
-        </>
-      )}
-    </section>
-  );
+/** The queue with the latest dispatch. */
+async function loadQueue() {
+  const [claims, run] = await Promise.all([
+    fetchClaims(),
+    fetchCurrentDispatch(),
+  ]);
+  return { claims, run };
 }
 
 export function QueuePage() {
-  const { data, failed } = usePolling(fetchQueueView, keepPolling);
+  const { data, failed } = usePolling(loadQueue, keepPolling);
 
   if (!data) {
     return (
@@ -74,7 +47,7 @@ export function QueuePage() {
           </div>
         ))}
       </section>
-      <table className="panel queue">
+      <table className="panel queue" aria-label="All claims">
         <thead>
           <tr>
             <th>Claim</th>
@@ -112,19 +85,10 @@ export function QueuePage() {
                 </span>
               </td>
               <td>
-                {claim.decision && (
-                  <span className={`pill decision-${claim.decision}`}>
-                    {VERDICT_LABELS[claim.decision]}
-                  </span>
-                )}
-                {claim.decision === "approve" && claim.payout !== null && (
-                  <>
-                    {" "}
-                    <span className="mono payout">
-                      {formatCents(claim.payout)}
-                    </span>
-                  </>
-                )}
+                <DecisionBadge
+                  decision={claim.decision}
+                  payout={claim.payout}
+                />
               </td>
             </tr>
           ))}

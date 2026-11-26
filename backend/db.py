@@ -13,8 +13,10 @@ from backend.schema import metadata
 
 DEFAULT_DB = Path(__file__).parent / "undercover.db"
 SCHEMA = "undercover"
-POOL_SIZE = 2
-POOL_OVERFLOW = 2
+POOL_SIZE = 4
+# How long a request waits for a connection, or for a locked SQLite file.
+POOL_WAIT = 60
+SQLITE_WAIT = 30
 
 
 def db_path() -> Path:
@@ -29,14 +31,20 @@ def postgres_url(url: str) -> URL:
 
 @cache
 def make_engine(url: URL) -> Engine:
-    """Build the engine for a URL, once. Postgres keeps at most 4 connections."""
+    """Build the engine for a URL, once.
+
+    Postgres has at most 4 connections, kept open, and a request that finds them
+    all busy waits for one.
+    """
     if url.drivername == "sqlite":
-        return create_engine(url, poolclass=NullPool)
+        wait = {"timeout": SQLITE_WAIT}
+        return create_engine(url, poolclass=NullPool, connect_args=wait)
     return create_engine(
         url,
         connect_args={"options": f"-c search_path={SCHEMA}"},
         pool_size=POOL_SIZE,
-        max_overflow=POOL_OVERFLOW,
+        max_overflow=0,
+        pool_timeout=POOL_WAIT,
         pool_pre_ping=True,
     )
 

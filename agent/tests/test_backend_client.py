@@ -1,7 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from agent.harness.todos import TodoItem
 from agent.tests.stubs import backend_over
 from agent.undercover.backend import Backend, Refused
 from backend.main import app
@@ -11,11 +10,10 @@ from backend.store import claims, runs
 def test_it_asks_for_claims(backend):
     assert backend.claim("CLM-1001").status == "waiting"
     assert "My flight home from Rome" in backend.claim_text("CLM-1001")
-    waiting = backend.waiting_claims()
-    assert len(waiting) == 25
-    assert waiting[0].claim_id == "CLM-1001"
-    backend.start_claim("CLM-1001")
-    assert len(backend.waiting_claims()) == 24
+    queue = backend.queue()
+    assert len(queue) == 25
+    assert (queue[0].claim_id, queue[0].status) == ("CLM-1001", "waiting")
+    assert queue[0].submitted_on == "2026-06-24"
 
 
 def test_it_records_a_decision_and_a_payment(backend):
@@ -42,17 +40,20 @@ def test_it_reads_documents_and_instructions(backend):
     assert "premium" in backend.policy_text("POL-2001")
     assert "CLM-0412" in backend.customer_text("CUS-3001")
     assert backend.claim_instructions()
-    assert backend.queue_instructions()
 
 
-def test_it_runs_the_queue(backend, db):
-    run_id = backend.start_run(3)
-    backend.set_todos(run_id, [TodoItem(text="CLM-1001", status="todo")])
-    backend.finish_run(run_id, "Done.")
-    run = runs.current_run(db)
-    assert run is not None
-    assert (run.claim_limit, run.summary, run.finished) == (3, "Done.", True)
-    assert [(t.text, t.status) for t in run.todos] == [("CLM-1001", "todo")]
+def test_it_records_a_run(backend, db):
+    run_id = backend.create_dispatch(3, "openai/gpt-6-luna", "low")
+    backend.set_run_claims(run_id, ["CLM-1003", "CLM-1001"])
+    claimed = [claim.claim_id for claim in runs.run_claims_of(db, run_id)]
+    assert claimed == ["CLM-1003", "CLM-1001"]
+    backend.finish_run(run_id)
+    db.rollback()
+    assert runs.run(db, run_id).status == "finished"
+    stopped = backend.create_dispatch(3, "openai/gpt-6-luna", "low")
+    backend.stop_running_runs()
+    db.rollback()
+    assert runs.run(db, stopped).status == "stopped"
 
 
 def test_a_refusal_is_one_error_with_the_reason(backend):
@@ -82,4 +83,5 @@ def test_it_connects_to_the_address_in_the_environment(monkeypatch):
         assert str(backend.client.base_url).startswith("http://example.test:9")
     monkeypatch.delenv("BACKEND_URL")
     with Backend.connect() as backend:
-        assert str(backend.client.base_url).startswith("http://localhost:8000")
+        assert str(backend.client.base_url).startswith("http://127.0.0.1:8000")
+        assert backend.client.timeout.read == 90

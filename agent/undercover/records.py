@@ -4,8 +4,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from agent.harness.todos import TodoItem
-
 
 class Decision(BaseModel):
     decision: str
@@ -92,21 +90,8 @@ class PayoutCalculation(BaseModel):
 
 
 class QueuedClaim(BaseModel):
-    """A claim in the queue, as one line."""
+    """A claim in the queue: when it came in, and where it stands."""
 
     claim_id: str
-    claim_type: str
     submitted_on: str
-    amount_claimed: str
-    summary: str
     status: str
-
-
-class RunState(BaseModel):
-    """A run of the queue agent: its cap, its to-do list and what it has started."""
-
-    run_id: int
-    claim_limit: int
-    finished: bool
-    todos: list[TodoItem]
-    started: list[str]

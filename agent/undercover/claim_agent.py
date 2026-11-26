@@ -1,7 +1,6 @@
 """Working one claim on its graph, carrying it on after a stop, and putting right
 what goes wrong."""
 
-from collections.abc import Callable
 from functools import partial
 
 from langchain_core.language_models import BaseChatModel
@@ -9,7 +8,8 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
 
 from agent.harness.checkpoints import Checkpoints
-from agent.harness.model import chat_model
+from agent.harness.handoff import Handled, Run
+from agent.harness.model import BUSY, chat_model
 from agent.harness.steps import run_graph
 from agent.harness.timing import timed
 from agent.undercover.backend import Backend, Refused
@@ -33,12 +33,17 @@ def describe(claim: Claim, problem: str | None) -> str:
         else:
             line += ", paid" if claim.payment else ", not paid yet"
     if problem:
-        line += f" (stopped: {problem}; the next run carries on)"
+        line += f" (stopped: {problem}; it can be carried on)"
     return line
 
 
 class ClaimAgent:
-    """Works claims on the backend, saving each claim's progress in the checkpoints."""
+    """Works claims on the backend, saving each claim's progress in the checkpoints.
+
+    What the work uses is recorded under the run it is part of, if any. A busy
+    model is not the claim's failure: its error is raised, and the claim stays in
+    progress for whoever tries again.
+    """
 
     def __init__(
         self,
@@ -50,21 +55,23 @@ class ClaimAgent:
         self.checkpoints = checkpoints
         self.llm = llm
 
-    def work_claim(self, claim_id: str) -> str:
+    def work_claim(self, claim_id: str, run: Run | None = None) -> Handled:
         """Start a claim on a new thread and work it; say what happened."""
         try:
             claim = self.backend.start_claim(claim_id)
         except Refused as refusal:
-            return f"{claim_id}: not started ({refusal.reason})"
-        return self.settle(claim_id, lambda: self.drive(claim_id, claim.thread_id))
+            return Handled(f"{claim_id}: not started ({refusal.reason})")
+        return self.settle(claim_id, claim.thread_id, run)
 
-    def pick_up(self, claim_id: str) -> str:
+    def pick_up(self, claim_id: str, run: Run | None = None) -> Handled:
         """Carry on a claim that is in progress, or else start it."""
         if self.backend.claim(claim_id).status == "in_progress":
-            return self.carry_on(claim_id)
-        return self.work_claim(claim_id)
+            return self.carry_on(claim_id, run=run)
+        return self.work_claim(claim_id, run)
 
-    def carry_on(self, claim_id: str, paused_only: bool = False) -> str:
+    def carry_on(
+        self, claim_id: str, paused_only: bool = False, run: Run | None = None
+    ) -> Handled:
         """Carry on a claim in progress from the last step its thread saved.
 
         That is not a new attempt. With paused_only it acts only on a claim a
@@ -73,13 +80,16 @@ class ClaimAgent:
         claim = self.backend.claim(claim_id)
         waiting = paused_only and claim.sign_off is None
         if claim.status != "in_progress" or claim.thread_id is None or waiting:
-            return f"{claim_id}: nothing to carry on ({claim.status})"
-        thread_id = claim.thread_id
-        return self.settle(
-            claim_id, lambda: self.drive(claim_id, thread_id, paused_only)
-        )
+            return Handled(f"{claim_id}: nothing to carry on ({claim.status})")
+        return self.settle(claim_id, claim.thread_id, run, paused_only)
 
-    def drive(self, claim_id: str, thread_id: str, paused_only: bool = False) -> None:
+    def drive(
+        self,
+        claim_id: str,
+        thread_id: str,
+        run: Run | None = None,
+        paused_only: bool = False,
+    ) -> None:
         """Run a claim's graph until it ends or waits for a handler's sign-off.
 
         A thread with no saved step is started, one that stopped partway is
@@ -87,9 +97,14 @@ class ClaimAgent:
         sign-off. With paused_only it does nothing else.
         """
         backend = self.backend
+        run_id = run.run_id if run else None
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                backend, self.llm or chat_model(), backend.claim_instructions(), saver
+                backend,
+                self.llm or chat_model(),
+                backend.claim_instructions(),
+                saver,
+                run_id,
             )
             config = RunnableConfig(configurable={"thread_id": thread_id})
             while True:
@@ -110,26 +125,36 @@ class ClaimAgent:
                     graph_input,
                     thread_id,
                     on_step=lambda kind, text: backend.add_step(claim_id, kind, text),
-                    tags=[claim_id],
+                    tags=[claim_id, run_id] if run_id else [claim_id],
                 )
                 if not outcome.paused:
                     return
 
-    def settle(self, claim_id: str, work: Callable[[], None]) -> str:
-        """Do the work on a claim and return a line saying how it ended.
+    def settle(
+        self,
+        claim_id: str,
+        thread_id: str,
+        run: Run | None,
+        paused_only: bool = False,
+    ) -> Handled:
+        """Work a claim's thread, time the work and say how it ended.
 
         A claim with no decision after an error goes back in the queue. One with
-        a decision stays in progress on its thread, and the next run carries it on.
+        a decision stays in progress on its thread, to be carried on.
         """
+        run_id = run.run_id if run else None
+        record = partial(self.backend.record_work_time, claim_id, run_id)
         problem = None
-        record = partial(self.backend.record_work_time, claim_id, None)
         try:
             with timed(record):
-                work()
+                self.drive(claim_id, thread_id, run, paused_only)
+        except BUSY:
+            raise
         except Exception as error:
             problem = f"{type(error).__name__}: {error}"
         claim = self.backend.claim(claim_id)
         if claim.status == "in_progress" and claim.decision is None:
             problem = problem or "the agent ended without a decision"
             claim = self.backend.fail_claim(claim_id, problem)
-        return f"{claim_id}: {describe(claim, problem)}"
+        line = f"{claim_id}: {describe(claim, problem)}"
+        return Handled(line, again=claim.status == "waiting")

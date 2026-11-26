@@ -9,9 +9,10 @@ FILES = [p for p in AGENT.rglob("*.py") if p.name != "test_layout.py"]
 SOURCES = [p for p in FILES if "tests" not in p.parts]
 HARNESS = [p for p in SOURCES if "harness" in p.parts]
 UNDERCOVER = [p for p in SOURCES if "undercover" in p.parts]
+DISPATCHER = AGENT / "dispatcher.py"
 MAX_LINES = 300
 BACKEND_PATH = re.compile(
-    r"/api/(claims|policies|customers|documents|instructions|runs)"
+    r"/api/(claims|policies|customers|documents|instructions|runs|dispatches)"
 )
 VAGUE_NAMES = {"main.py", "utils.py", "helpers.py", "runner.py"}
 ENTRY_POINTS = ("agent.__main__", "agent.service")
@@ -39,13 +40,26 @@ def importing(files: list[Path], *prefixes: str) -> list[str]:
     ]
 
 
-def test_the_harness_imports_nothing_from_the_product():
-    wrong = importing(HARNESS, "agent.undercover", *ENTRY_POINTS, "backend")
-    assert wrong == []
+def test_the_harness_imports_nothing_above_it():
+    above = ("agent.undercover", "agent.dispatcher", *ENTRY_POINTS, "backend")
+    assert importing(HARNESS, *above) == []
 
 
-def test_the_product_imports_neither_an_entry_point_nor_the_backend_server():
-    assert importing(UNDERCOVER, *ENTRY_POINTS, "backend") == []
+def test_the_product_imports_neither_the_dispatcher_nor_an_entry_point():
+    assert importing(UNDERCOVER, "agent.dispatcher", *ENTRY_POINTS) == []
+
+
+def test_the_dispatcher_does_not_import_the_claim_agent():
+    claim_agent = ("agent.undercover.claim_agent", "agent.undercover.claim_graph")
+    assert importing([DISPATCHER], *claim_agent, *ENTRY_POINTS) == []
+
+
+def test_only_the_service_imports_the_dispatcher():
+    assert set(importing(SOURCES, "agent.dispatcher")) <= {"service.py"}
+
+
+def test_nothing_in_the_agent_imports_the_backend_server():
+    assert importing(SOURCES, "backend") == []
 
 
 def test_nothing_imports_an_entry_point():

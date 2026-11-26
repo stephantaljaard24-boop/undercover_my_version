@@ -26,7 +26,7 @@ from backend.store import claims
 
 
 def work(make_claims, llm, claim_id="CLM-1001"):
-    return make_claims(llm).work_claim(claim_id)
+    return make_claims(llm).work_claim(claim_id).line
 
 
 def tools_of(backend):
@@ -135,27 +135,28 @@ def test_a_payout_over_the_limit_waits_for_a_sign_off_and_is_then_paid_once(
     assert claim.payment is None
     waiting = "Decision recorded. The payment is waiting for a handler's sign-off."
     assert claims.steps(db, "CLM-1003")[-1].text == waiting
-    assert make_claims(script()).carry_on("CLM-1003") == (
+    assert make_claims(script()).carry_on("CLM-1003").line == (
         "CLM-1003: nothing to carry on (awaiting_sign_off)"
     )
 
     sign_off("CLM-1003")
     restarted = make_claims(script())
-    assert restarted.carry_on("CLM-1003") == "CLM-1003: approve $1500.00, paid"
+    assert restarted.carry_on("CLM-1003").line == "CLM-1003: approve $1500.00, paid"
     claim = backend.claim("CLM-1003")
     assert claim.status == "decided"
     assert claim.thread_id == thread
     assert count(db, schema.payments) == 1
-    assert restarted.carry_on("CLM-1003").startswith("CLM-1003: nothing to carry on")
+    again = restarted.carry_on("CLM-1003").line
+    assert again.startswith("CLM-1003: nothing to carry on")
     assert claims.steps(db, "CLM-1003")[-1].text == "Paid $1500.00."
 
 
 def test_the_service_only_carries_on_a_signed_off_claim(client, backend, make_claims):
     work(make_claims, script(*approval("CLM-1003", payout="1500.00")), "CLM-1003")
-    waiting = make_claims(script()).carry_on("CLM-1003", paused_only=True)
+    waiting = make_claims(script()).carry_on("CLM-1003", paused_only=True).line
     assert waiting.startswith("CLM-1003: nothing to carry on")
     sign_off("CLM-1003")
-    paid = make_claims(script()).carry_on("CLM-1003", paused_only=True)
+    paid = make_claims(script()).carry_on("CLM-1003", paused_only=True).line
     assert paid == "CLM-1003: approve $1500.00, paid"
 
 
@@ -172,7 +173,7 @@ def test_a_sign_off_before_the_graph_pauses_is_not_missed(client, checkpoints):
 
     quick = backend_over(client, SignsOffAtOnce)
     llm = script(*approval("CLM-1003", payout="1500.00"))
-    line = ClaimAgent(quick, checkpoints, llm).work_claim("CLM-1003")
+    line = ClaimAgent(quick, checkpoints, llm).work_claim("CLM-1003").line
     assert line == "CLM-1003: approve $1500.00, paid"
 
 
@@ -185,7 +186,7 @@ def test_a_claim_stopped_partway_carries_on_from_its_last_step(
     assert stopped.status == "in_progress"
     assert kinds(db, "CLM-1001") == ["tool_call", "tool_result"]
 
-    line = make_claims(script(COVERED, decision_call())).carry_on("CLM-1001")
+    line = make_claims(script(COVERED, decision_call())).carry_on("CLM-1001").line
     assert line == "CLM-1001: approve $420.00, paid"
     claim = backend.claim("CLM-1001")
     assert claim.thread_id == stopped.thread_id
@@ -207,14 +208,17 @@ def test_a_claim_stopped_before_its_first_step_starts_on_the_same_thread(
     with pytest.raises(Killed):
         work(make_claims, script(Killed()))
     thread = backend.claim("CLM-1001").thread_id
-    line = make_claims(script(*approval())).carry_on("CLM-1001")
+    line = make_claims(script(*approval())).carry_on("CLM-1001").line
     assert line == "CLM-1001: approve $420.00, paid"
     assert backend.claim("CLM-1001").thread_id == thread
 
 
 def test_a_claim_that_fails_before_its_decision_starts_afresh(backend, db, make_claims):
-    line = work(make_claims, script())
-    assert line == "CLM-1001: failed (RuntimeError: model is down), back in the queue"
+    handled = make_claims(script()).work_claim("CLM-1001")
+    assert handled.line == (
+        "CLM-1001: failed (RuntimeError: model is down), back in the queue"
+    )
+    assert handled.again is True
     failed = backend.claim("CLM-1001")
     assert failed.status == "waiting"
     assert claims.claim_row(db, "CLM-1001")["attempts"] == 1
@@ -246,17 +250,19 @@ def test_a_failure_after_the_decision_keeps_the_claim_to_carry_on(
             return super().pay(claim_id, amount)
 
     flaky = backend_over(client, BrokenPay)
-    line = ClaimAgent(flaky, checkpoints, script(*approval())).work_claim("CLM-1001")
-    assert line == (
+    agent = ClaimAgent(flaky, checkpoints, script(*approval()))
+    handled = agent.work_claim("CLM-1001")
+    assert handled.line == (
         "CLM-1001: approve $420.00, not paid yet (stopped: RuntimeError: "
-        "the backend is down; the next run carries on)"
+        "the backend is down; it can be carried on)"
     )
+    assert handled.again is False
     claim = backend.claim("CLM-1001")
     assert claim.status == "in_progress"
     assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
 
     flaky.broken = False
-    line = ClaimAgent(flaky, checkpoints, script()).carry_on("CLM-1001")
+    line = ClaimAgent(flaky, checkpoints, script()).carry_on("CLM-1001").line
     assert line == "CLM-1001: approve $420.00, paid"
     assert backend.claim("CLM-1001").thread_id == claim.thread_id
 
@@ -284,8 +290,8 @@ def test_decline_and_refer_end_after_the_decision(backend, db, make_claims):
         decision_call(decision="refer", payout="0.00"),
     )
     agent = make_claims(llm)
-    assert agent.work_claim("CLM-1001") == "CLM-1001: decline"
-    assert agent.work_claim("CLM-1002") == "CLM-1002: refer"
+    assert agent.work_claim("CLM-1001").line == "CLM-1001: decline"
+    assert agent.work_claim("CLM-1002").line == "CLM-1002: refer"
     assert backend.claim("CLM-1001").status == "decided"
     assert claims.steps(db, "CLM-1001")[-1].text == "Decision recorded."
 
@@ -338,8 +344,8 @@ def test_a_tool_that_fails_once_is_retried(client, backend, db, checkpoints):
             return response
 
     flaky = backend_over(FlakyOnce(app))
-    line = ClaimAgent(flaky, checkpoints, script(*approval())).work_claim("CLM-1001")
-    assert line == "CLM-1001: approve $420.00, paid"
+    agent = ClaimAgent(flaky, checkpoints, script(*approval()))
+    assert agent.work_claim("CLM-1001").line == "CLM-1001: approve $420.00, paid"
     assert "My flight home from Rome" in claims.steps(db, "CLM-1001")[1].text
 
 
