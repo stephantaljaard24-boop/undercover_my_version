@@ -1,10 +1,12 @@
 """The database: Supabase when DATABASE_URL is set, else SQLite."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from functools import cache
 from pathlib import Path
 
+from anyio import CapacityLimiter, to_thread
+from anyio.lowlevel import RunVar
 from sqlalchemy import Connection, Engine, create_engine, inspect, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.pool import NullPool
@@ -56,10 +58,31 @@ def engine() -> Engine:
     return make_engine(URL.create("sqlite", database=str(db_path())))
 
 
-def connection() -> Iterator[Connection]:
-    """Open a connection for the length of one request."""
-    with engine().connect() as conn:
+# The threads that open connections, for each event loop.
+opening_threads: RunVar[CapacityLimiter] = RunVar("opening_threads")
+
+
+def opening() -> CapacityLimiter:
+    try:
+        return opening_threads.get()
+    except LookupError:
+        limiter = CapacityLimiter(POOL_SIZE)
+        opening_threads.set(limiter)
+        return limiter
+
+
+async def connection() -> AsyncIterator[Connection]:
+    """Open a connection for the length of one request.
+
+    Requests wait for a connection apart from the threads that run the routes. If
+    they waited on those, a crowd would take every one, and the requests holding a
+    connection could never run to give it back.
+    """
+    conn = await to_thread.run_sync(engine().connect, limiter=opening())
+    try:
         yield conn
+    finally:
+        await to_thread.run_sync(conn.close)
 
 
 def describe() -> str:

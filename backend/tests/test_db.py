@@ -1,10 +1,14 @@
+import asyncio
 from typing import cast
 
+import httpx
 import psycopg
 import pytest
+from sqlalchemy import create_engine
 from sqlalchemy.pool import QueuePool
 
 from backend import db
+from backend.main import app
 
 
 def test_without_a_database_url_the_engine_is_sqlite_on_the_given_file(
@@ -54,6 +58,28 @@ def test_the_postgres_pool_holds_four_connections_and_a_request_waits_for_one():
     # Exactly four are kept, so none is closed and reopened under load.
     assert (pool.size(), pool._max_overflow) == (4, 0)  # noqa: SLF001
     assert pool.timeout() == 60
+
+
+def test_a_crowd_of_requests_is_served_by_four_connections(client, monkeypatch):
+    # Four connections and no more, as on Postgres, and far more requests at once
+    # than there are threads to run the routes.
+    crowded = create_engine(
+        db.engine().url,
+        poolclass=QueuePool,
+        pool_size=db.POOL_SIZE,
+        max_overflow=0,
+        pool_timeout=5,
+    )
+    monkeypatch.setattr(db, "engine", lambda: crowded)
+
+    async def ask_at_once(count):
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t") as many:
+            asks = (many.get("/api/claims/CLM-1001") for _ in range(count))
+            return await asyncio.gather(*asks)
+
+    answers = asyncio.run(ask_at_once(120))
+    assert [answer.status_code for answer in answers] == [200] * 120
 
 
 def test_a_request_waits_for_a_locked_sqlite_file(client):
