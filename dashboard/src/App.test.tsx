@@ -25,7 +25,7 @@ function backend(url: string, me: Handler | null): Response {
           { detail: "sam@example.com isn't one of the handlers" },
           { status: 403 },
         );
-  if (url.startsWith("/api/instructions/")) return new Response("Be careful.");
+  if (url === "/api/settings") return new Response("", { status: 404 });
   if (url.startsWith("/api/evaluations/"))
     return new Response("", { status: 404 });
   return Response.json(url === "/api/dispatches/current" ? null : []);
@@ -100,9 +100,16 @@ it("marks where the handler is as they move between pages", async () => {
       window.location.hash = hash;
     });
   };
-  visit("#/instructions");
-  expect(await screen.findAllByText("Be careful.")).toBeDefined();
-  expect(current()).toEqual(["Instructions"]);
+  visit("#/configuration");
+  expect(
+    await screen.findByRole("heading", { name: "Configuration" }),
+  ).toBeDefined();
+  expect(current()).toEqual(["Configuration"]);
+  visit("#/settings");
+  expect(
+    await screen.findByRole("heading", { name: "Settings" }),
+  ).toBeDefined();
+  expect(current()).toEqual(["Settings"]);
   visit("#/scoreboard");
   expect(
     await screen.findByText("No evaluations yet. Start one above."),

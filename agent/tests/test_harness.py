@@ -47,20 +47,29 @@ def test_a_refusal_goes_back_to_the_model_as_text():
     assert refuse.invoke({}) == "Not today."
 
 
-def test_the_default_model_is_luna_at_low_effort(monkeypatch):
+LUNA = ModelChoice("openai/gpt-6-luna", "low")
+
+
+def test_the_model_wanted_is_the_one_called(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert chosen_model() == ModelChoice("openai/gpt-6-luna", "low")
-    model = chat_model()
+    assert chosen_model(LUNA) == LUNA
+    model = chat_model(LUNA)
     assert model.model_name == "openai/gpt-6-luna"
     assert model.reasoning_effort == "low"
+
+
+def test_none_is_an_effort_that_is_sent(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    assert chat_model(ModelChoice(LUNA.name, "none")).reasoning_effort == "none"
 
 
 def test_model_name_chooses_another_model_with_no_effort(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
-    assert chosen_model() == ModelChoice("openrouter/free", "none")
-    model = chat_model()
+    choice = chosen_model(LUNA)
+    assert choice == ModelChoice("openrouter/free", "default")
+    model = chat_model(choice)
     assert model.model_name == "openrouter/free"
     assert model.reasoning_effort is None
 
@@ -69,9 +78,10 @@ def test_a_model_call_gives_up_after_a_minute_and_the_client_does_not_retry(
     monkeypatch,
 ):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
-    model = chat_model()
+    model = chat_model(LUNA)
     assert model.request_timeout == 60
     assert model.root_client.max_retries == 0
+    assert chat_model(LUNA, timeout=300).request_timeout == 300
 
 
 def test_the_usage_of_a_reply_is_what_openrouter_reports():

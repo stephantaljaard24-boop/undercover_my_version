@@ -11,8 +11,12 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from agent.undercover.backend import Backend
+from agent.undercover.records import RunStart
 from backend.db import engine
 from backend.store import claims, handlers
+
+# How a made-up run on the first version is recorded.
+START = RunStart(agents=3, version=1, model="openai/gpt-6-luna", effort="low")
 
 
 class StubModel(GenericFakeChatModel):
@@ -79,6 +83,7 @@ class SameForEveryClaim(StubModel):
     messages: Iterator = Field(default_factory=lambda: iter(()))
 
     def _generate(self, messages, *args, **kwargs):
+        self.seen.append(messages)
         asked = messages[-1].content == "Record your decision on this claim."
         reply = (
             decision_call(payout=self.payout)

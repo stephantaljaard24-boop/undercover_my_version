@@ -1,6 +1,4 @@
-from decimal import Decimal
-
-from backend import rules
+from backend.tests.stand_in_auth import signed_in
 
 # CLM-1001 is premium with no add-ons: a $300 limit for each item, a $1,500 baggage
 # maximum, a $50 deductible on baggage and emergency medical, one traveler.
@@ -143,8 +141,11 @@ def test_a_payout_over_the_limit_needs_sign_off(client):
     assert over.json()["needs_sign_off"] is True
 
 
-def test_the_limit_comes_from_the_approval_rule(client, monkeypatch):
-    monkeypatch.setattr(rules, "approval_limit", lambda: Decimal(500))
+def test_the_limit_comes_from_the_settings(client):
+    changed = client.get("/api/settings").json()["settings"]
+    changed["approval_limit"] = "500.00"
+    saved = client.put("/api/settings", json=changed, headers=signed_in())
+    assert saved.status_code == 200, saved.text
     result = calculate(
         client, PREMIUM, "trip_delay", [line("Bill", "600.00", "expense")]
     )

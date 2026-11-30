@@ -1,6 +1,37 @@
 {
   "components": {
     "schemas": {
+      "AllowedModel": {
+        "properties": {
+          "efforts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Efforts",
+            "type": "array"
+          },
+          "input_price": {
+            "title": "Input Price",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_price": {
+            "title": "Output Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "efforts",
+          "input_price",
+          "output_price"
+        ],
+        "title": "AllowedModel",
+        "type": "object"
+      },
       "Amount": {
         "properties": {
           "amount": {
@@ -61,7 +92,7 @@
           "decision": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Decision-Output"
+                "$ref": "#/components/schemas/RecordedDecision"
               },
               {
                 "type": "null"
@@ -253,6 +284,35 @@
         "title": "ClaimSummary",
         "type": "object"
       },
+      "Configuration": {
+        "description": "What the claim agent works with: a version's instructions, model and effort.",
+        "properties": {
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "instructions",
+          "model",
+          "effort"
+        ],
+        "title": "Configuration",
+        "type": "object"
+      },
       "Customer": {
         "properties": {
           "customer_id": {
@@ -285,7 +345,7 @@
         "title": "Customer",
         "type": "object"
       },
-      "Decision-Input": {
+      "Decision": {
         "properties": {
           "decision": {
             "enum": [
@@ -328,39 +388,27 @@
         "title": "Decision",
         "type": "object"
       },
-      "Decision-Output": {
+      "DiffLine": {
         "properties": {
-          "decision": {
+          "change": {
             "enum": [
-              "approve",
-              "decline",
-              "refer"
+              "added",
+              "removed",
+              "same"
             ],
-            "title": "Decision",
+            "title": "Change",
             "type": "string"
           },
-          "explanation": {
-            "minLength": 1,
-            "title": "Explanation",
-            "type": "string"
-          },
-          "payout": {
-            "title": "Payout",
-            "type": "string"
-          },
-          "policy_section": {
-            "minLength": 1,
-            "title": "Policy Section",
+          "text": {
+            "title": "Text",
             "type": "string"
           }
         },
         "required": [
-          "decision",
-          "payout",
-          "explanation",
-          "policy_section"
+          "change",
+          "text"
         ],
-        "title": "Decision",
+        "title": "DiffLine",
         "type": "object"
       },
       "Dispatch": {
@@ -451,6 +499,10 @@
                 "type": "null"
               }
             ]
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -460,6 +512,7 @@
           "agents",
           "model",
           "effort",
+          "version",
           "started_at",
           "finished_at",
           "claims",
@@ -588,6 +641,10 @@
           "tiny": {
             "title": "Tiny",
             "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -597,6 +654,7 @@
           "agents",
           "model",
           "effort",
+          "version",
           "started_at",
           "finished_at",
           "set_name",
@@ -813,6 +871,10 @@
           "tiny": {
             "title": "Tiny",
             "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -822,6 +884,7 @@
           "agents",
           "model",
           "effort",
+          "version",
           "started_at",
           "finished_at",
           "set_name",
@@ -888,6 +951,64 @@
           "reason"
         ],
         "title": "Failure",
+        "type": "object"
+      },
+      "Floors-Input": {
+        "description": "The business objectives, which a version's held-out scores must meet.",
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Grade"
+          }
+        },
+        "required": [
+          "accuracy",
+          "grade"
+        ],
+        "title": "Floors",
+        "type": "object"
+      },
+      "Floors-Output": {
+        "description": "The business objectives, which a version's held-out scores must meet.",
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "string"
+          },
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accuracy",
+          "grade"
+        ],
+        "title": "Floors",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -970,6 +1091,104 @@
           "amount"
         ],
         "title": "Item",
+        "type": "object"
+      },
+      "Margins-Input": {
+        "description": "How far each measure may move: the noise, or the tolerance.",
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "cost_per_claim": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Cost Per Claim"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Grade"
+          },
+          "seconds_per_claim": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Seconds Per Claim"
+          }
+        },
+        "required": [
+          "accuracy",
+          "grade",
+          "cost_per_claim",
+          "seconds_per_claim"
+        ],
+        "title": "Margins",
+        "type": "object"
+      },
+      "Margins-Output": {
+        "description": "How far each measure may move: the noise, or the tolerance.",
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "string"
+          },
+          "cost_per_claim": {
+            "title": "Cost Per Claim",
+            "type": "string"
+          },
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          },
+          "seconds_per_claim": {
+            "title": "Seconds Per Claim",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accuracy",
+          "grade",
+          "cost_per_claim",
+          "seconds_per_claim"
+        ],
+        "title": "Margins",
         "type": "object"
       },
       "Measures": {
@@ -1110,7 +1329,7 @@
         "type": "object"
       },
       "NewDispatch": {
-        "description": "What a dispatch is started with: claim agents at once, model and effort.",
+        "description": "What a dispatch is started with: claim agents at once, the configuration's\nversion, and the model and effort used.",
         "properties": {
           "agents": {
             "maximum": 25.0,
@@ -1127,10 +1346,16 @@
             "minLength": 1,
             "title": "Model",
             "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
           "agents",
+          "version",
           "model",
           "effort"
         ],
@@ -1167,10 +1392,16 @@
           "tiny": {
             "title": "Tiny",
             "type": "boolean"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
           "agents",
+          "version",
           "model",
           "effort",
           "set_name",
@@ -1238,6 +1469,10 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -1247,6 +1482,7 @@
           "agents",
           "model",
           "effort",
+          "version",
           "started_at",
           "finished_at",
           "claim_ids"
@@ -1528,6 +1764,145 @@
         "title": "PreviousClaim",
         "type": "object"
       },
+      "Recipe": {
+        "properties": {
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "proposed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed By"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "proposed_by",
+          "approved_by",
+          "created_at",
+          "based_on",
+          "version",
+          "text"
+        ],
+        "title": "Recipe",
+        "type": "object"
+      },
+      "RecipeDiff": {
+        "properties": {
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "based_on",
+          "lines"
+        ],
+        "title": "RecipeDiff",
+        "type": "object"
+      },
+      "RecordedDecision": {
+        "description": "A decision as stored, with the approval limit it was recorded under.",
+        "properties": {
+          "approval_limit": {
+            "title": "Approval Limit",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "approve",
+              "decline",
+              "refer"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "explanation": {
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          },
+          "policy_section": {
+            "minLength": 1,
+            "title": "Policy Section",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "payout",
+          "explanation",
+          "policy_section",
+          "approval_limit"
+        ],
+        "title": "RecordedDecision",
+        "type": "object"
+      },
       "Run": {
         "properties": {
           "agents": {
@@ -1579,6 +1954,10 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -1588,6 +1967,7 @@
           "agents",
           "model",
           "effort",
+          "version",
           "started_at",
           "finished_at"
         ],
@@ -1727,6 +2107,161 @@
           "section"
         ],
         "title": "SectionRef",
+        "type": "object"
+      },
+      "Settings-Input": {
+        "description": "Every setting a handler can change.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "approval_limit": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+                "type": "string"
+              }
+            ],
+            "title": "Approval Limit"
+          },
+          "floors": {
+            "$ref": "#/components/schemas/Floors-Input"
+          },
+          "noise": {
+            "$ref": "#/components/schemas/Margins-Input"
+          },
+          "round_limit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+                "type": "string"
+              }
+            ],
+            "title": "Round Limit"
+          },
+          "tolerance": {
+            "$ref": "#/components/schemas/Margins-Input"
+          }
+        },
+        "required": [
+          "approval_limit",
+          "floors",
+          "noise",
+          "tolerance",
+          "round_limit",
+          "agents"
+        ],
+        "title": "Settings",
+        "type": "object"
+      },
+      "Settings-Output": {
+        "description": "Every setting a handler can change.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "approval_limit": {
+            "title": "Approval Limit",
+            "type": "string"
+          },
+          "floors": {
+            "$ref": "#/components/schemas/Floors-Output"
+          },
+          "noise": {
+            "$ref": "#/components/schemas/Margins-Output"
+          },
+          "round_limit": {
+            "title": "Round Limit",
+            "type": "string"
+          },
+          "tolerance": {
+            "$ref": "#/components/schemas/Margins-Output"
+          }
+        },
+        "required": [
+          "approval_limit",
+          "floors",
+          "noise",
+          "tolerance",
+          "round_limit",
+          "agents"
+        ],
+        "title": "Settings",
+        "type": "object"
+      },
+      "SettingsChange": {
+        "description": "The settings as one change left them, with who made it and when. The\nstarting settings were set by nobody.",
+        "properties": {
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings-Output"
+          }
+        },
+        "required": [
+          "settings",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "SettingsChange",
+        "type": "object"
+      },
+      "SettingsView": {
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsChange"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AllowedModel"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings-Output"
+          }
+        },
+        "required": [
+          "settings",
+          "history",
+          "models"
+        ],
+        "title": "SettingsView",
         "type": "object"
       },
       "SignOff": {
@@ -1903,6 +2438,159 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VersionDiff": {
+        "description": "What a version changed from the one it was proposed from.",
+        "properties": {
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "effort_after": {
+            "title": "Effort After",
+            "type": "string"
+          },
+          "effort_before": {
+            "title": "Effort Before",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "model_after": {
+            "title": "Model After",
+            "type": "string"
+          },
+          "model_before": {
+            "title": "Model Before",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "based_on",
+          "model_before",
+          "model_after",
+          "effort_before",
+          "effort_after",
+          "lines"
+        ],
+        "title": "VersionDiff",
+        "type": "object"
+      },
+      "VersionView": {
+        "properties": {
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "changed": {
+            "items": {
+              "enum": [
+                "instructions",
+                "model",
+                "effort"
+              ],
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "proposed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed By"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "current",
+              "kept",
+              "rolled_back",
+              "under_test"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "proposed_by",
+          "approved_by",
+          "created_at",
+          "based_on",
+          "version",
+          "instructions",
+          "model",
+          "effort",
+          "standing",
+          "changed"
+        ],
+        "title": "VersionView",
+        "type": "object"
+      },
       "WorkTime": {
         "description": "One stretch of work on a claim, and the run it happened in, if any.",
         "properties": {
@@ -2027,7 +2715,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Decision-Input"
+                "$ref": "#/components/schemas/Decision"
               }
             }
           },
@@ -2625,6 +3313,25 @@
         "summary": "Record Work Time"
       }
     },
+    "/api/configurations/current": {
+      "get": {
+        "description": "Get the configuration the claim agent works with now.",
+        "operationId": "get_current_configuration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Configuration"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Current Configuration"
+      }
+    },
     "/api/customers/{customer_id}": {
       "get": {
         "description": "Get a customer with their earlier claims.",
@@ -2904,25 +3611,6 @@
         "summary": "Health"
       }
     },
-    "/api/instructions/claim": {
-      "get": {
-        "description": "Get the instructions for working one claim.",
-        "operationId": "get_claim_instructions",
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Claim Instructions"
-      }
-    },
     "/api/me": {
       "get": {
         "description": "Get the handler who is signed in, and what they may do.",
@@ -2985,6 +3673,69 @@
           }
         },
         "summary": "Get Policy"
+      }
+    },
+    "/api/recipes": {
+      "get": {
+        "description": "List every version of the recipe, newest first.",
+        "operationId": "list_recipes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Recipe"
+                  },
+                  "title": "Response List Recipes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Recipes"
+      }
+    },
+    "/api/recipes/{version}/diff": {
+      "get": {
+        "description": "Get what a version of the recipe changed from the one before.",
+        "operationId": "get_recipe_diff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Recipe Diff"
       }
     },
     "/api/runs/dispatches": {
@@ -3138,6 +3889,46 @@
         "summary": "Set Run Claims"
       }
     },
+    "/api/runs/{run_id}/configuration": {
+      "get": {
+        "description": "Get the configuration a run's claim agents work with.",
+        "operationId": "get_run_configuration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Configuration"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run Configuration"
+      }
+    },
     "/api/runs/{run_id}/finish": {
       "post": {
         "description": "Finish a running run, and build a dispatch's summary from its records.",
@@ -3176,6 +3967,130 @@
           }
         },
         "summary": "Finish Run"
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "description": "Get the settings, their changes and the models the claim agent may use.",
+        "operationId": "get_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings"
+      },
+      "put": {
+        "description": "Change the settings, as a handler who can sign off over the limit.",
+        "operationId": "change_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Settings"
+      }
+    },
+    "/api/versions": {
+      "get": {
+        "description": "List every version of the configuration, newest first.",
+        "operationId": "list_versions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VersionView"
+                  },
+                  "title": "Response List Versions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Versions"
+      }
+    },
+    "/api/versions/{version}/diff": {
+      "get": {
+        "description": "Get what a version changed from the one it was proposed from.",
+        "operationId": "get_version_diff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Version Diff"
       }
     }
   }

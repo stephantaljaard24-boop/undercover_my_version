@@ -1,12 +1,17 @@
 """Load the database from data/. Run `uv run -m backend.seed` to reset it."""
 
 import json
+from datetime import UTC, datetime
 
 from sqlalchemy import insert
 
-from backend import schema
-from backend.data import load_json
+from backend import platform_settings, schema
+from backend.data import instructions, load_json
 from backend.db import describe, engine, reset_schema
+
+# The claim agent's model and effort in the first version of its configuration.
+FIRST_MODEL = "openai/gpt-6-luna"
+FIRST_EFFORT = "low"
 
 
 def rows(key: str, records: list[dict]) -> list[dict]:
@@ -41,6 +46,34 @@ def handler_rows() -> list[dict]:
     return [{**h, "email": h["email"].lower()} for h in load_json("handlers.json")]
 
 
+def first_version() -> dict:
+    """Version 1: the claim agent's instructions file, on its first model."""
+    return {
+        "instructions": instructions("claim.md"),
+        "model": FIRST_MODEL,
+        "effort": FIRST_EFFORT,
+        "kept": True,
+        "reason": "The claim agent as it was when versions began.",
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+
+
+def first_recipe() -> dict:
+    return {
+        "text": instructions("recipe.md"),
+        "reason": "The recipe the improver starts with.",
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+
+
+def first_settings() -> dict:
+    """The starting settings, which nobody has changed."""
+    return {
+        "data": platform_settings.starting().model_dump_json(),
+        "changed_at": datetime.now(UTC).isoformat(),
+    }
+
+
 def seed() -> None:
     """Replace everything in the database with the starting queue."""
     claims = rows("claim_id", load_json("claims.json"))
@@ -59,6 +92,9 @@ def seed() -> None:
         conn.execute(insert(schema.held_out_claims), rows("claim_id", held_out))
         conn.execute(insert(schema.handler_decisions), decision_rows())
         conn.execute(insert(schema.handlers), handler_rows())
+        conn.execute(insert(schema.versions).values(first_version()))
+        conn.execute(insert(schema.recipes).values(first_recipe()))
+        conn.execute(insert(schema.settings).values(first_settings()))
     print(f"Loaded {len(claims)} claims into {describe()}")
 
 

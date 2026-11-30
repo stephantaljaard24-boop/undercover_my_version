@@ -63,6 +63,12 @@ class Decision(BaseModel):
         return self
 
 
+class RecordedDecision(Decision):
+    """A decision as stored, with the approval limit it was recorded under."""
+
+    approval_limit: Money
+
+
 class Amount(BaseModel):
     amount: Money
 
@@ -89,7 +95,7 @@ class Handler(BaseModel):
 class ClaimDetail(Claim):
     status: Status
     thread_id: str | None
-    decision: Decision | None
+    decision: RecordedDecision | None
     sign_off: SignOff | None
     payment: Payment | None
 

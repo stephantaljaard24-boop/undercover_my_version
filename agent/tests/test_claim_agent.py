@@ -364,7 +364,7 @@ def test_the_system_prompt_is_the_claim_instructions(backend, make_claims):
     work(make_claims, llm)
     first = llm.seen[0]
     assert first[0].type == "system"
-    assert first[0].content == backend.claim_instructions()
+    assert first[0].content == backend.configuration(None).instructions
     assert first[1].content == "Decide claim CLM-1001."
 
 

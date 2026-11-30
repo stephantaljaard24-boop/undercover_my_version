@@ -3,7 +3,8 @@ import { useSyncExternalStore } from "react";
 export type Route =
   | { page: "queue" }
   | { page: "claim"; claimId: string }
-  | { page: "instructions" }
+  | { page: "configuration"; version: number | null }
+  | { page: "settings" }
   | { page: "scoreboard" }
   | { page: "evaluation"; runId: string };
 
@@ -14,7 +15,13 @@ export function routeOf(hash: string): Route {
   const evaluation = /^#\/evaluations\/([^/]+)$/.exec(hash);
   if (evaluation?.[1])
     return { page: "evaluation", runId: decodeURIComponent(evaluation[1]) };
-  if (hash === "#/instructions") return { page: "instructions" };
+  const configuration = /^#\/configuration(?:\/(\d+))?$/.exec(hash);
+  if (configuration) {
+    // The version is left out of the address of the page as a whole.
+    const version = configuration[1] ? Number(configuration[1]) : null;
+    return { page: "configuration", version };
+  }
+  if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/scoreboard") return { page: "scoreboard" };
   return { page: "queue" };
 }

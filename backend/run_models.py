@@ -54,9 +54,11 @@ class DispatchStart(BaseModel):
 
 
 class NewDispatch(BaseModel):
-    """What a dispatch is started with: claim agents at once, model and effort."""
+    """What a dispatch is started with: claim agents at once, the configuration's
+    version, and the model and effort used."""
 
     agents: Agents
+    version: Annotated[int, Field(ge=1)]
     model: Annotated[str, Field(min_length=1)]
     effort: Annotated[str, Field(min_length=1)]
 
@@ -86,6 +88,7 @@ class Run(BaseModel):
     agents: int
     model: str
     effort: str
+    version: int
     started_at: datetime
     finished_at: datetime | None
 

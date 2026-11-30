@@ -1,14 +1,15 @@
 import { fetchMe } from "./api";
 import type { Handler } from "./api";
 import { ClaimPage } from "./ClaimPage";
+import { ConfigurationPage } from "./ConfigurationPage";
 import { EvaluationPage } from "./EvaluationPage";
-import { InstructionsPage } from "./InstructionsPage";
 import { LoadState } from "./LoadState";
 import { MeContext } from "./me";
 import { QueuePage } from "./QueuePage";
 import { useRoute } from "./route";
 import type { Route } from "./route";
 import { ScoreboardPage } from "./ScoreboardPage";
+import { SettingsPage } from "./SettingsPage";
 import { signOut, useSignedIn } from "./session";
 import { SignInPage } from "./SignInPage";
 import { useAction } from "./useAction";
@@ -22,7 +23,12 @@ const SECTIONS: { label: string; href: string; pages: Route["page"][] }[] = [
     href: "#/scoreboard",
     pages: ["scoreboard", "evaluation"],
   },
-  { label: "Instructions", href: "#/instructions", pages: ["instructions"] },
+  {
+    label: "Configuration",
+    href: "#/configuration",
+    pages: ["configuration"],
+  },
+  { label: "Settings", href: "#/settings", pages: ["settings"] },
 ];
 
 function Header({ route, me }: Readonly<{ route: Route; me: Handler | null }>) {
@@ -79,8 +85,10 @@ function Page({ route }: Readonly<{ route: Route }>) {
       return <QueuePage />;
     case "claim":
       return <ClaimPage key={route.claimId} claimId={route.claimId} />;
-    case "instructions":
-      return <InstructionsPage />;
+    case "configuration":
+      return <ConfigurationPage version={route.version} />;
+    case "settings":
+      return <SettingsPage />;
     case "scoreboard":
       return <ScoreboardPage />;
     case "evaluation":

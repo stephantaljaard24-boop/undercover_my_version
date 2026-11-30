@@ -9,30 +9,33 @@
   --midnight: #073b4c;
   --sea-mist: #cdd8db;
 
-  --page: #f0f4f5;
-  --panel: #ffffff;
-  --ink: var(--midnight);
-  --muted: #4f6f7b;
-  --stripe: #f0f4f5;
-  /* Raspberry, darkened so that small text reads well. */
-  --alert-ink: #b81e47;
+  /* Each color in light and in dark. */
+  --page: light-dark(#f0f4f5, #04232e);
+  --panel: light-dark(#ffffff, #000000);
+  --ink: light-dark(var(--midnight), var(--sea-mist));
+  --muted: light-dark(#4f6f7b, #8aa3ac);
+  --stripe: light-dark(#f0f4f5, #0a1a20);
+  /* Raspberry, darkened or lightened so that small text reads well. */
+  --alert-ink: light-dark(#b81e47, #ff8fa9);
+  /* Sea Green, darkened or lightened in the same way. */
+  --good-ink: light-dark(#04664b, #5ce8c4);
+  --added: light-dark(#d3f8ec, #07382d);
+  --removed: light-dark(#fde0e7, #43101d);
 
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
 
+  /* The computer decides, unless the handler has chosen. */
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #04232e;
-    --panel: #000000;
-    --ink: var(--sea-mist);
-    --muted: #8aa3ac;
-    --stripe: #0a1a20;
-    --alert-ink: #ff8fa9;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 .tone-green {

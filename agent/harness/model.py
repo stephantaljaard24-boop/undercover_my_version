@@ -10,9 +10,8 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
-DEFAULT_EFFORT = "low"
-NO_EFFORT = "none"
+# A model with no effort set, as "none" is a level that some models have.
+NO_EFFORT = "default"
 TIMEOUT = 60
 # The failures that pass: a caller can wait them out and try the same work again.
 BUSY = (ModelRateLimitError, ModelTimeoutError)
@@ -20,7 +19,7 @@ BUSY = (ModelRateLimitError, ModelTimeoutError)
 
 @dataclass(frozen=True)
 class ModelChoice:
-    """The model to call, and its reasoning effort, "none" when none is set."""
+    """The model to call, and its reasoning effort."""
 
     name: str
     effort: str
@@ -35,25 +34,24 @@ class Usage:
     cost: Decimal
 
 
-def chosen_model() -> ModelChoice:
-    """The model in MODEL_NAME with no effort set, or GPT-6 Luna at low effort."""
+def chosen_model(wanted: ModelChoice) -> ModelChoice:
+    """The model in MODEL_NAME with no effort set, or else the one wanted."""
     if name := os.getenv("MODEL_NAME"):
         return ModelChoice(name, NO_EFFORT)
-    return ModelChoice(DEFAULT_MODEL, DEFAULT_EFFORT)
+    return wanted
 
 
-def chat_model() -> ChatOpenAI:
-    """Return the chosen model on OpenRouter.
+def chat_model(choice: ModelChoice, timeout: int = TIMEOUT) -> ChatOpenAI:
+    """Return a model on OpenRouter.
 
     The client doesn't retry, because whoever runs the model does.
     """
-    choice = chosen_model()
     return ChatOpenAI(
         model=choice.name,
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if choice.effort == NO_EFFORT else choice.effort,
-        timeout=TIMEOUT,
+        timeout=timeout,
         max_retries=0,
     )
 

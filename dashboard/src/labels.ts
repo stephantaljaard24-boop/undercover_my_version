@@ -1,6 +1,7 @@
 import type { SectionRead, Status, Verdict } from "./api";
 import { formatCents } from "./money";
 import type { Evaluation, Measures, RunStatus, SetName } from "./runs";
+import type { Part, Standing } from "./versions";
 
 export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting",
@@ -31,6 +32,26 @@ export const VERDICT_TONES: Record<Verdict, Tone> = {
   approve: "green",
   refer: "marigold",
   decline: "coral",
+};
+
+export const STANDING_LABELS: Record<Standing, string> = {
+  current: "Current",
+  kept: "Kept",
+  rolled_back: "Rolled back",
+  under_test: "Under test",
+};
+
+export const STANDING_TONES: Record<Standing, Tone> = {
+  current: "green",
+  kept: "cerulean",
+  rolled_back: "raspberry",
+  under_test: "marigold",
+};
+
+export const PART_LABELS: Record<Part, string> = {
+  instructions: "Instructions",
+  model: "Model",
+  effort: "Reasoning effort",
 };
 
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {

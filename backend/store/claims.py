@@ -22,10 +22,10 @@ from backend.models import (
     ClaimDetail,
     ClaimSummary,
     Customer,
-    Decision,
     Handler,
     Payment,
     Policy,
+    RecordedDecision,
     SectionRef,
     SignOff,
     Status,
@@ -90,7 +90,7 @@ def claim_detail(conn: Connection, claim_id: str) -> ClaimDetail:
         **dict(Claim(**json.loads(row["data"]))),
         status=row["status"],
         thread_id=row["thread_id"],
-        decision=Decision.model_validate(decision) if decision else None,
+        decision=RecordedDecision.model_validate(decision) if decision else None,
         sign_off=sign_off,
         payment=Payment.model_validate({**payment, **signer}) if payment else None,
     )
@@ -178,7 +178,7 @@ def add_step(conn: Connection, claim_id: str, step: Step) -> None:
 
 
 def add_decision(
-    conn: Connection, claim_id: str, decision: Decision, status: Status
+    conn: Connection, claim_id: str, decision: RecordedDecision, status: Status
 ) -> None:
     """Store a decision and move the claim to the status that follows it."""
     values = {**decision.model_dump(mode="json"), "claim_id": claim_id}

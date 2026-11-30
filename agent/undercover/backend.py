@@ -12,10 +12,12 @@ from agent.harness.model import Usage
 from agent.undercover.records import (
     Benefit,
     Claim,
+    Configuration,
     NewEvaluation,
     PayoutCalculation,
     PayoutLine,
     QueuedClaim,
+    RunStart,
     StartedClaim,
 )
 
@@ -187,25 +189,25 @@ class Backend:
         body = {"run_id": run_id, "milliseconds": milliseconds}
         self._send("POST", f"/api/claims/{part(claim_id)}/work-time", body)
 
-    def claim_instructions(self) -> str:
-        return self._send("GET", "/api/instructions/claim").text
+    def configuration(self, run_id: str | None) -> Configuration:
+        """What a run's claim agents work with, or outside a run, the current one."""
+        path = (
+            "/api/configurations/current"
+            if run_id is None
+            else f"/api/runs/{part(run_id)}/configuration"
+        )
+        return Configuration(**self._send("GET", path).json())
 
-    def create_dispatch(self, agents: int, model: str, effort: str) -> str:
+    def create_dispatch(self, start: RunStart) -> str:
         """Record a new dispatch that is running, and return its id."""
-        body = {"agents": agents, "model": model, "effort": effort}
-        return self._send("POST", "/api/runs/dispatches", body).json()["run_id"]
+        response = self._send("POST", "/api/runs/dispatches", start.model_dump())
+        return response.json()["run_id"]
 
     def create_evaluation(
-        self, set_name: str, tiny: bool, agents: int, model: str, effort: str
+        self, set_name: str, tiny: bool, start: RunStart
     ) -> NewEvaluation:
         """Record a new evaluation of a set, which makes its own copies of it."""
-        body = {
-            "set_name": set_name,
-            "tiny": tiny,
-            "agents": agents,
-            "model": model,
-            "effort": effort,
-        }
+        body = {**start.model_dump(), "set_name": set_name, "tiny": tiny}
         response = self._send("POST", "/api/runs/evaluations", body)
         return NewEvaluation(**response.json())
 

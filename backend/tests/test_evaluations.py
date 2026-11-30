@@ -19,6 +19,7 @@ SETTINGS = {
     "set_name": "evaluation",
     "tiny": True,
     "agents": 5,
+    "version": 1,
     "model": "openai/gpt-6-luna",
     "effort": "low",
 }

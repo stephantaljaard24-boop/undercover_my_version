@@ -42,12 +42,24 @@ export async function getAsHandler<T>(path: string): Promise<T> {
 }
 
 /** Do something as the signed-in handler. */
-export async function post(path: string, body?: object): Promise<Response> {
+async function send(
+  method: "POST" | "PUT",
+  path: string,
+  body?: object,
+): Promise<Response> {
   const headers = await asHandler();
-  if (body === undefined) return fetchOk(path, { method: "POST", headers });
+  if (body === undefined) return fetchOk(path, { method, headers });
   return fetchOk(path, {
-    method: "POST",
+    method,
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+export async function post(path: string, body?: object): Promise<Response> {
+  return send("POST", path, body);
+}
+
+export async function put(path: string, body: object): Promise<Response> {
+  return send("PUT", path, body);
 }

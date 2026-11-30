@@ -1,6 +1,4 @@
-"""The policy wording and the claims manual by section, and the instructions."""
-
-from pathlib import Path
+"""The policy wording and the claims manual by section."""
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
@@ -11,8 +9,6 @@ from backend.routes.dependencies import Db
 from backend.store import claims
 
 router = APIRouter()
-
-INSTRUCTIONS = Path(__file__).parent.parent / "instructions"
 
 
 def section_of(document: str, number: str) -> tuple[str, str]:
@@ -58,13 +54,3 @@ def list_reads(claim_id: str, conn: Db) -> list[SectionRead]:
         SectionRead(**ref.model_dump(), title=section_of(ref.document, ref.section)[0])
         for ref in claims.reads(conn, claim_id)
     ]
-
-
-@router.get(
-    "/instructions/claim",
-    operation_id="get_claim_instructions",
-    response_class=PlainTextResponse,
-)
-def get_claim_instructions() -> str:
-    """Get the instructions for working one claim."""
-    return (INSTRUCTIONS / "claim.md").read_text(encoding="utf-8")

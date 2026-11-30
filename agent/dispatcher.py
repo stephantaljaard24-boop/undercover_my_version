@@ -16,8 +16,9 @@ from langgraph.types import Send
 from agent.harness.graphs import waiting_policy
 from agent.harness.handoff import Run, Work, hand_off
 from agent.harness.locks import Locks
-from agent.harness.model import BUSY, chosen_model
+from agent.harness.model import BUSY, ModelChoice, chosen_model
 from agent.undercover.backend import Backend
+from agent.undercover.records import RunStart
 
 # The queue's claims a dispatch works.
 TO_WORK = ("in_progress", "waiting")
@@ -59,8 +60,7 @@ class Dispatcher:
 
     def dispatch(self, agents: int) -> list[str]:
         """Work every claim in the queue that is in progress or waiting."""
-        choice = chosen_model()
-        run_id = self.backend.create_dispatch(agents, choice.name, choice.effort)
+        run_id = self.backend.create_dispatch(self.start_on_current(agents))
 
         def claims_to_work() -> list[str]:
             claim_ids = self.queue_to_work()
@@ -74,12 +74,21 @@ class Dispatcher:
 
         A copy that waits for a sign-off is finished, because nobody signs it off.
         """
-        choice = chosen_model()
-        evaluation = self.backend.create_evaluation(
-            set_name, tiny, agents, choice.name, choice.effort
-        )
+        start = self.start_on_current(agents)
+        evaluation = self.backend.create_evaluation(set_name, tiny, start)
         run = Run(evaluation.run_id, keep_paused=False)
         return self.run(run, lambda: evaluation.claim_ids, agents)
+
+    def start_on_current(self, agents: int) -> RunStart:
+        """How a run on the current version of the configuration is recorded."""
+        current = self.backend.configuration(None)
+        choice = chosen_model(ModelChoice(current.model, current.effort))
+        return RunStart(
+            agents=agents,
+            version=current.version,
+            model=choice.name,
+            effort=choice.effort,
+        )
 
     def queue_to_work(self) -> list[str]:
         """The queue's claims to work, oldest submitted first.

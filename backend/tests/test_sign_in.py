@@ -39,6 +39,7 @@ HANDLER_REQUESTS = {
         "/api/evaluations",
         {"set_name": "evaluation", "tiny": True, "agents": 3},
     ),
+    "change_settings": ("/api/settings", None),
 }
 BAD_SIGN_INS = {
     "no token": {},
@@ -58,6 +59,14 @@ def writing_operations() -> dict[str, str]:
         for method, operation in methods.items()
         if method != "get"
     }
+
+
+def request_of(client, operation: str) -> tuple[str, object]:
+    path, body = HANDLER_REQUESTS[operation]
+    if operation == "change_settings":
+        settings = client.get("/api/settings").json()["settings"]
+        return path, {**settings, "agents": 1}
+    return path, body
 
 
 def everything_stored() -> dict[str, list[tuple]]:
@@ -85,7 +94,7 @@ def test_a_handlers_action_needs_a_good_sign_in(
 ):
     hold(client)
     before = everything_stored()
-    path, body = HANDLER_REQUESTS[operation]
+    path, body = request_of(client, operation)
     method = writing_operations()[operation]
     response = client.request(method, path, json=body, headers=sign_in_headers)
     assert response.status_code == 401
@@ -97,7 +106,7 @@ def test_a_handlers_action_needs_a_good_sign_in(
 def test_a_signed_in_stranger_is_refused(client, operation):
     hold(client)
     before = everything_stored()
-    path, body = HANDLER_REQUESTS[operation]
+    path, body = request_of(client, operation)
     method = writing_operations()[operation]
     stranger = headers_of("sam.stranger")
     response = client.request(method, path, json=body, headers=stranger)

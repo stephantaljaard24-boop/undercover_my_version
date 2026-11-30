@@ -9,7 +9,7 @@ from langgraph.types import Command
 
 from agent.harness.checkpoints import Checkpoints
 from agent.harness.handoff import Handled, Run
-from agent.harness.model import BUSY, chat_model
+from agent.harness.model import BUSY, ModelChoice, chat_model, chosen_model
 from agent.harness.steps import run_graph
 from agent.harness.timing import timed
 from agent.undercover.backend import Backend, Refused
@@ -92,6 +92,9 @@ class ClaimAgent:
     ) -> None:
         """Run a claim's graph until it ends or waits for a handler's sign-off.
 
+        The graph is built from the configuration of the run, or from the current
+        one outside a run.
+
         A thread with no saved step is started, one that stopped partway is
         carried on, and one that paused is resumed once the backend has the
         sign-off. With paused_only it does nothing else. In a run that keeps no
@@ -99,13 +102,12 @@ class ClaimAgent:
         """
         backend = self.backend
         run_id = run.run_id if run else None
+        configuration = backend.configuration(run_id)
+        wanted = ModelChoice(configuration.model, configuration.effort)
+        llm = self.llm or chat_model(chosen_model(wanted))
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                backend,
-                self.llm or chat_model(),
-                backend.claim_instructions(),
-                saver,
-                run_id,
+                backend, llm, configuration.instructions, saver, run_id
             )
             config = RunnableConfig(configurable={"thread_id": thread_id})
             while True:

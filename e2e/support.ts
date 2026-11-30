@@ -79,7 +79,12 @@ export async function createDispatch(agents: number): Promise<string> {
   const response = await fetch(`${API}/runs/dispatches`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ agents, model: "a-made-up-model", effort: "low" }),
+    body: JSON.stringify({
+      agents,
+      version: 1,
+      model: "a-made-up-model",
+      effort: "low",
+    }),
   });
   const { run_id: runId } = (await response.json()) as { run_id: string };
   return runId;
@@ -98,6 +103,7 @@ export async function createEvaluation(
       set_name: setName,
       tiny,
       agents,
+      version: 1,
       model: "a-made-up-model",
       effort: "low",
     }),

@@ -9,7 +9,8 @@ for (const address of [
   "/#/claims/CLM-1001",
   "/#/scoreboard",
   "/#/evaluations/evaluation-none",
-  "/#/instructions",
+  "/#/configuration",
+  "/#/settings",
 ]) {
   test(`${address} shows the sign-in page until a handler signs in`, async ({
     page,

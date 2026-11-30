@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from agent import service
 from agent.dispatcher import Dispatcher
 from agent.tests.stubs import (
+    START,
     Killed,
     SameForEveryClaim,
     approval,
@@ -183,7 +184,7 @@ def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
         def is_up(self):
             return up.is_set() and super().is_up()
 
-    run_id = backend.create_dispatch(3, "openai/gpt-6-luna", "low")
+    run_id = backend.create_dispatch(START)
     slow = Starting(backend.client)
     monkeypatch.setattr(Backend, "connect", lambda: nullcontext(slow))
     monkeypatch.setattr(service, "BACKEND_WAIT", 0.01)

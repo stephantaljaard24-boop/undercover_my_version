@@ -9,7 +9,6 @@ from functools import cache
 from math import ceil
 from typing import Any
 
-from backend import rules
 from backend.data import load_json
 from backend.models import (
     CENT,
@@ -17,6 +16,7 @@ from backend.models import (
     CalcStep,
     PayoutCalculation,
     PayoutLine,
+    PayoutRequest,
     Policy,
 )
 
@@ -96,12 +96,14 @@ def benefit_maximum(policy: Policy, benefit: Benefit) -> Decimal:
 
 
 def work_out_payout(
-    policy: Policy,
-    benefit: Benefit,
-    lines: list[PayoutLine],
-    paid_by_others: Decimal,
+    policy: Policy, request: PayoutRequest, limit: Decimal
 ) -> PayoutCalculation:
-    """Work out the payout on an approved claim, following section 10 of the wording."""
+    """Work out the payout on an approved claim, following section 10 of the wording.
+
+    A payout over the approval limit is marked as needing a sign-off.
+    """
+    benefit, lines = request.benefit, request.lines
+    paid_by_others = request.paid_by_others
     calculation = [
         eligible_amount(line, policy) for line in lines if line.kind != "cash"
     ]
@@ -139,5 +141,5 @@ def work_out_payout(
     return PayoutCalculation(
         calculation=calculation,
         payout=payout,
-        needs_sign_off=payout > rules.approval_limit(),
+        needs_sign_off=payout > limit,
     )

@@ -172,16 +172,16 @@ Every operation keeps an `operation_id`, a one-line docstring and no optional in
 
 **Success criteria**
 
-- [ ] After a seed, one version holds the file's text, Luna and low; one recipe holds the lab's text; the settings match the lists above and name no one.
-- [ ] A dispatch and an evaluation each record their version, and a stub shows the claim agent was given that version's instructions, model and effort. With `MODEL_NAME` set, the run records it at `default`.
-- [ ] With the limit changed to $500, the next $800 approval waits for a sign-off. An $800 approval recorded before the change is paid, and a payout held under the old limit stays held after the limit is raised.
-- [ ] A settings change as Marcus Oyelaran gets 403 and changes nothing. As Dana Whitfield it records her name and the time. Values outside their ranges get 422.
-- [ ] Neither configuration operation returns a score, and `/api/instructions/claim` is gone.
-- [ ] With `MODEL_NAME` set, the models allowed are that model alone, at `default` and a price of 0.
-- [ ] A diff test checks added, removed and unchanged lines against a pair worked out by hand.
-- [ ] Playwright: change a setting through the confirmation, switch to dark and back, reload and find it remembered; the Configuration page shows version 1.
-- [ ] The new `backend/tests/openapi.json` is saved.
-- [ ] `npm run check` passes.
+- [x] After a seed, one version holds the file's text, Luna and low; one recipe holds the lab's text; the settings match the lists above and name no one. (`test_versions.py` and `test_settings.py`)
+- [x] A dispatch and an evaluation each record their version, and a stub shows the claim agent was given that version's instructions, model and effort. With `MODEL_NAME` set, the run records it at `default`. (`agent/tests/test_versions.py`)
+- [x] With the limit changed to $500, the next $800 approval waits for a sign-off. An $800 approval recorded before the change is paid, and a payout held under the old limit stays held after the limit is raised. (`test_settings.py`)
+- [x] A settings change as Marcus Oyelaran gets 403 and changes nothing. As Dana Whitfield it records her name and the time. Values outside their ranges get 422. (`test_settings.py`)
+- [x] Neither configuration operation returns a score, and `/api/instructions/claim` is gone.
+- [x] With `MODEL_NAME` set, the models allowed are that model alone, at `default` and a price of 0.
+- [x] A diff test checks added, removed and unchanged lines against a pair worked out by hand. (`test_versions.py`)
+- [x] Playwright: change a setting through the confirmation, switch to dark and back, reload and find it remembered; the Configuration page shows version 1. (`e2e/settings.spec.ts` and `configuration.spec.ts`)
+- [x] The new `backend/tests/openapi.json` is saved.
+- [x] `npm run check` passes. (79 vitest and 27 Playwright tests, and the Python checks at the commit)
 
 ## Phase 3: the judge
 

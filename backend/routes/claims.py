@@ -11,11 +11,12 @@ from backend.models import (
     Failure,
     PayoutCalculation,
     PayoutRequest,
+    RecordedDecision,
     Step,
 )
 from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import ModelCall, WorkTime
-from backend.store import claims, runs
+from backend.store import claims, runs, settings
 
 router = APIRouter()
 
@@ -79,9 +80,8 @@ def calculate_payout(
     """Work out the payout on an approved claim with UnderCover's payout rules."""
     return payout.work_out_payout(
         claims.claim_policy(conn, claim_id),
-        request.benefit,
-        request.lines,
-        request.paid_by_others,
+        request,
+        settings.current(conn).approval_limit,
     )
 
 
@@ -91,8 +91,10 @@ def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
     claim = claims.claim_detail(conn, claim_id)
     if not rules.is_repeat_decision(claim, decision):
         rules.require_status(claim_id, claim.status, "in_progress")
-        status = rules.status_after_decision(decision)
-        claims.add_decision(conn, claim_id, decision, status)
+        limit = settings.current(conn).approval_limit
+        status = rules.status_after_decision(decision, limit)
+        recorded = RecordedDecision(**decision.model_dump(), approval_limit=limit)
+        claims.add_decision(conn, claim_id, recorded, status)
     return claims.claim_detail(conn, claim_id)
 
 

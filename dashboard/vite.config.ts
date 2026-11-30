@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: "jsdom",
+    setupFiles: ["./test-setup.ts"],
     env: {
       VITE_SUPABASE_URL: "http://auth.test",
       VITE_SUPABASE_PUBLISHABLE_KEY: "a-test-key",

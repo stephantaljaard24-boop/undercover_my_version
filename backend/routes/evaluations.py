@@ -16,7 +16,7 @@ from backend.run_models import (
     NewEvaluation,
     NewEvaluationRun,
 )
-from backend.store import answers, claims, runs
+from backend.store import answers, claims, runs, versions
 
 router = APIRouter()
 
@@ -24,6 +24,7 @@ router = APIRouter()
 @router.post("/runs/evaluations", operation_id="create_evaluation")
 def create_evaluation(evaluation: NewEvaluation, conn: Db) -> NewEvaluationRun:
     """Record a new evaluation, running, with its own copies of a set's claims."""
+    versions.version(conn, evaluation.version)
     decided = answers.decisions(conn, evaluation.set_name, evaluation.tiny)
     originals = [decision.claim_id for decision in decided]
     records = (

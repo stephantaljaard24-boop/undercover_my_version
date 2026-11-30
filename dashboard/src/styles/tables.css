@@ -132,3 +132,29 @@
     overflow-x: auto;
   }
 }
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grid th,
+.grid td {
+  padding: 8px 12px 8px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.grid th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.grid .amount {
+  text-align: right;
+}
+
+.queue tbody tr[aria-current="true"] {
+  background: color-mix(in srgb, var(--sea-green) 18%, var(--panel));
+}

@@ -44,6 +44,8 @@ decisions = Table(
     Column("payout", Text, nullable=False),
     Column("explanation", Text, nullable=False),
     Column("policy_section", Text, nullable=False),
+    # The approval limit as it stood, which the payment rule keeps to.
+    Column("approval_limit", Text, nullable=False),
 )
 payments = Table(
     "payments",
@@ -79,6 +81,8 @@ runs = Table(
     Column("agents", Integer, nullable=False),
     Column("model", Text, nullable=False),
     Column("effort", Text, nullable=False),
+    # The version of the configuration its claim agents work with.
+    Column("version", Integer, nullable=False),
     Column("started_at", Text, nullable=False),
     Column("finished_at", Text),
     Column("summary", Text),
@@ -95,6 +99,45 @@ handlers = Table(
     # Kept in lower case, as a sign-in is matched.
     Column("email", Text, nullable=False, unique=True),
     Column("can_approve_over_limit", Boolean, nullable=False),
+)
+# One row for each change, holding every setting as the change left it.
+settings = Table(
+    "settings",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("data", Text, nullable=False),
+    Column("changed_by", Text),
+    Column("changed_at", Text, nullable=False),
+)
+
+
+def origin() -> list[Column]:
+    """Why a version was made, from which one, and by whom."""
+    return [
+        Column("reason", Text, nullable=False),
+        Column("proposed_by", Text),
+        Column("approved_by", Text),
+        Column("created_at", Text, nullable=False),
+        Column("based_on", Integer),
+    ]
+
+
+versions = Table(
+    "versions",
+    metadata,
+    Column("version", Integer, primary_key=True, autoincrement=True),
+    Column("instructions", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("effort", Text, nullable=False),
+    Column("kept", Boolean),
+    *origin(),
+)
+recipes = Table(
+    "recipes",
+    metadata,
+    Column("version", Integer, primary_key=True, autoincrement=True),
+    Column("text", Text, nullable=False),
+    *origin(),
 )
 sign_offs = Table(
     "sign_offs",

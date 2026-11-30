@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from agent.tests.stubs import backend_over
+from agent.tests.stubs import START, backend_over
 from agent.undercover.backend import Backend, Refused
 from backend.main import app
 from backend.store import claims, runs
@@ -39,18 +39,21 @@ def test_it_reads_documents_and_instructions(backend):
     assert backend.read_section("CLM-1001", "claims_manual", "9").startswith("## 9.")
     assert "premium" in backend.policy_text("POL-2001")
     assert "CLM-0412" in backend.customer_text("CUS-3001")
-    assert backend.claim_instructions()
+    current = backend.configuration(None)
+    assert (current.version, current.effort) == (1, "low")
+    assert "UnderCover Agent" in current.instructions
 
 
 def test_it_records_a_run(backend, db):
-    run_id = backend.create_dispatch(3, "openai/gpt-6-luna", "low")
+    run_id = backend.create_dispatch(START)
+    assert backend.configuration(run_id) == backend.configuration(None)
     backend.set_run_claims(run_id, ["CLM-1003", "CLM-1001"])
     claimed = [claim.claim_id for claim in runs.run_claims_of(db, run_id)]
     assert claimed == ["CLM-1003", "CLM-1001"]
     backend.finish_run(run_id)
     db.rollback()
     assert runs.run(db, run_id).status == "finished"
-    stopped = backend.create_dispatch(3, "openai/gpt-6-luna", "low")
+    stopped = backend.create_dispatch(START)
     backend.stop_running_runs()
     db.rollback()
     assert runs.run(db, stopped).status == "stopped"

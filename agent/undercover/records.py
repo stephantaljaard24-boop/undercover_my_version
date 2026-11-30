@@ -29,6 +29,25 @@ class Claim(BaseModel):
     payment: Payment | None = None
 
 
+class Configuration(BaseModel):
+    """A version of what the claim agent works with."""
+
+    version: int
+    instructions: str
+    model: str
+    effort: str
+
+
+class RunStart(BaseModel):
+    """What a run is recorded with: claim agents at once, the configuration's
+    version, and the model and effort used."""
+
+    agents: int
+    version: int
+    model: str
+    effort: str
+
+
 class StartedClaim(BaseModel):
     """A claim that has just been started, with the thread its work is saved on."""
 

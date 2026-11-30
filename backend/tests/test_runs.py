@@ -6,7 +6,12 @@ from backend.seed import seed
 from backend.tests.stand_in_auth import signed_in
 from backend.tests.test_workflow import APPROVE, decide, pay, start, status
 
-SETTINGS = {"agents": 3, "model": "openai/gpt-6-luna", "effort": "low"}
+SETTINGS = {
+    "agents": 3,
+    "version": 1,
+    "model": "openai/gpt-6-luna",
+    "effort": "low",
+}
 DECLINE = {**APPROVE, "decision": "decline", "payout": "0.00"}
 
 
@@ -237,9 +242,3 @@ def test_a_reseed_empties_the_runs(client):
     create(client)
     seed()
     assert current(client) is None
-
-
-def test_the_claim_instructions(client):
-    claim = client.get("/api/instructions/claim")
-    assert claim.headers["content-type"].startswith("text/plain")
-    assert "UnderCover Agent" in claim.text

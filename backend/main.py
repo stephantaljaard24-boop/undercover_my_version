@@ -14,6 +14,8 @@ from backend.routes import (
     handlers,
     records,
     runs,
+    settings,
+    versions,
 )
 from backend.seed import seed
 
@@ -35,6 +37,8 @@ for module in (
     dispatches,
     evaluations,
     handlers,
+    settings,
+    versions,
 ):
     app.include_router(module.router, prefix="/api")
 

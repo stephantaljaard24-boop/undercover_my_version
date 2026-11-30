@@ -7,12 +7,10 @@ import pytest
 from agent.dispatcher import Dispatcher
 from agent.harness.handoff import Handled, Run
 from agent.harness.locks import Locks
-from agent.tests.stubs import SameForEveryClaim
+from agent.tests.stubs import START, SameForEveryClaim
 from agent.undercover.tools import claim_tools
 from backend.data import load_json
 from backend.store import claims, runs
-
-SET = ("openai/gpt-6-luna", "low")
 
 
 def dispatcher(backend, work) -> Dispatcher:
@@ -57,7 +55,7 @@ def test_a_copy_that_is_paid_keeps_its_record_of_the_work(
 
 
 def test_a_dispatch_never_lists_a_copy(backend):
-    copies = backend.create_evaluation("evaluation", False, 3, *SET).claim_ids
+    copies = backend.create_evaluation("evaluation", False, START).claim_ids
     seen: list[str] = []
 
     def note(claim_id: str, _run: Run) -> Handled:
@@ -70,7 +68,7 @@ def test_a_dispatch_never_lists_a_copy(backend):
 
 
 def test_a_copy_holds_nothing_from_the_handlers_decisions(backend):
-    copies = backend.create_evaluation("evaluation", False, 3, *SET).claim_ids
+    copies = backend.create_evaluation("evaluation", False, START).claim_ids
     read = tools_of(backend)["get_claim"]
     original = json.loads(read.invoke({"claim_id": "CLM-1001"}))
     first = json.loads(read.invoke({"claim_id": copies[0]}))
@@ -85,7 +83,7 @@ def test_a_copy_holds_nothing_from_the_handlers_decisions(backend):
     "steer", ["../evaluations/{run}", "{copy}/evaluation", "..", "../evaluations"]
 )
 def test_a_claim_tool_cannot_be_steered_to_another_address(backend, steer):
-    evaluation = backend.create_evaluation("evaluation", True, 5, *SET)
+    evaluation = backend.create_evaluation("evaluation", True, START)
     sneaky = steer.format(run=evaluation.run_id, copy=evaluation.claim_ids[0])
     tools = tools_of(backend)
     line = {

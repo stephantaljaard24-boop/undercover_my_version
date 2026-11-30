@@ -1,5 +1,5 @@
 """The rules for moving claims and runs along: statuses, attempts, sign-off and
-payment."""
+payment, who may do what, and where a version stands."""
 
 import json
 from decimal import Decimal
@@ -7,16 +7,11 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from backend.data import load_json
 from backend.models import ClaimDetail, Decision, Handler, Status
 from backend.run_models import Copy, Run, RunKind
+from backend.version_models import PARTS, Part, Standing, Version
 
 MAX_ATTEMPTS = 2
-
-
-def approval_limit() -> Decimal:
-    """Return the largest payout that is paid without a handler's sign-off."""
-    return load_json("company.json")["payout_approval_limit"]
 
 
 def require_status(claim_id: str, status: str, expected: Status) -> None:
@@ -64,12 +59,12 @@ def run_milliseconds(run: Run) -> int | None:
     return round((run.finished_at - run.started_at).total_seconds() * 1000)
 
 
-def status_after_decision(decision: Decision) -> Status:
+def status_after_decision(decision: Decision, limit: Decimal) -> Status:
     """A decline or referral is decided. An approval is paid first, and a payout
-    over the limit waits for sign-off before that."""
+    over the approval limit waits for sign-off before that."""
     if decision.decision != "approve":
         return "decided"
-    return "awaiting_sign_off" if decision.payout > approval_limit() else "in_progress"
+    return "awaiting_sign_off" if decision.payout > limit else "in_progress"
 
 
 def status_after_failure(attempts: int) -> Status:
@@ -105,7 +100,9 @@ def payment_is_due(claim: ClaimDetail, amount: Decimal) -> bool:
     decision = claim.decision
     if decision is None or decision.decision != "approve":
         raise HTTPException(409, f"Claim {claim.claim_id} has no approved payout")
-    limit = approval_limit()
+    # The limit the decision was recorded under, so that changing it later
+    # neither frees a held payout nor holds one that was free.
+    limit = decision.approval_limit
     if decision.payout > limit and claim.sign_off is None:
         raise HTTPException(
             403, f"A payout over ${limit:,.2f} needs a handler's sign-off."
@@ -113,6 +110,21 @@ def payment_is_due(claim: ClaimDetail, amount: Decimal) -> bool:
     if amount != decision.payout:
         raise HTTPException(409, f"The payout is ${decision.payout:,.2f}")
     return claim.payment is None
+
+
+def standing(version: Version, current: int) -> Standing:
+    if version.version == current:
+        return "current"
+    if version.kept is None:
+        return "under_test"
+    return "kept" if version.kept else "rolled_back"
+
+
+def changed_parts(version: Version, base: Version | None) -> list[Part]:
+    """What a version changed from the one it was made from."""
+    if base is None:
+        return []
+    return [p for p in PARTS if getattr(version, p) != getattr(base, p)]
 
 
 def require_handler(handler: Handler | None, email: str) -> Handler:

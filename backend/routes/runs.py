@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from backend import rules
 from backend.routes.dependencies import Db
 from backend.run_models import NewDispatch, Run, RunClaims
-from backend.store import runs
+from backend.store import runs, versions
 from backend.summary import summarize
 
 router = APIRouter()
@@ -14,6 +14,7 @@ router = APIRouter()
 @router.post("/runs/dispatches", operation_id="create_dispatch")
 def create_dispatch(dispatch: NewDispatch, conn: Db) -> Run:
     """Record a new dispatch, which is running."""
+    versions.version(conn, dispatch.version)
     run_id = rules.new_run_id("dispatch")
     return runs.create_run(conn, run_id, "dispatch", dispatch)
 

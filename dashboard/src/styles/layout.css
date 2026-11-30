@@ -222,6 +222,57 @@ dd {
   margin: 0;
 }
 
+/* A pair of a term and its value that stays together. */
+dl .row {
+  display: contents;
+}
+
+.diff-key {
+  display: flex;
+  gap: 16px;
+  font-weight: 500;
+}
+
+.diff-key .added {
+  color: var(--good-ink);
+}
+
+.diff-key .removed {
+  color: var(--alert-ink);
+}
+
+.diff {
+  margin: 0;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--stripe);
+  font-family: var(--mono);
+  font-size: 13px;
+  list-style: none;
+}
+
+.diff li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  min-height: 1.5em;
+  padding: 0 12px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff .sign {
+  text-align: center;
+  user-select: none;
+}
+
+.diff li.added {
+  background: var(--added);
+}
+
+.diff li.removed {
+  background: var(--removed);
+}
+
 .document {
   margin-bottom: 12px;
   padding: 12px 16px;
@@ -257,7 +308,11 @@ dd {
 }
 
 .instructions {
-  padding: 20px 24px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--stripe);
 }
 
 .step-kind {

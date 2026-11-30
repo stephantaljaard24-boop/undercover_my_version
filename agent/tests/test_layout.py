@@ -14,7 +14,7 @@ DISPATCHER = AGENT / "dispatcher.py"
 MAX_LINES = 300
 BACKEND_PATH = re.compile(
     r"/api/(claims|policies|customers|documents|instructions|runs|dispatches|"
-    r"evaluations)"
+    r"evaluations|configurations|versions|recipes|rounds|settings)"
 )
 VAGUE_NAMES = {"main.py", "utils.py", "helpers.py", "runner.py"}
 ENTRY_POINTS = ("agent.__main__", "agent.service")
