@@ -12,7 +12,11 @@ from backend.routes import (
     documents,
     evaluations,
     handlers,
+    improver_results,
     records,
+    round_evaluations,
+    round_records,
+    rounds,
     runs,
     settings,
     versions,
@@ -39,6 +43,10 @@ for module in (
     handlers,
     settings,
     versions,
+    rounds,
+    round_records,
+    round_evaluations,
+    improver_results,
 ):
     app.include_router(module.router, prefix="/api")
 

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from agent import service
 from agent.dispatcher import Dispatcher
+from agent.harness.locks import OneStretch
 from agent.tests.stubs import (
     START,
     Killed,
@@ -21,7 +22,7 @@ from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from backend.store import claims, runs
 
-RUNNING = "A dispatch or an evaluation is already running."
+RUNNING = "A dispatch is already running."
 STARTING = "The agent's service is still starting. Try again."
 
 
@@ -39,8 +40,9 @@ class NothingToSetUp:
 
 @pytest.fixture(autouse=True)
 def idle_service(monkeypatch):
-    """A service with no run going, whatever another test left."""
-    monkeypatch.setattr(service, "run_lock", threading.Lock())
+    """A service with no work going, whatever another test left."""
+    monkeypatch.setattr(service, "stretch", OneStretch())
+    monkeypatch.setattr(service, "stopped_rounds", set())
     service.ready.set()
 
 
@@ -132,7 +134,7 @@ def test_a_start_creates_a_dispatch_with_n_that_works_the_queue(
     run = latest(db)
     assert (run.agents, run.status) == (5, "finished")
     assert backend.claim("CLM-1001").status == "decided"
-    assert not service.run_lock.locked()
+    assert not service.stretch.taken()
 
 
 def test_a_second_start_is_refused_while_one_runs(monkeypatch):
@@ -166,13 +168,13 @@ def test_a_broken_dispatch_is_marked_stopped_and_frees_the_service(
     with pytest.raises(RuntimeError, match="the backend is down"):
         start(TestClient(service.app))
     assert latest(db).status == "stopped"
-    assert not service.run_lock.locked()
+    assert not service.stretch.taken()
 
 
 @pytest.mark.parametrize("agents", [0, 26])
 def test_a_dispatch_needs_one_to_25_claim_agents(service_client, agents):
     assert start(service_client, agents).status_code == 422
-    assert not service.run_lock.locked()
+    assert not service.stretch.taken()
 
 
 def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
@@ -184,9 +186,16 @@ def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
         def is_up(self):
             return up.is_set() and super().is_up()
 
+    class Rounds:
+        stopped = False
+
+        def stop_unfinished(self):
+            Rounds.stopped = True
+
     run_id = backend.create_dispatch(START)
     slow = Starting(backend.client)
     monkeypatch.setattr(Backend, "connect", lambda: nullcontext(slow))
+    monkeypatch.setattr(service, "open_rounds", lambda: nullcontext(Rounds()))
     monkeypatch.setattr(service, "BACKEND_WAIT", 0.01)
     monkeypatch.setattr(service, "open_dispatcher", lambda: nullcontext(Idle()))
     with TestClient(service.app) as started:
@@ -197,6 +206,7 @@ def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
         assert service.ready.wait(timeout=10)
         stopped = latest(db)
         assert (stopped.run_id, stopped.status) == (run_id, "stopped")
+        assert Rounds.stopped
         assert start(started).status_code == 202
 
 
@@ -215,7 +225,7 @@ def test_a_start_creates_an_evaluation_that_works_its_copies(db, agent_with):
     run = runs.evaluations(db)[0]
     assert (run.set_name, run.tiny, run.agents) == ("held_out", True, 4)
     assert run.status == "finished"
-    assert not service.run_lock.locked()
+    assert not service.stretch.taken()
 
 
 def test_an_evaluation_is_refused_while_a_dispatch_runs(monkeypatch):
@@ -241,7 +251,7 @@ def test_an_evaluation_needs_a_known_set_and_25_agents_at_most(
     service_client, settings
 ):
     assert start_evaluation(service_client, **settings).status_code == 422
-    assert not service.run_lock.locked()
+    assert not service.stretch.taken()
 
 
 def test_the_service_knows_whether_the_backend_is_up(backend):
@@ -272,7 +282,7 @@ def test_the_services_dispatcher_sets_up_the_checkpoints_first(
 def test_the_service_has_a_health_check_and_follows_the_api_rules(service_client):
     assert service_client.get("/api/health").json() == {"status": "ok"}
     paths = service.app.openapi()["paths"]
-    assert len(paths) == 4
+    assert len(paths) == 8
     for path, methods in paths.items():
         for method, operation in methods.items():
             assert operation.get("operationId"), (method, path)

@@ -89,6 +89,58 @@ runs = Table(
     # The labelled set an evaluation copies, and whether it is only the tiny part.
     Column("set_name", Text),
     Column("tiny", Boolean),
+    # The round of improvement an evaluation belongs to, if any.
+    Column("round_id", Text),
+)
+rounds = Table(
+    "rounds",
+    metadata,
+    # The order rounds were made in. A round is known by its round_id.
+    Column("number", Integer, primary_key=True, autoincrement=True),
+    Column("round_id", Text, nullable=False, unique=True),
+    Column("stage", Text, nullable=False),
+    Column("started_by", Text, nullable=False),
+    Column("started_at", Text, nullable=False),
+    Column("finished_at", Text),
+    Column("recipe_version", Integer, nullable=False),
+    Column("base_version", Integer, nullable=False),
+    Column("settings", Text, nullable=False),
+    Column("tried_version", Integer),
+    Column("kept", Boolean),
+    Column("why", Text),
+    # The held-out scores the verdict compared.
+    Column("before", Text),
+    Column("after", Text),
+    Column("new_recipe", Integer),
+    Column("ending", Text),
+)
+proposals = Table(
+    "proposals",
+    metadata,
+    Column("round_id", Text, primary_key=True),
+    Column("number", Integer, primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("instructions", Text),
+    Column("model", Text),
+    Column("effort", Text),
+    Column("recipe", Text),
+    Column("based_on", Integer, nullable=False),
+    Column("proposed_at", Text, nullable=False),
+    Column("approved", Boolean),
+    Column("decided_by", Text),
+    Column("decided_at", Text),
+    Column("rejection", Text),
+    Column("saved", Integer),
+)
+improver_calls = Table(
+    "improver_calls",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("round_id", Text, nullable=False),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("cost", Text, nullable=False),
 )
 handlers = Table(
     "handlers",

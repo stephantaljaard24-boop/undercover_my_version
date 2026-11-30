@@ -1,6 +1,7 @@
 """The queries for the answer key: the handlers' decisions and the held-out claims.
 
-Only the routes for evaluations may import this module.
+Only the evaluations, the grading and the improver's view may import this
+module.
 """
 
 from sqlalchemy import Connection, select
@@ -16,6 +17,12 @@ def decisions(conn: Connection, set_name: SetName, tiny: bool) -> list[HandlerDe
     if tiny:
         query = query.where(table.c.tiny)
     return [HandlerDecision(**row) for row in conn.execute(query).mappings()]
+
+
+def evaluation_set(conn: Connection) -> list[HandlerDecision]:
+    """The handlers' decisions on the evaluation set, which the improver may read.
+    It takes no set's name, so it can never give the held-out set's."""
+    return decisions(conn, "evaluation", False)
 
 
 def held_out_records(conn: Connection, claim_ids: list[str]) -> dict[str, str]:

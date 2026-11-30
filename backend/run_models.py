@@ -13,6 +13,7 @@ MAX_AGENTS = 25
 MICRODOLLAR = Decimal("0.000001")
 TEN_THOUSANDTH = Decimal("0.0001")
 HUNDREDTH = Decimal("0.01")
+TENTH = Decimal("0.1")
 
 Count = Annotated[int, Field(ge=0)]
 Agents = Annotated[int, Field(ge=1, le=MAX_AGENTS)]
@@ -30,6 +31,11 @@ Share = Annotated[
 Score = Annotated[
     Decimal,
     PlainSerializer(lambda d: str(d.quantize(HUNDREDTH)), return_type=str),
+]
+# Seconds, sent to one place.
+Seconds = Annotated[
+    Decimal,
+    PlainSerializer(lambda d: str(d.quantize(TENTH)), return_type=str),
 ]
 # The labelled sets an evaluation can copy.
 SetName = Literal["evaluation", "held_out"]
@@ -77,10 +83,11 @@ class EvaluationStart(DispatchStart):
 
 
 class NewEvaluation(NewDispatch):
-    """What an evaluation is recorded with."""
+    """What an evaluation is recorded with: its set, and its round if any."""
 
     set_name: SetName
     tiny: bool
+    round_id: str | None
 
 
 class RunClaims(BaseModel):
@@ -108,6 +115,7 @@ class NewEvaluationRun(Run):
 class EvaluationRun(Run):
     set_name: SetName
     tiny: bool
+    round_id: str | None
 
 
 class HandlerDecision(BaseModel):
@@ -200,6 +208,17 @@ class Measures(BaseModel):
     run_milliseconds: int | None
     # The average over the claims the judge graded, or None when it graded none.
     grade: Score | None
+
+
+class Scores(BaseModel):
+    """A version's average scores on a set, over whole-set evaluations that rounds
+    ran. It has no grade when none of them has one."""
+
+    runs: int
+    accuracy: Share
+    grade: Score | None
+    cost_per_claim: Cost
+    seconds_per_claim: Seconds
 
 
 class EvaluationClaim(RunClaim):

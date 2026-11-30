@@ -18,7 +18,7 @@ router = APIRouter()
 def create_dispatch(dispatch: NewDispatch, conn: Db) -> Run:
     """Record a new dispatch, which is running."""
     versions.version(conn, dispatch.version)
-    run_id = rules.new_run_id("dispatch")
+    run_id = rules.new_id("dispatch")
     return runs.create_run(conn, run_id, "dispatch", dispatch)
 
 
@@ -31,13 +31,21 @@ def set_run_claims(run_id: str, claims: RunClaims, conn: Db) -> Run:
     return run
 
 
-def to_grade(conn: Connection, run_id: str) -> dict[str, judge.Case | None]:
-    """What a running run has to put to the judge: nothing for a dispatch."""
+def to_grade(conn: Connection, run_id: str) -> dict[str, judge.Case | None] | None:
+    """What a running run has to put to the judge: nothing for a dispatch.
+
+    None for a round's evaluation with claims that never started, as when the
+    round's limit is spent: it is marked stopped, and is not graded.
+    """
     run = runs.run(conn, run_id)
     rules.require_running(run)
     if run.kind == "dispatch":
         return {}
-    return grading.cases(conn, runs.evaluation(conn, run_id))
+    evaluation = runs.evaluation(conn, run_id)
+    if evaluation.round_id and runs.never_started(conn, run_id):
+        runs.stop_run(conn, run_id)
+        return None
+    return grading.cases(conn, evaluation)
 
 
 def complete(conn: Connection, run_id: str, judged: dict[str, judge.Judgement]) -> Run:
@@ -56,6 +64,8 @@ async def finish_run(run_id: str) -> Run:
     # No connection is held while the judge is asked, which takes seconds.
     async with borrowed() as conn:
         asked = await to_thread.run_sync(to_grade, conn, run_id)
+        if asked is None:
+            return await to_thread.run_sync(runs.run, conn, run_id)
     judged = await grading.grade(asked) if asked else {}
     async with borrowed() as conn:
         return await to_thread.run_sync(complete, conn, run_id, judged)

@@ -6,7 +6,7 @@ from decimal import Decimal
 from fastapi import APIRouter
 from sqlalchemy import Connection
 
-from backend import agent_service, judge, rules, scoring
+from backend import agent_service, judge, round_rules, rules, scoring
 from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import (
     ClaimGrade,
@@ -18,8 +18,10 @@ from backend.run_models import (
     EvaluationStart,
     NewEvaluation,
     NewEvaluationRun,
+    Scores,
+    SetName,
 )
-from backend.store import answers, claims, grades, runs, versions
+from backend.store import answers, claims, grades, rounds, runs, versions
 
 router = APIRouter()
 
@@ -28,6 +30,10 @@ router = APIRouter()
 def create_evaluation(evaluation: NewEvaluation, conn: Db) -> NewEvaluationRun:
     """Record a new evaluation, running, with its own copies of a set's claims."""
     versions.version(conn, evaluation.version)
+    if evaluation.round_id:
+        round_ = rounds.get(conn, evaluation.round_id)
+        tested = round_rules.evaluation_version(round_)
+        round_rules.require_round_evaluation(evaluation, tested)
     decided = answers.decisions(conn, evaluation.set_name, evaluation.tiny)
     originals = [decision.claim_id for decision in decided]
     records = (
@@ -36,7 +42,7 @@ def create_evaluation(evaluation: NewEvaluation, conn: Db) -> NewEvaluationRun:
         else claims.queue_records(conn, originals)
     )
     copies = [rules.copy_of(original, records[original]) for original in originals]
-    run_id = rules.new_run_id("evaluation")
+    run_id = rules.new_id("evaluation")
     run = runs.create_evaluation(conn, run_id, evaluation, copies)
     return NewEvaluationRun(**dict(run), claim_ids=[c.claim_id for c in copies])
 
@@ -91,6 +97,22 @@ def detail(conn: Connection, run: EvaluationRun) -> EvaluationDetail:
         judge_cost=sum((j.cost for j in judged.values()), Decimal(0)),
         claims=scored,
     )
+
+
+def set_size(conn: Connection, set_name: SetName) -> int:
+    """How many claims a whole set holds."""
+    return len(answers.decisions(conn, set_name, False))
+
+
+def round_scores(conn: Connection, version: int, set_name: SetName) -> Scores | None:
+    """A version's average scores on a set, over the whole-set evaluations that
+    rounds ran and that finished."""
+    measured = [
+        detail(conn, runs.evaluation(conn, run.run_id)).measures
+        for run in rounds.whole_evaluations(conn, version)
+        if run.set_name == set_name and run.status == "finished"
+    ]
+    return scoring.average([measures for measures in measured if measures])
 
 
 @router.get("/evaluations", operation_id="list_evaluations")

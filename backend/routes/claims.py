@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, BackgroundTasks
 
-from backend import agent_service, payout, rules
+from backend import agent_service, payout, round_rules, rules
 from backend.models import (
     Amount,
     ClaimDetail,
@@ -16,7 +16,7 @@ from backend.models import (
 )
 from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import ModelCall, WorkTime
-from backend.store import claims, runs, settings
+from backend.store import claims, rounds, runs, settings
 
 router = APIRouter()
 
@@ -36,8 +36,13 @@ def get_claim(claim_id: str, conn: Db) -> ClaimDetail:
 @router.post("/claims/{claim_id}/start", operation_id="start_claim")
 def start_claim(claim_id: str, conn: Db) -> ClaimDetail:
     """Move a waiting claim to in progress, on a new thread of work."""
-    status = claims.claim_row(conn, claim_id)["status"]
-    rules.require_status(claim_id, status, "waiting")
+    row = claims.claim_row(conn, claim_id)
+    rules.require_status(claim_id, row["status"], "waiting")
+    run_id = row["evaluation_id"]
+    round_id = runs.evaluation(conn, run_id).round_id if run_id else None
+    if round_id:
+        spent = rounds.spent(conn, round_id)
+        round_rules.require_may_start_claim(rounds.get(conn, round_id), spent)
     claims.start_claim(conn, claim_id, rules.new_thread_id(claim_id))
     return claims.claim_detail(conn, claim_id)
 

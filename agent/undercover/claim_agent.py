@@ -8,6 +8,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
 
 from agent.harness.checkpoints import Checkpoints
+from agent.harness.graphs import Stopped
 from agent.harness.handoff import Handled, Run
 from agent.harness.model import BUSY, ModelChoice, chat_model, chosen_model
 from agent.harness.steps import run_graph
@@ -41,8 +42,8 @@ class ClaimAgent:
     """Works claims on the backend, saving each claim's progress in the checkpoints.
 
     What the work uses is recorded under the run it is part of, if any. A busy
-    model is not the claim's failure: its error is raised, and the claim stays in
-    progress for whoever tries again.
+    model, or a run asked to stop, is not the claim's failure: its error is raised,
+    and the claim stays in progress.
     """
 
     def __init__(
@@ -102,12 +103,13 @@ class ClaimAgent:
         """
         backend = self.backend
         run_id = run.run_id if run else None
+        tags = [claim_id, run_id, *run.tags] if run else [claim_id]
         configuration = backend.configuration(run_id)
         wanted = ModelChoice(configuration.model, configuration.effort)
         llm = self.llm or chat_model(chosen_model(wanted))
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                backend, llm, configuration.instructions, saver, run_id
+                backend, llm, configuration.instructions, saver, run
             )
             config = RunnableConfig(configurable={"thread_id": thread_id})
             while True:
@@ -130,7 +132,7 @@ class ClaimAgent:
                     graph_input,
                     thread_id,
                     on_step=lambda kind, text: backend.add_step(claim_id, kind, text),
-                    tags=[claim_id, run_id] if run_id else [claim_id],
+                    tags=tags,
                 )
                 if not paused:
                     return
@@ -153,7 +155,7 @@ class ClaimAgent:
         try:
             with timed(record):
                 self.drive(claim_id, thread_id, run, paused_only)
-        except BUSY:
+        except (*BUSY, Stopped):
             raise
         except Exception as error:
             problem = f"{type(error).__name__}: {error}"

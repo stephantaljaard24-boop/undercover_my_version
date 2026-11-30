@@ -1,10 +1,18 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, event
 
 from backend import agent_service, judge, sign_in
 from backend.main import app
 from backend.seed import seed
 from backend.tests import stand_in_auth, stand_in_judge
+
+
+@event.listens_for(Engine, "connect")
+def skip_the_disk_sync(connection, _record) -> None:
+    """A test's database is thrown away, so SQLite need not wait for the disk."""
+    if type(connection).__module__.startswith("sqlite3"):
+        connection.execute("PRAGMA synchronous = OFF")
 
 
 @pytest.fixture(autouse=True)
@@ -66,6 +74,21 @@ def evaluations_started(monkeypatch) -> list[tuple[str, bool, int]]:
     monkeypatch.setattr(
         agent_service, "start_evaluation", lambda *settings: asked.append(settings)
     )
+    return asked
+
+
+@pytest.fixture(autouse=True)
+def rounds_asked(monkeypatch) -> list[tuple]:
+    """What the backend asked the agent's service to do about rounds."""
+    asked: list[tuple] = []
+
+    def start(handler: str) -> str:
+        asked.append(("start", handler))
+        return "round-1a2b3c4d"
+
+    monkeypatch.setattr(agent_service, "start_round", start)
+    for name in ("approve", "reject", "stop_round"):
+        monkeypatch.setattr(agent_service, name, lambda *a: asked.append(a))
     return asked
 
 

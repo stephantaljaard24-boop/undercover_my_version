@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from backend.run_models import Scores
+
 # The parts of the configuration that a version can change.
 Part = Literal["instructions", "model", "effort"]
 PARTS: tuple[Part, ...] = ("instructions", "model", "effort")
@@ -39,6 +41,8 @@ class Version(Configuration, Origin):
 class VersionView(Configuration, Origin):
     standing: Standing
     changed: list[Part]
+    # The average over the held-out evaluations rounds ran on it, if any.
+    held_out: Scores | None
 
 
 class Recipe(Origin):

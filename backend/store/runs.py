@@ -138,6 +138,20 @@ def finish_run(
     write(conn, update(runs).where(runs.c.run_id == run_id).values(**values), *also)
 
 
+def never_started(conn: Connection, run_id: str) -> bool:
+    """True when some claim of a run was never started."""
+    query = (
+        select(claims.c.claim_id)
+        .join(run_claims, run_claims.c.claim_id == claims.c.claim_id)
+        .where(run_claims.c.run_id == run_id, claims.c.started_at.is_(None))
+    )
+    return conn.execute(query.limit(1)).first() is not None
+
+
+def stop_run(conn: Connection, run_id: str) -> None:
+    write(conn, update(runs).where(runs.c.run_id == run_id).values(status="stopped"))
+
+
 def stop_running_runs(conn: Connection) -> list[str]:
     """Mark every run recorded as running as stopped, and return their ids."""
     running = runs.c.status == "running"

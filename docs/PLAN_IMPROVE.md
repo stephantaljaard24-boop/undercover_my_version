@@ -252,25 +252,25 @@ Stages: `first_evaluations`, `improving`, `change_waiting`, `evaluating`, `verdi
 
 **Success criteria** (all on a stub model and a stub judge)
 
-- [ ] A version is kept (New A) and one rolled back (New B), with the measures above worked out by hand; one with no grade is rolled back; one that misses a floor is rolled back.
-- [ ] A version's scores count only whole-set evaluations its rounds ran: a Scoreboard evaluation and a tiny one change nothing. A second round doesn't repeat evaluations the current version has.
-- [ ] The improver's results hold nothing from the held-out set but its scores: a test searches the whole reply for every held-out claim id, copy id, reason and reference, and so for `run_evaluation`'s reply.
-- [ ] A proposal changes nothing until approved. A rejection's reason reaches the model. A proposal outside the models allowed goes back to the model and is never recorded.
-- [ ] An approval while a dispatch runs is refused, naming it, and records nothing.
-- [ ] An evaluation that would pass the limit is refused and the version rolled back. One cut short by the limit starts no more claims and shows as stopped. A spent round makes no more improver calls.
-- [ ] A stopped round leaves the current version as it was, starts no more claims or model calls, and frees the lock. Stopped after the verdict, a kept version stays current.
-- [ ] A round keeps its settings when they change mid-round, and so does its recipe version.
-- [ ] A round waiting for approval survives a new service on the same saver and finishes; one mid-work is marked stopped.
-- [ ] A round in which the improver proposes nothing finishes with no version tried.
-- [ ] The improver stops at 30 model calls. Its claim graphs save nothing into its thread.
-- [ ] A round's evaluations record the version under test, and its claim agents are built from it.
-- [ ] While a round waits for a handler, a dispatch and an evaluation run.
-- [ ] The claim agent still can't reach the scores or decisions: its client has no such operation, and only the improver imports the improver's client.
-- [ ] The improver has exactly four tools, and its client has no operation that changes the settings, the models allowed, the evaluation sets or the judge.
-- [ ] Marcus Oyelaran is refused starting, stopping, approving and rejecting.
-- [ ] `improver.md` and `claim.md` stay under 400 words with no numbered steps and no tool names; `recipe.md` may list steps.
-- [ ] The new `backend/tests/openapi.json` is saved.
-- [ ] `npm run check` passes.
+- [x] A version is kept (New A) and one rolled back (New B), with the measures above worked out by hand; one with no grade is rolled back; one that misses a floor is rolled back. (`test_verdict.py` with New A and New B, and `test_rounds.py` through the API)
+- [x] A version's scores count only whole-set evaluations its rounds ran: a Scoreboard evaluation and a tiny one change nothing. A second round doesn't repeat evaluations the current version has. (`test_rounds.py`)
+- [x] The improver's results hold nothing from the held-out set but its scores: a test searches the whole reply for every held-out claim id, copy id, reason and reference, and so for `run_evaluation`'s reply. (`test_improver_results.py` and `agent/tests/test_improver.py`)
+- [x] A proposal changes nothing until approved. A rejection's reason reaches the model. A proposal outside the models allowed goes back to the model and is never recorded. (`test_rounds.py` and `test_improver.py`)
+- [x] An approval while a dispatch runs is refused, naming it, and records nothing. (`test_service_rounds.py`)
+- [x] An evaluation that would pass the limit is refused and the version rolled back. One cut short by the limit starts no more claims and shows as stopped. A spent round makes no more improver calls. (`test_rounds.py` and `test_improver.py`)
+- [x] A stopped round leaves the current version as it was, starts no more claims or model calls, and frees the lock. Stopped after the verdict, a kept version stays current. (`test_rounds.py`, `test_improver.py` and `test_service_rounds.py`)
+- [x] A round keeps its settings when they change mid-round, and so does its recipe version. (`test_rounds.py`)
+- [x] A round waiting for approval survives a new service on the same saver and finishes; one mid-work is marked stopped. (`test_improver.py` carries a waiting round on in new objects on the same saver; `test_rounds.py` covers the restart)
+- [x] A round in which the improver proposes nothing finishes with no version tried. (`test_improver.py`)
+- [x] The improver stops at 30 model calls. Its claim graphs save nothing into its thread. (`test_improver.py`: every checkpoint of the round's thread is its own)
+- [x] A round's evaluations record the version under test, and its claim agents are built from it. (`test_improver.py`)
+- [x] While a round waits for a handler, a dispatch and an evaluation run. (`test_service_rounds.py`)
+- [x] The claim agent still can't reach the scores or decisions: its client has no such operation, and only the improver imports the improver's client. (`agent/tests/test_layout.py`)
+- [x] The improver has exactly four tools, and its client has no operation that changes the settings, the models allowed, the evaluation sets or the judge. (`test_improver.py` and `test_layout.py`)
+- [x] Marcus Oyelaran is refused starting, stopping, approving and rejecting. (`test_rounds.py`)
+- [x] `improver.md` and `claim.md` stay under 400 words with no numbered steps and no tool names; `recipe.md` may list steps. (`test_instructions.py`)
+- [x] The new `backend/tests/openapi.json` is saved.
+- [x] `npm run check` passes. (453 Python tests at 99% coverage)
 
 ## Phase 5: the Improvement page
 

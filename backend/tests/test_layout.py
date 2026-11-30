@@ -33,7 +33,7 @@ def test_sql_is_written_only_in_the_store():
     assert found <= HOLDS_SQL
 
 
-def test_only_the_evaluations_and_the_grading_read_the_answer_key():
+def test_only_three_modules_read_the_answer_key():
     key = re.compile(r"held_out_claims|handler_decisions")
     named = sorted(
         p.relative_to(BACKEND).as_posix()
@@ -42,7 +42,14 @@ def test_only_the_evaluations_and_the_grading_read_the_answer_key():
     )
     assert named == ["schema.py", "seed.py", "store/answers.py"]
     readers = sorted(p.name for p in SOURCES if "backend.store.answers" in imports(p))
-    assert readers == ["evaluations.py", "grading.py"]
+    assert readers == ["evaluations.py", "grading.py", "improver_results.py"]
+
+
+def test_the_improvers_view_reaches_only_the_evaluation_sets_answers():
+    view = BACKEND / "routes" / "improver_results.py"
+    answers = "backend.store.answers"
+    reached = {name for name in imports(view) if name.startswith(answers)}
+    assert reached == {answers, f"{answers}.evaluation_set"}
 
 
 def test_nothing_imports_the_entry_point():

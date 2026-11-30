@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from backend.models import Verdict
-from backend.run_models import EvaluationClaim, Measures
+from backend.run_models import EvaluationClaim, Measures, Scores
 from backend.summary import total_cost, total_milliseconds
 
 WRONGFUL_DECLINE = Decimal(1500)
@@ -67,4 +67,24 @@ def measures(claims: list[EvaluationClaim], run_milliseconds: int | None) -> Mea
         milliseconds_per_claim=round(total_milliseconds(claims) / count),
         run_milliseconds=run_milliseconds,
         grade=sum(graded, Decimal(0)) / len(graded) if graded else None,
+    )
+
+
+def mean(values: list[Decimal]) -> Decimal:
+    return sum(values, Decimal(0)) / len(values)
+
+
+def average(measured: list[Measures]) -> Scores | None:
+    """A version's average scores over some evaluations, or None for none. The
+    grade is the average over those that have one."""
+    if not measured:
+        return None
+    graded = [m.grade for m in measured if m.grade is not None]
+    seconds = [Decimal(m.milliseconds_per_claim) / 1000 for m in measured]
+    return Scores(
+        runs=len(measured),
+        accuracy=mean([m.accuracy for m in measured]),
+        grade=mean(graded) if graded else None,
+        cost_per_claim=mean([m.cost_per_claim for m in measured]),
+        seconds_per_claim=mean(seconds),
     )

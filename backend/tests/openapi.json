@@ -1,6 +1,68 @@
 {
   "components": {
     "schemas": {
+      "AgentsView": {
+        "description": "The claim agent's answer, empty for a claim it didn't decide.",
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "decline",
+                  "refer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          }
+        },
+        "required": [
+          "decision",
+          "payout",
+          "rationale",
+          "section"
+        ],
+        "title": "AgentsView",
+        "type": "object"
+      },
       "AllowedModel": {
         "properties": {
           "efforts": {
@@ -598,6 +660,147 @@
         "title": "Document",
         "type": "object"
       },
+      "EarlierRound": {
+        "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "ending": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending"
+          },
+          "held_out_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_out_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recipe_version": {
+            "title": "Recipe Version",
+            "type": "integer"
+          },
+          "rejections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rejections",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "recipe_version",
+          "version",
+          "model",
+          "effort",
+          "reason",
+          "kept",
+          "why",
+          "held_out_before",
+          "held_out_after",
+          "rejections",
+          "ending"
+        ],
+        "title": "EarlierRound",
+        "type": "object"
+      },
+      "Ending": {
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "Ending",
+        "type": "object"
+      },
       "Evaluation": {
         "description": "An evaluation, with its measures once it has ended.",
         "properties": {
@@ -651,6 +854,17 @@
             "title": "Model",
             "type": "string"
           },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
+          },
           "run_id": {
             "title": "Run Id",
             "type": "string"
@@ -698,6 +912,7 @@
           "finished_at",
           "set_name",
           "tiny",
+          "round_id",
           "claim_count",
           "measures",
           "judge_cost"
@@ -897,6 +1112,17 @@
             "title": "Model",
             "type": "string"
           },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
+          },
           "run_id": {
             "title": "Run Id",
             "type": "string"
@@ -944,6 +1170,7 @@
           "finished_at",
           "set_name",
           "tiny",
+          "round_id",
           "claim_count",
           "measures",
           "judge_cost",
@@ -963,6 +1190,30 @@
           "run_id"
         ],
         "title": "EvaluationRef",
+        "type": "object"
+      },
+      "EvaluationSet": {
+        "properties": {
+          "explained_least_well": {
+            "items": {
+              "$ref": "#/components/schemas/Reviewed"
+            },
+            "title": "Explained Least Well",
+            "type": "array"
+          },
+          "wrong": {
+            "items": {
+              "$ref": "#/components/schemas/Reviewed"
+            },
+            "title": "Wrong",
+            "type": "array"
+          }
+        },
+        "required": [
+          "wrong",
+          "explained_least_well"
+        ],
+        "title": "EvaluationSet",
         "type": "object"
       },
       "EvaluationStart": {
@@ -1106,6 +1357,39 @@
           "can_approve_over_limit"
         ],
         "title": "Handler",
+        "type": "object"
+      },
+      "HandlersView": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "decline",
+              "refer"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "payout",
+          "reason",
+          "reference"
+        ],
+        "title": "HandlersView",
         "type": "object"
       },
       "HeldPayout": {
@@ -1396,6 +1680,100 @@
         "title": "ModelCall",
         "type": "object"
       },
+      "ModelUse-Input": {
+        "description": "What one of the improver's model calls used.",
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "input_tokens": {
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "title": "ModelUse",
+        "type": "object"
+      },
+      "ModelUse-Output": {
+        "description": "What one of the improver's model calls used.",
+        "properties": {
+          "cost": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cost",
+            "type": "string"
+          },
+          "input_tokens": {
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "title": "ModelUse",
+        "type": "object"
+      },
+      "NewChange": {
+        "properties": {
+          "effort": {
+            "minLength": 1,
+            "title": "Effort",
+            "type": "string"
+          },
+          "instructions": {
+            "minLength": 1,
+            "title": "Instructions",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instructions",
+          "model",
+          "effort",
+          "reason"
+        ],
+        "title": "NewChange",
+        "type": "object"
+      },
       "NewDispatch": {
         "description": "What a dispatch is started with: claim agents at once, the configuration's\nversion, and the model and effort used.",
         "properties": {
@@ -1431,7 +1809,7 @@
         "type": "object"
       },
       "NewEvaluation": {
-        "description": "What an evaluation is recorded with.",
+        "description": "What an evaluation is recorded with: its set, and its round if any.",
         "properties": {
           "agents": {
             "maximum": 25.0,
@@ -1448,6 +1826,17 @@
             "minLength": 1,
             "title": "Model",
             "type": "string"
+          },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
           },
           "set_name": {
             "enum": [
@@ -1473,7 +1862,8 @@
           "model",
           "effort",
           "set_name",
-          "tiny"
+          "tiny",
+          "round_id"
         ],
         "title": "NewEvaluation",
         "type": "object"
@@ -1556,6 +1946,26 @@
           "claim_ids"
         ],
         "title": "NewEvaluationRun",
+        "type": "object"
+      },
+      "NewRecipe": {
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "recipe": {
+            "minLength": 1,
+            "title": "Recipe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipe",
+          "reason"
+        ],
+        "title": "NewRecipe",
         "type": "object"
       },
       "Payment": {
@@ -1728,6 +2138,48 @@
         "title": "PayoutRequest",
         "type": "object"
       },
+      "Plan": {
+        "description": "The evaluations to run next, and the configuration they test.",
+        "properties": {
+          "configuration": {
+            "$ref": "#/components/schemas/Configuration"
+          },
+          "sets": {
+            "items": {
+              "enum": [
+                "evaluation",
+                "held_out"
+              ],
+              "type": "string"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configuration",
+          "sets"
+        ],
+        "title": "Plan",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "properties": {
+          "purpose": {
+            "enum": [
+              "first",
+              "version"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "title": "PlanRequest",
+        "type": "object"
+      },
       "Policy": {
         "properties": {
           "add_ons": {
@@ -1830,6 +2282,224 @@
           "amount_paid"
         ],
         "title": "PreviousClaim",
+        "type": "object"
+      },
+      "ProposalDecision": {
+        "description": "A handler's decision on a proposal, as the agent's service records it.",
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "handler": {
+            "minLength": 1,
+            "title": "Handler",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved",
+          "handler",
+          "reason"
+        ],
+        "title": "ProposalDecision",
+        "type": "object"
+      },
+      "ProposalRef": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "ProposalRef",
+        "type": "object"
+      },
+      "ProposalView": {
+        "description": "A proposal with what it changes from the version it was made from.",
+        "properties": {
+          "approved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved"
+          },
+          "based_on": {
+            "title": "Based On",
+            "type": "integer"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "effort_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Before"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "kind": {
+            "enum": [
+              "change",
+              "recipe"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Before"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "proposed_at": {
+            "format": "date-time",
+            "title": "Proposed At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe"
+          },
+          "rejection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection"
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved"
+          }
+        },
+        "required": [
+          "number",
+          "kind",
+          "reason",
+          "instructions",
+          "model",
+          "effort",
+          "recipe",
+          "based_on",
+          "proposed_at",
+          "approved",
+          "decided_by",
+          "decided_at",
+          "rejection",
+          "saved",
+          "lines",
+          "model_before",
+          "effort_before"
+        ],
+        "title": "ProposalView",
         "type": "object"
       },
       "Recipe": {
@@ -1969,6 +2639,516 @@
           "approval_limit"
         ],
         "title": "RecordedDecision",
+        "type": "object"
+      },
+      "Rejection": {
+        "description": "Why a handler turns a proposal down, which the improver is told.",
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "Rejection",
+        "type": "object"
+      },
+      "Results": {
+        "properties": {
+          "current_version": {
+            "$ref": "#/components/schemas/Configuration"
+          },
+          "earlier_rounds": {
+            "items": {
+              "$ref": "#/components/schemas/EarlierRound"
+            },
+            "title": "Earlier Rounds",
+            "type": "array"
+          },
+          "evaluation_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evaluation_set": {
+            "$ref": "#/components/schemas/EvaluationSet"
+          },
+          "held_out_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "left_to_spend": {
+            "title": "Left To Spend",
+            "type": "string"
+          },
+          "models_allowed": {
+            "items": {
+              "$ref": "#/components/schemas/AllowedModel"
+            },
+            "title": "Models Allowed",
+            "type": "array"
+          },
+          "noise": {
+            "$ref": "#/components/schemas/Margins-Output"
+          },
+          "objectives_on_the_held_out_set": {
+            "$ref": "#/components/schemas/Floors-Output"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "spending_limit": {
+            "title": "Spending Limit",
+            "type": "string"
+          },
+          "tolerance": {
+            "$ref": "#/components/schemas/Margins-Output"
+          }
+        },
+        "required": [
+          "current_version",
+          "evaluation_scores",
+          "held_out_scores",
+          "evaluation_set",
+          "earlier_rounds",
+          "objectives_on_the_held_out_set",
+          "noise",
+          "tolerance",
+          "rule",
+          "spending_limit",
+          "left_to_spend",
+          "models_allowed"
+        ],
+        "title": "Results",
+        "type": "object"
+      },
+      "Reviewed": {
+        "description": "A claim of the evaluation set: both answers, and the judge's.",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/AgentsView"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "handler": {
+            "$ref": "#/components/schemas/HandlersView"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimGrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "summary",
+          "agent",
+          "handler",
+          "judge"
+        ],
+        "title": "Reviewed",
+        "type": "object"
+      },
+      "RoundEvaluation": {
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "set_name": {
+            "enum": [
+              "evaluation",
+              "held_out"
+            ],
+            "title": "Set Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "finished",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "version",
+          "set_name",
+          "status"
+        ],
+        "title": "RoundEvaluation",
+        "type": "object"
+      },
+      "RoundSettings": {
+        "description": "The improvement settings a round works to, as they stood when it started.",
+        "properties": {
+          "agents": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Agents",
+            "type": "integer"
+          },
+          "floors": {
+            "$ref": "#/components/schemas/Floors-Output"
+          },
+          "noise": {
+            "$ref": "#/components/schemas/Margins-Output"
+          },
+          "round_limit": {
+            "title": "Round Limit",
+            "type": "string"
+          },
+          "tolerance": {
+            "$ref": "#/components/schemas/Margins-Output"
+          }
+        },
+        "required": [
+          "floors",
+          "noise",
+          "tolerance",
+          "round_limit",
+          "agents"
+        ],
+        "title": "RoundSettings",
+        "type": "object"
+      },
+      "RoundStart": {
+        "description": "Who starts a round.",
+        "properties": {
+          "handler": {
+            "minLength": 1,
+            "title": "Handler",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handler"
+        ],
+        "title": "RoundStart",
+        "type": "object"
+      },
+      "RoundStarted": {
+        "properties": {
+          "round_id": {
+            "title": "Round Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round_id"
+        ],
+        "title": "RoundStarted",
+        "type": "object"
+      },
+      "RoundState": {
+        "description": "A round as the agent's service needs it.",
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "base_version": {
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "judged": {
+            "title": "Judged",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "string"
+          },
+          "may_propose": {
+            "items": {
+              "enum": [
+                "change",
+                "recipe"
+              ],
+              "type": "string"
+            },
+            "title": "May Propose",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AllowedModel"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "new_recipe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Recipe"
+          },
+          "recipe": {
+            "title": "Recipe",
+            "type": "string"
+          },
+          "round_id": {
+            "title": "Round Id",
+            "type": "string"
+          },
+          "spent": {
+            "title": "Spent",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "first_evaluations",
+              "improving",
+              "change_waiting",
+              "evaluating",
+              "verdict",
+              "recipe_waiting",
+              "finished",
+              "stopped"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "tried_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tried Version"
+          }
+        },
+        "required": [
+          "round_id",
+          "stage",
+          "recipe",
+          "agents",
+          "base_version",
+          "tried_version",
+          "judged",
+          "new_recipe",
+          "may_propose",
+          "spent",
+          "limit",
+          "models"
+        ],
+        "title": "RoundState",
+        "type": "object"
+      },
+      "RoundView": {
+        "description": "A round as the dashboard shows it.",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_version": {
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "ending": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending"
+          },
+          "evaluations": {
+            "items": {
+              "$ref": "#/components/schemas/RoundEvaluation"
+            },
+            "title": "Evaluations",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "new_recipe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Recipe"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalView"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
+          "recipe_version": {
+            "title": "Recipe Version",
+            "type": "integer"
+          },
+          "round_id": {
+            "title": "Round Id",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RoundSettings"
+          },
+          "stage": {
+            "enum": [
+              "first_evaluations",
+              "improving",
+              "change_waiting",
+              "evaluating",
+              "verdict",
+              "recipe_waiting",
+              "finished",
+              "stopped"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "started_by": {
+            "title": "Started By",
+            "type": "string"
+          },
+          "tried_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tried Version"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "round_id",
+          "started_by",
+          "recipe_version",
+          "base_version",
+          "settings",
+          "stage",
+          "started_at",
+          "finished_at",
+          "tried_version",
+          "kept",
+          "why",
+          "before",
+          "after",
+          "new_recipe",
+          "ending",
+          "cost",
+          "progress",
+          "evaluations",
+          "proposals"
+        ],
+        "title": "RoundView",
         "type": "object"
       },
       "Run": {
@@ -2134,6 +3314,47 @@
           "claim_ids"
         ],
         "title": "RunClaims",
+        "type": "object"
+      },
+      "Scores": {
+        "description": "A version's average scores on a set, over whole-set evaluations that rounds\nran. It has no grade when none of them has one.",
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "string"
+          },
+          "cost_per_claim": {
+            "title": "Cost Per Claim",
+            "type": "string"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "seconds_per_claim": {
+            "title": "Seconds Per Claim",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runs",
+          "accuracy",
+          "grade",
+          "cost_per_claim",
+          "seconds_per_claim"
+        ],
+        "title": "Scores",
         "type": "object"
       },
       "SectionRead": {
@@ -2356,6 +3577,20 @@
         "title": "SignOff",
         "type": "object"
       },
+      "StageChange": {
+        "properties": {
+          "stage": {
+            "const": "improving",
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "title": "StageChange",
+        "type": "object"
+      },
       "Step": {
         "properties": {
           "kind": {
@@ -2506,6 +3741,145 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "Verdict": {
+        "description": "A verdict with the new version's scores on the evaluation set too.",
+        "properties": {
+          "evaluation_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_out_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_out_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "boolean"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kept",
+          "why",
+          "held_out_before",
+          "held_out_after",
+          "evaluation_after"
+        ],
+        "title": "Verdict",
+        "type": "object"
+      },
+      "Version": {
+        "properties": {
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "proposed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed By"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "proposed_by",
+          "approved_by",
+          "created_at",
+          "based_on",
+          "version",
+          "instructions",
+          "model",
+          "effort",
+          "kept"
+        ],
+        "title": "Version",
+        "type": "object"
+      },
       "VersionDiff": {
         "description": "What a version changed from the one it was proposed from.",
         "properties": {
@@ -2605,6 +3979,16 @@
             "title": "Effort",
             "type": "string"
           },
+          "held_out": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "instructions": {
             "title": "Instructions",
             "type": "string"
@@ -2654,7 +4038,8 @@
           "model",
           "effort",
           "standing",
-          "changed"
+          "changed",
+          "held_out"
         ],
         "title": "VersionView",
         "type": "object"
@@ -3679,6 +5064,25 @@
         "summary": "Health"
       }
     },
+    "/api/instructions/improver": {
+      "get": {
+        "description": "Get the instructions around the improver's recipe.",
+        "operationId": "get_improver_instructions",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Improver Instructions"
+      }
+    },
     "/api/me": {
       "get": {
         "description": "Get the handler who is signed in, and what they may do.",
@@ -3806,6 +5210,254 @@
         "summary": "Get Recipe Diff"
       }
     },
+    "/api/rounds": {
+      "get": {
+        "description": "List the rounds of improvement, newest first.",
+        "operationId": "list_rounds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoundView"
+                  },
+                  "title": "Response List Rounds",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rounds"
+      },
+      "post": {
+        "description": "Ask the agent's service to start a round of improvement.",
+        "operationId": "start_round",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Round"
+      }
+    },
+    "/api/rounds/{round_id}": {
+      "get": {
+        "description": "Get one round, with its proposals and evaluations.",
+        "operationId": "get_round",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Round"
+      }
+    },
+    "/api/rounds/{round_id}/proposals/{number}/approve": {
+      "post": {
+        "description": "Approve the proposal a round waits on, through the agent's service.",
+        "operationId": "approve_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve Proposal"
+      }
+    },
+    "/api/rounds/{round_id}/proposals/{number}/reject": {
+      "post": {
+        "description": "Reject the proposal a round waits on, with the reason the improver is told.",
+        "operationId": "reject_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rejection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reject Proposal"
+      }
+    },
+    "/api/rounds/{round_id}/stop": {
+      "post": {
+        "description": "Stop an open round, and tell the agent's service.",
+        "operationId": "stop_round",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop Round"
+      }
+    },
     "/api/runs/dispatches": {
       "post": {
         "description": "Record a new dispatch, which is running.",
@@ -3882,6 +5534,677 @@
           }
         },
         "summary": "Create Evaluation"
+      }
+    },
+    "/api/runs/rounds": {
+      "post": {
+        "description": "Record a new round, with the recipe, settings and version it starts from.",
+        "operationId": "create_round",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Round"
+      }
+    },
+    "/api/runs/rounds/stop-unfinished": {
+      "post": {
+        "description": "Stop any round a restart cut off. A round that waits for a handler stays.",
+        "operationId": "stop_unfinished_rounds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Stop Unfinished Rounds",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Unfinished Rounds"
+      }
+    },
+    "/api/runs/rounds/{round_id}": {
+      "get": {
+        "description": "Get a round as the agent's service needs it.",
+        "operationId": "get_round_state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Round State"
+      }
+    },
+    "/api/runs/rounds/{round_id}/finish": {
+      "post": {
+        "description": "Finish a round, rolling back a version it didn't get to judge.",
+        "operationId": "finish_round",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ending"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Finish Round"
+      }
+    },
+    "/api/runs/rounds/{round_id}/model-calls": {
+      "post": {
+        "description": "Record what one of the improver's model calls used, even once stopped.",
+        "operationId": "record_improver_call",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelUse-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelUse-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Improver Call"
+      }
+    },
+    "/api/runs/rounds/{round_id}/plan": {
+      "post": {
+        "description": "Say which evaluations a round runs next, if it can afford them.",
+        "operationId": "plan_evaluations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Evaluations"
+      }
+    },
+    "/api/runs/rounds/{round_id}/proposals/change": {
+      "post": {
+        "description": "Record a proposed version, which then waits for a handler.",
+        "operationId": "propose_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose Change"
+      }
+    },
+    "/api/runs/rounds/{round_id}/proposals/recipe": {
+      "post": {
+        "description": "Record a proposed recipe, which then waits for a handler.",
+        "operationId": "propose_recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRecipe"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose Recipe"
+      }
+    },
+    "/api/runs/rounds/{round_id}/proposals/{number}/decision": {
+      "post": {
+        "description": "Record a handler's decision on the proposal a round waits on.",
+        "operationId": "record_proposal_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Proposal Decision"
+      }
+    },
+    "/api/runs/rounds/{round_id}/recipe": {
+      "post": {
+        "description": "Save the recipe a handler approved.",
+        "operationId": "save_approved_recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Approved Recipe"
+      }
+    },
+    "/api/runs/rounds/{round_id}/results": {
+      "get": {
+        "description": "Get what the improver works from in a round.",
+        "operationId": "get_improver_results",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Improver Results"
+      }
+    },
+    "/api/runs/rounds/{round_id}/stage": {
+      "post": {
+        "description": "Record that the improver is at work, after the first evaluations.",
+        "operationId": "set_round_stage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Round Stage"
+      }
+    },
+    "/api/runs/rounds/{round_id}/stop": {
+      "post": {
+        "description": "Stop a round whose work failed.",
+        "operationId": "stop_failed_round",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ending"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Failed Round"
+      }
+    },
+    "/api/runs/rounds/{round_id}/verdict": {
+      "post": {
+        "description": "Keep or roll back the tried version by the rule, from its held-out scores.",
+        "operationId": "judge_round",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verdict"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Judge Round"
+      }
+    },
+    "/api/runs/rounds/{round_id}/version": {
+      "post": {
+        "description": "Save the version of the change a handler approved, for the round to try.",
+        "operationId": "save_approved_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Approved Version"
       }
     },
     "/api/runs/stop-running": {

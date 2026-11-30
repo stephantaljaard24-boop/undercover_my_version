@@ -20,6 +20,7 @@ SETTINGS = {
     "tiny": True,
     "agents": 5,
     "version": 1,
+    "round_id": None,
     "model": "openai/gpt-6-luna",
     "effort": "low",
 }

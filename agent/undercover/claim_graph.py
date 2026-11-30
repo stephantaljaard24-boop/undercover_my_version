@@ -1,5 +1,6 @@
 """The claim graph: one claim, from the first look to the payment."""
 
+from collections.abc import Callable
 from typing import Annotated, Any, Literal, TypedDict, cast
 
 from langchain_core.language_models import BaseChatModel
@@ -13,7 +14,8 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
-from agent.harness.graphs import count_call, retry_policy
+from agent.harness.graphs import count_call, require_going, retry_policy
+from agent.harness.handoff import Run
 from agent.harness.model import usage_of
 from agent.undercover.backend import Backend
 from agent.undercover.tools import claim_tools
@@ -71,27 +73,41 @@ def after_record(state: ClaimState) -> str:
     return "sign_off" if state["needs_sign_off"] else "pay"
 
 
+def asker(
+    backend: Backend, instructions: str, run: Run | None
+) -> Callable[[Runnable, str, list[AnyMessage]], AIMessage]:
+    """How the graph calls its model: not once the run is asked to stop, and with
+    what each call used recorded under the run."""
+    system = SystemMessage(instructions)
+
+    def ask(model: Runnable, claim_id: str, messages: list[AnyMessage]) -> AIMessage:
+        """Call the model and record what the call used, whatever it answered."""
+        if run:
+            require_going(run.stopped)
+        reply = cast(AIMessage, model.invoke([system, *messages]))
+        run_id = run.run_id if run else None
+        backend.record_model_call(claim_id, run_id, usage_of(reply))
+        return reply
+
+    return ask
+
+
 def build_claim_graph(
     backend: Backend,
     llm: BaseChatModel,
     instructions: str,
     checkpointer: BaseCheckpointSaver,
-    run_id: str | None = None,
+    run: Run | None = None,
 ) -> CompiledStateGraph:
     """Build the graph that works one claim, saving its progress after every step.
 
-    Each model call is recorded under the run, if the claim is worked in one.
+    Each model call is recorded under the run, if the claim is worked in one, and
+    none is made once the run is asked to stop.
     """
     tools = claim_tools(backend)
     with_tools = llm.bind_tools(tools)
     decider = llm.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
-    system = SystemMessage(instructions)
-
-    def ask(model: Runnable, claim_id: str, messages: list[AnyMessage]) -> AIMessage:
-        """Call the model and record what the call used, whatever it answered."""
-        reply = cast(AIMessage, model.invoke([system, *messages]))
-        backend.record_model_call(claim_id, run_id, usage_of(reply))
-        return reply
+    ask = asker(backend, instructions, run)
 
     def agent(state: ClaimState) -> dict[str, Any]:
         """Call the model with the conversation so far."""

@@ -6,6 +6,7 @@ left, which is what the next dispatch reads.
 
 import operator
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Annotated, Any, TypedDict, cast
 
 from langgraph.errors import NodeError
@@ -18,10 +19,22 @@ from agent.harness.handoff import Run, Work, hand_off
 from agent.harness.locks import Locks
 from agent.harness.model import BUSY, ModelChoice, chosen_model
 from agent.undercover.backend import Backend
-from agent.undercover.records import RunStart
+from agent.undercover.records import Configuration, RunStart
 
 # The queue's claims a dispatch works.
 TO_WORK = ("in_progress", "waiting")
+
+
+@dataclass(frozen=True)
+class RoundEvaluation:
+    """One evaluation of a round of improvement: a whole set, on the version the
+    round tests, with claim agents that stop once the round does."""
+
+    round_id: str
+    configuration: Configuration
+    set_name: str
+    agents: int
+    stopped: Callable[[], bool]
 
 
 class Dispatch(TypedDict):
@@ -60,7 +73,8 @@ class Dispatcher:
 
     def dispatch(self, agents: int) -> list[str]:
         """Work every claim in the queue that is in progress or waiting."""
-        run_id = self.backend.create_dispatch(self.start_on_current(agents))
+        current = self.backend.configuration(None)
+        run_id = self.backend.create_dispatch(self.start_on(current, agents))
 
         def claims_to_work() -> list[str]:
             claim_ids = self.queue_to_work()
@@ -74,18 +88,33 @@ class Dispatcher:
 
         A copy that waits for a sign-off is finished, because nobody signs it off.
         """
-        start = self.start_on_current(agents)
+        current = self.backend.configuration(None)
+        start = self.start_on(current, agents)
         evaluation = self.backend.create_evaluation(set_name, tiny, start)
         run = Run(evaluation.run_id, keep_paused=False)
         return self.run(run, lambda: evaluation.claim_ids, agents)
 
-    def start_on_current(self, agents: int) -> RunStart:
-        """How a run on the current version of the configuration is recorded."""
-        current = self.backend.configuration(None)
-        choice = chosen_model(ModelChoice(current.model, current.effort))
+    def evaluate_in_round(self, test: RoundEvaluation) -> list[str]:
+        """Work one of a round's evaluations, tagged with the round too."""
+        start = self.start_on(test.configuration, test.agents)
+        evaluation = self.backend.create_evaluation(
+            test.set_name, False, start, test.round_id
+        )
+        run = Run(
+            evaluation.run_id,
+            keep_paused=False,
+            tags=(test.round_id,),
+            stopped=test.stopped,
+        )
+        return self.run(run, lambda: evaluation.claim_ids, test.agents)
+
+    def start_on(self, configuration: Configuration, agents: int) -> RunStart:
+        """How a run on a version of the configuration is recorded."""
+        wanted = ModelChoice(configuration.model, configuration.effort)
+        choice = chosen_model(wanted)
         return RunStart(
             agents=agents,
-            version=current.version,
+            version=configuration.version,
             model=choice.name,
             effort=choice.effort,
         )
@@ -102,11 +131,15 @@ class Dispatcher:
     def run(
         self, run: Run, claims_to_work: Callable[[], list[str]], agents: int
     ) -> list[str]:
-        """Work a recorded run's claims, then finish it, or mark it stopped."""
+        """Work a recorded run's claims, then finish it, or mark it stopped.
+
+        A run asked to stop is left as the backend marked it.
+        """
         graph = self.graph(claims_to_work)
         try:
             state = graph.invoke({"run": run, "lines": []}, {"max_concurrency": agents})
-            self.backend.finish_run(run.run_id)
+            if not run.stopped():
+                self.backend.finish_run(run.run_id)
         except Exception:
             self.backend.stop_running_runs()
             raise
@@ -142,6 +175,10 @@ class Dispatcher:
     def work_claim(self, state: Item) -> dict[str, list[str]]:
         """Work one claim, and once more if it failed and went back to the queue."""
         claim_id = state["claim_id"]
+        if state["run"].stopped():
+            line = f"{claim_id}: not worked, as the run was stopped"
+            self.report(line)
+            return {"lines": [line]}
         with self.locks.of(claim_id):
             handled = hand_off(self.work, claim_id, state["run"])
             if handled.again:

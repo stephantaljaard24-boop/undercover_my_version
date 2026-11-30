@@ -11,3 +11,10 @@ def text_tool(function: Callable[..., Any]) -> BaseTool:
     built = tool(function)
     built.handle_tool_error = True
     return built
+
+
+def documented_tool(function: Callable[..., Any]) -> BaseTool:
+    """A text tool whose docstring describes each argument too."""
+    built = tool(function, parse_docstring=True)
+    built.handle_tool_error = True
+    return built

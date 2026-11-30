@@ -1,5 +1,7 @@
 """What a graph needs to cope with a failing model or tool and a runaway loop."""
 
+from collections.abc import Callable
+
 from langgraph.types import RetryPolicy
 
 RETRIES = 2
@@ -13,6 +15,15 @@ class CallLimitExceeded(RuntimeError):
     """A run called the model more times than it may."""
 
 
+class Stopped(RuntimeError):
+    """The work was asked to stop before its next model call."""
+
+
+def require_going(stopped: Callable[[], bool]) -> None:
+    if stopped():
+        raise Stopped("The work was asked to stop")
+
+
 def count_call(calls: int, limit: int | None = None) -> int:
     """Return the count with one more call, or raise if that call is over the limit."""
     limit = limit or MODEL_CALL_LIMIT
@@ -24,13 +35,13 @@ def count_call(calls: int, limit: int | None = None) -> int:
 def retry_policy() -> RetryPolicy:
     """Try a failing node again a few times, soon after.
 
-    Hitting the call limit is not retried.
+    Hitting the call limit, or being asked to stop, is not retried.
     """
     return RetryPolicy(
         max_attempts=RETRIES + 1,
         initial_interval=RETRY_DELAY,
         jitter=bool(RETRY_DELAY),
-        retry_on=lambda error: not isinstance(error, CallLimitExceeded),
+        retry_on=lambda error: not isinstance(error, (CallLimitExceeded, Stopped)),
     )
 
 

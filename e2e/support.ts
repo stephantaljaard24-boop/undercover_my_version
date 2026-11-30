@@ -102,6 +102,7 @@ export async function createEvaluation(
     body: JSON.stringify({
       set_name: setName,
       tiny,
+      round_id: null,
       agents,
       version: 1,
       model: "a-made-up-model",

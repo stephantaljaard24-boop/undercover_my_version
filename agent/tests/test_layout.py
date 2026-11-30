@@ -4,6 +4,10 @@ import ast
 import re
 from pathlib import Path
 
+from agent.undercover.backend import Backend
+from agent.undercover.backend_connection import BackendConnection
+from agent.undercover.improver_backend import ImproverBackend
+
 AGENT = Path(__file__).parent.parent
 FILES = [p for p in AGENT.rglob("*.py") if p.name != "test_layout.py"]
 SOURCES = [p for p in FILES if "tests" not in p.parts]
@@ -11,6 +15,9 @@ HARNESS = [p for p in SOURCES if p.parent == AGENT / "harness"]
 # Matched by folder, because the repository may be in a folder of the same name.
 UNDERCOVER = [p for p in SOURCES if p.parent == AGENT / "undercover"]
 DISPATCHER = AGENT / "dispatcher.py"
+# The sixth part: the improver and its rounds of work.
+IMPROVER = [AGENT / "improver.py", AGENT / "round_work.py"]
+IMPROVERS = ("agent.improver", "agent.round_work")
 MAX_LINES = 300
 BACKEND_PATH = re.compile(
     r"/api/(claims|policies|customers|documents|instructions|runs|dispatches|"
@@ -23,6 +30,10 @@ SERVICE_PATHS = {
     "/api/claims/{claim_id}/resume",
     "/api/dispatches",
     "/api/evaluations",
+    "/api/rounds",
+    "/api/rounds/{round_id}/proposals/{number}/approve",
+    "/api/rounds/{round_id}/proposals/{number}/reject",
+    "/api/rounds/{round_id}/stop",
 }
 
 
@@ -48,21 +59,56 @@ def importing(files: list[Path], *prefixes: str) -> list[str]:
 
 
 def test_the_harness_imports_nothing_above_it():
-    above = ("agent.undercover", "agent.dispatcher", *ENTRY_POINTS, "backend")
+    above = (
+        "agent.undercover",
+        "agent.dispatcher",
+        *IMPROVERS,
+        *ENTRY_POINTS,
+        "backend",
+    )
     assert importing(HARNESS, *above) == []
 
 
 def test_the_product_imports_neither_the_dispatcher_nor_an_entry_point():
-    assert importing(UNDERCOVER, "agent.dispatcher", *ENTRY_POINTS) == []
+    above = ("agent.dispatcher", *IMPROVERS, *ENTRY_POINTS)
+    assert importing(UNDERCOVER, *above) == []
 
 
 def test_the_dispatcher_does_not_import_the_claim_agent():
     claim_agent = ("agent.undercover.claim_agent", "agent.undercover.claim_graph")
-    assert importing([DISPATCHER], *claim_agent, *ENTRY_POINTS) == []
+    assert importing([DISPATCHER], *claim_agent, *IMPROVERS, *ENTRY_POINTS) == []
 
 
-def test_only_the_service_imports_the_dispatcher():
-    assert importing(SOURCES, "agent.dispatcher") == ["service.py"]
+def test_only_the_round_work_and_the_service_import_the_dispatcher():
+    importers = importing(SOURCES, "agent.dispatcher")
+    assert sorted(importers) == ["round_work.py", "service.py"]
+
+
+def test_the_improver_is_handed_what_evaluates_a_version():
+    assert importing(IMPROVER[:1], "agent.dispatcher", "agent.round_work") == []
+    assert importing(IMPROVER, *ENTRY_POINTS) == []
+
+
+def test_only_the_improvers_modules_import_its_client():
+    importers = importing(SOURCES, "agent.undercover.improver_backend")
+    assert sorted(importers) == ["improver.py", "round_work.py"]
+
+
+def test_the_claim_agents_client_can_do_nothing_the_improvers_does():
+    """So the claim agent has no way to a score or a handler's decision."""
+    shared = set(dir(BackendConnection))
+    improvers = set(dir(ImproverBackend)) - shared
+    claims = set(dir(Backend)) - shared
+    assert improvers & claims == set()
+    assert not [name for name in claims if re.search("result|round_|score", name)]
+
+
+def test_the_improvers_client_records_rounds_and_nothing_else():
+    """No operation of it changes the settings, the models allowed, the evaluation
+    sets or the judge."""
+    text = (AGENT / "undercover" / "improver_backend.py").read_text("utf-8")
+    named = set(re.findall(r'"(/api/[^"]*)"', text))
+    assert named == {"/api/instructions/improver", "/api/runs/rounds"}
 
 
 def test_nothing_in_the_agent_imports_the_backend_server():
@@ -85,9 +131,9 @@ def test_the_backend_is_named_only_in_its_client():
     named = [
         p.name for p in FILES if BACKEND_PATH.search(p.read_text(encoding="utf-8"))
     ]
-    assert sorted(named) == ["backend.py", "service.py"]
+    assert sorted(named) == ["backend.py", "improver_backend.py", "service.py"]
     uses_httpx = [p.name for p in FILES if "httpx" in p.read_text(encoding="utf-8")]
-    assert sorted(uses_httpx) == ["backend.py", "stubs.py"]
+    assert sorted(uses_httpx) == ["backend_connection.py", "stubs.py"]
 
 
 def test_nothing_in_the_agent_reads_an_evaluation():

@@ -11,6 +11,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from agent.undercover.backend import Backend
+from agent.undercover.backend_connection import BackendConnection
 from agent.undercover.records import RunStart
 from backend.db import engine
 from backend.store import claims, handlers
@@ -156,6 +157,7 @@ def unreachable_backend() -> Backend:
     return backend_over(Nothing())
 
 
-def backend_over[B: Backend](client, kind: type[B] = Backend) -> B:  # type: ignore[assignment]
-    """A Backend that talks through a test client (which stands in for httpx's)."""
+def backend_over[B: BackendConnection](client, kind: type[B] = Backend) -> B:  # type: ignore[assignment]
+    """A client of the backend that talks through a test client (which stands in for
+    httpx's)."""
     return kind(cast(httpx.Client, client))

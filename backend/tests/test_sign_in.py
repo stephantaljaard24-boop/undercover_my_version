@@ -10,6 +10,7 @@ from backend.db import connection
 from backend.main import app
 from backend.routes.dependencies import signed_in
 from backend.tests import stand_in_auth
+from backend.tests.playing_the_service import change, improving, recorded
 from backend.tests.stand_in_auth import bearer, token
 from backend.tests.stand_in_auth import signed_in as headers_of
 from backend.tests.test_sign_off import hold
@@ -30,6 +31,19 @@ AGENT_OPERATIONS = {
     "finish_run",
     "stop_running_runs",
     "create_evaluation",
+    "create_round",
+    "set_round_stage",
+    "propose_change",
+    "propose_recipe",
+    "record_proposal_decision",
+    "record_improver_call",
+    "plan_evaluations",
+    "save_approved_version",
+    "save_approved_recipe",
+    "judge_round",
+    "finish_round",
+    "stop_failed_round",
+    "stop_unfinished_rounds",
 }
 # A request each handler's action would accept from a senior handler.
 HANDLER_REQUESTS = {
@@ -40,6 +54,13 @@ HANDLER_REQUESTS = {
         {"set_name": "evaluation", "tiny": True, "agents": 3},
     ),
     "change_settings": ("/api/settings", None),
+    "start_round": ("/api/rounds", None),
+    "stop_round": ("/api/rounds/{round_id}/stop", None),
+    "approve_proposal": ("/api/rounds/{round_id}/proposals/1/approve", None),
+    "reject_proposal": (
+        "/api/rounds/{round_id}/proposals/1/reject",
+        {"reason": "No."},
+    ),
 }
 BAD_SIGN_INS = {
     "no token": {},
@@ -66,6 +87,11 @@ def request_of(client, operation: str) -> tuple[str, object]:
     if operation == "change_settings":
         settings = client.get("/api/settings").json()["settings"]
         return path, {**settings, "agents": 1}
+    if "{round_id}" in path:
+        # A round with a proposal waiting, which a senior handler could act on.
+        round_id = improving(client)
+        recorded(client, round_id, "proposals/change", change())
+        return path.format(round_id=round_id), body
     return path, body
 
 
@@ -82,9 +108,9 @@ def test_every_write_is_the_agents_or_a_handlers():
 
 
 @pytest.fixture
-def agent_asked(notified, started, evaluations_started) -> list[list]:
+def agent_asked(notified, started, evaluations_started, rounds_asked) -> list[list]:
     """Everything the backend asked of the agent's service."""
-    return [notified, started, evaluations_started]
+    return [notified, started, evaluations_started, rounds_asked]
 
 
 @pytest.mark.parametrize("sign_in_headers", BAD_SIGN_INS.values(), ids=BAD_SIGN_INS)
@@ -93,20 +119,20 @@ def test_a_handlers_action_needs_a_good_sign_in(
     client, agent_asked, operation, sign_in_headers
 ):
     hold(client)
-    before = everything_stored()
     path, body = request_of(client, operation)
+    before = everything_stored()
     method = writing_operations()[operation]
     response = client.request(method, path, json=body, headers=sign_in_headers)
     assert response.status_code == 401
     assert everything_stored() == before
-    assert agent_asked == [[], [], []]
+    assert agent_asked == [[], [], [], []]
 
 
 @pytest.mark.parametrize("operation", HANDLER_REQUESTS)
 def test_a_signed_in_stranger_is_refused(client, operation):
     hold(client)
-    before = everything_stored()
     path, body = request_of(client, operation)
+    before = everything_stored()
     method = writing_operations()[operation]
     stranger = headers_of("sam.stranger")
     response = client.request(method, path, json=body, headers=stranger)

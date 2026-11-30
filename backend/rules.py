@@ -3,10 +3,12 @@ payment, who may do what, and where a version stands."""
 
 import json
 from decimal import Decimal
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import HTTPException
 
+from backend.allowed_models import AllowedModel
 from backend.models import ClaimDetail, Decision, Handler, Status
 from backend.run_models import Copy, Run, RunKind
 from backend.version_models import PARTS, Part, Standing, Version
@@ -43,8 +45,8 @@ def require_queue_claim(claim_id: str, evaluation_id: str | None) -> None:
         )
 
 
-def new_run_id(kind: RunKind) -> str:
-    """Name a new run, so that its id also tags its traces."""
+def new_id(kind: RunKind | Literal["round"]) -> str:
+    """Name a new run or round, so that its id also tags its traces."""
     return f"{kind}-{uuid4().hex[:8]}"
 
 
@@ -127,6 +129,12 @@ def changed_parts(version: Version, base: Version | None) -> list[Part]:
     if base is None:
         return []
     return [p for p in PARTS if getattr(version, p) != getattr(base, p)]
+
+
+def require_allowed(model: str, effort: str, allowed: list[AllowedModel]) -> None:
+    """Raise a 409 for a model and effort that are not among those allowed."""
+    if not any(m.model == model and effort in m.efforts for m in allowed):
+        raise HTTPException(409, f"{model} at effort {effort} isn't allowed")
 
 
 def require_handler(handler: Handler | None, email: str) -> Handler:

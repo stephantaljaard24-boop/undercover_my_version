@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from backend import diffs, rules
 from backend.routes.dependencies import Db
+from backend.routes.evaluations import round_scores
 from backend.store import versions
 from backend.version_models import (
     Configuration,
@@ -46,6 +47,7 @@ def list_versions(conn: Db) -> list[VersionView]:
             **version.model_dump(exclude={"kept"}),
             standing=rules.standing(version, current),
             changed=rules.changed_parts(version, by_number.get(version.based_on or 0)),
+            held_out=round_scores(conn, version.version, "held_out"),
         )
         for version in stored
     ]

@@ -1,17 +1,24 @@
-"""Handing one item to an agent, apart from whoever asks for the work."""
+"""Running work apart from whoever asks for it, and handing one item to an agent."""
 
 import contextvars
 from collections.abc import Callable
 from dataclasses import dataclass
 
 
+def never() -> bool:
+    return False
+
+
 @dataclass(frozen=True)
 class Run:
-    """The run an item is worked in, and whether it keeps work that pauses, to be
-    resumed later."""
+    """The run an item is worked in, whether it keeps work that pauses, to be
+    resumed later, the other tags its traces carry, and whether to stop."""
 
     run_id: str
     keep_paused: bool = True
+    tags: tuple[str, ...] = ()
+    # Asked before each model call.
+    stopped: Callable[[], bool] = never
 
 
 @dataclass(frozen=True)
@@ -25,10 +32,15 @@ class Handled:
 Work = Callable[[str, Run], Handled]
 
 
-def hand_off(work: Work, item: str, run: Run) -> Handled:
-    """Hand an item to the agent that works it, in a context of its own.
+def apart[Result](work: Callable[[], Result]) -> Result:
+    """Do work in a context of its own.
 
-    So an agent that is a graph is no part of its caller's graph: it saves its
-    progress on its own thread and has a trace of its own.
+    So a graph it runs is no part of its caller's graph: it saves its progress on
+    its own thread and has a trace of its own.
     """
-    return contextvars.Context().run(work, item, run)
+    return contextvars.Context().run(work)
+
+
+def hand_off(work: Work, item: str, run: Run) -> Handled:
+    """Hand an item to the agent that works it, apart from the caller."""
+    return apart(lambda: work(item, run))
