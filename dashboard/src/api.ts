@@ -1,4 +1,4 @@
-import { get, fetchOk, post } from "./http";
+import { fetchOk, get, getAsHandler, post } from "./http";
 import { toCents } from "./money";
 
 /** Every status a claim can have, in the order the queue shows them. */
@@ -226,17 +226,14 @@ export async function fetchClaimView(claimId: string): Promise<ClaimView> {
   };
 }
 
-export async function fetchHandlers(): Promise<Handler[]> {
-  return get<Handler[]>("/api/handlers");
+/** The handler who is signed in, and what they may do. */
+export async function fetchMe(): Promise<Handler> {
+  return getAsHandler<Handler>("/api/me");
 }
 
-/** Sign off the payout on a claim as a handler. */
-export async function signOff(
-  claimId: string,
-  handlerId: string,
-): Promise<void> {
-  const path = `/api/claims/${claimId}/sign-off`;
-  await post(path, { handler_id: handlerId });
+/** Sign off the payout on a claim as the signed-in handler. */
+export async function signOff(claimId: string): Promise<void> {
+  await post(`/api/claims/${claimId}/sign-off`);
 }
 
 /** What the claim agent is told when it works a claim. */

@@ -1,63 +1,36 @@
-import { useState } from "react";
-import { fetchHandlers, signOff } from "./api";
-import { usePolling } from "./usePolling";
+import { signOff } from "./api";
+import { useMe } from "./me";
+import { NotAllowed } from "./NotAllowed";
+import { useAction } from "./useAction";
 
-const stopAfterFirstLoad = () => null;
-
-/** Lets a handler sign off a payout that is waiting for one. */
+/** Lets the signed-in handler sign off a payout that is waiting for one. */
 export function SignOffPanel({
   claimId,
   onSignedOff,
 }: Readonly<{ claimId: string; onSignedOff: () => void }>) {
-  const { data } = usePolling(fetchHandlers, stopAfterFirstLoad);
-  const [chosen, setChosen] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const me = useMe();
+  const { busy, problem, run } = useAction();
 
-  const handlers = (data ?? []).filter(
-    (handler) => handler.can_approve_over_limit,
-  );
-  const handlerId = chosen || handlers[0]?.handler_id || "";
-
-  const submit = () => {
-    setSaving(true);
-    setFailed(false);
-    signOff(claimId, handlerId)
-      .then(onSignedOff)
-      .catch(() => {
-        setFailed(true);
-      })
-      .finally(() => {
-        setSaving(false);
-      });
-  };
+  if (!me.can_approve_over_limit)
+    return <NotAllowed action="sign off this payout" />;
 
   return (
     <div className="sign-off">
-      <label htmlFor="handler">Sign off as</label>
-      <select
-        id="handler"
-        value={handlerId}
-        onChange={(event) => {
-          setChosen(event.target.value);
-        }}
-      >
-        {handlers.map((handler) => (
-          <option key={handler.handler_id} value={handler.handler_id}>
-            {handler.name}
-          </option>
-        ))}
-      </select>
       <button
         type="button"
         className="button"
-        disabled={saving || handlerId === ""}
-        onClick={submit}
+        disabled={busy}
+        onClick={() => {
+          run(() => signOff(claimId).then(onSignedOff));
+        }}
       >
         Sign off
       </button>
-      {failed && (
-        <p className="small error">The sign-off could not be saved.</p>
+      <span className="muted small">Recorded as {me.name}</span>
+      {problem && (
+        <p className="small error" role="alert">
+          {problem}
+        </p>
       )}
     </div>
   );

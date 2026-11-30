@@ -1,10 +1,13 @@
 import { fetchClaims, STATUSES } from "./api";
 import { DecisionBadge } from "./DecisionBadge";
 import { formatCents } from "./money";
-import { formatDate, formatType, STATUS_LABELS } from "./labels";
+import { formatDate, formatType, STATUS_LABELS, STATUS_TONES } from "./labels";
+import { LoadState } from "./LoadState";
+import { PageHeader } from "./PageHeader";
 import { RunPanel } from "./RunPanel";
 import { fetchCurrentDispatch } from "./runs";
 import { StartDispatch } from "./StartDispatch";
+import { StatusPill } from "./StatusPill";
 import { usePolling } from "./usePolling";
 
 const QUEUE_POLL_MS = 3000;
@@ -23,25 +26,25 @@ async function loadQueue() {
 }
 
 export function QueuePage() {
-  const { data, failed, reload } = usePolling(loadQueue, keepPolling);
+  const { data, problem, reload } = usePolling(loadQueue, keepPolling);
 
-  if (!data) {
-    return (
-      <p className="muted">
-        {failed ? "The queue could not be loaded." : "Loading the queue."}
-      </p>
-    );
-  }
+  if (!data) return <LoadState what="the queue" problem={problem} />;
 
   const { claims, run } = data;
   return (
     <>
-      <h1>Claims queue</h1>
+      <PageHeader
+        title="Claims queue"
+        purpose="Every claim and where it stands. A dispatch works the claims that wait."
+      />
       <StartDispatch onStarted={reload} />
       {run && <RunPanel run={run} />}
       <section className="counts" aria-label="Claims by status">
         {STATUSES.map((status) => (
-          <div key={status} className={`panel count status-${status}`}>
+          <div
+            key={status}
+            className={`panel count tone-${STATUS_TONES[status]}`}
+          >
             <span className="number">
               {claims.filter((claim) => claim.status === status).length}
             </span>
@@ -82,9 +85,9 @@ export function QueuePage() {
                 {formatCents(claim.amount_claimed)}
               </td>
               <td>
-                <span className={`pill status-${claim.status}`}>
+                <StatusPill tone={STATUS_TONES[claim.status]}>
                   {STATUS_LABELS[claim.status]}
-                </span>
+                </StatusPill>
               </td>
               <td>
                 <DecisionBadge

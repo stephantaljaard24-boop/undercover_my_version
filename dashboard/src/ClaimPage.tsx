@@ -14,9 +14,13 @@ import {
   formatDate,
   formatType,
   STATUS_LABELS,
+  STATUS_TONES,
 } from "./labels";
+import { LoadState } from "./LoadState";
 import { formatCents } from "./money";
+import { PageHeader } from "./PageHeader";
 import { fetchClaimEvaluation } from "./runs";
+import { StatusPill } from "./StatusPill";
 import { usePolling } from "./usePolling";
 
 const WORKING_POLL_MS = 2000;
@@ -209,27 +213,25 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
     ]);
     return { ...view, evaluationId };
   }, [claimId]);
-  const { data, failed, reload } = usePolling(load, pollDelay);
+  const { data, problem, reload } = usePolling(load, pollDelay);
 
-  if (!data) {
-    return (
-      <p className="muted">
-        {failed ? "The claim could not be loaded." : "Loading the claim."}
-      </p>
-    );
-  }
+  if (!data) return <LoadState what="the claim" problem={problem} />;
 
   const { claim, policy, customer, steps, reads, evaluationId } = data;
   return (
     <>
       <BackLink evaluationId={evaluationId} />
-      <h1>
-        <span className="mono">{claim.claim_id}</span>{" "}
-        <span className={`pill status-${claim.status}`}>
-          {STATUS_LABELS[claim.status]}
-        </span>
-      </h1>
-      <p className="muted">{claim.summary}</p>
+      <PageHeader
+        title={
+          <>
+            <span className="mono">{claim.claim_id}</span>{" "}
+            <StatusPill tone={STATUS_TONES[claim.status]}>
+              {STATUS_LABELS[claim.status]}
+            </StatusPill>
+          </>
+        }
+        purpose={claim.summary}
+      />
       <div className="columns">
         <ClaimPanel claim={claim} />
         <div className="side">

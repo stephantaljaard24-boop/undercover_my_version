@@ -1,0 +1,134 @@
+/* Tables: rows that line up, with numbers on the right. */
+
+.queue {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+
+.queue th,
+.queue td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.queue th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.queue tbody tr {
+  position: relative;
+}
+
+.queue tbody tr:nth-child(even) {
+  background: var(--stripe);
+}
+
+.queue tbody tr:hover {
+  background: color-mix(in srgb, var(--cerulean) 14%, transparent);
+}
+
+.queue .amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stretched {
+  text-decoration: none;
+}
+
+.stretched::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.payout {
+  margin-left: 8px;
+}
+
+.run-claims {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+}
+
+.run-claims th,
+.run-claims td {
+  padding: 6px 12px;
+  text-align: left;
+}
+
+.run-claims th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.run-claims tbody tr:nth-child(even) {
+  background: var(--stripe);
+}
+
+.run-claims .amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.items {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.items td {
+  padding: 4px 0;
+}
+
+.items .amount {
+  text-align: right;
+}
+
+.items .total td {
+  font-weight: 600;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scoreboard th,
+.scoreboard td,
+.results th,
+.results td {
+  padding: 10px 10px;
+  font-size: 14px;
+}
+
+/* Headings wrap, so that every measure fits across the page. */
+.scoreboard th.amount {
+  font-size: 13px;
+  white-space: normal;
+}
+
+.scoreboard td:first-child {
+  min-width: 210px;
+}
+
+/* Rows that are not one big link need no position, which draws cell seams. */
+.results tbody tr {
+  position: static;
+}
+
+.queue tbody tr.miss {
+  background: color-mix(in srgb, var(--raspberry) 18%, var(--panel));
+}
+
+@media (max-width: 800px) {
+  .queue,
+  .run-claims {
+    display: block;
+    overflow-x: auto;
+  }
+}

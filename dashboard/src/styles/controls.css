@@ -1,0 +1,113 @@
+/* Buttons, form fields, pills and messages, which look alike everywhere. */
+
+.button {
+  font: inherit;
+  font-weight: 500;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--midnight);
+  background: var(--sea-green);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button.quiet {
+  color: var(--ink);
+  background: var(--stripe);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--stripe);
+}
+
+input:focus-visible,
+select:focus-visible,
+.button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+input[type="number"] {
+  width: 80px;
+  font-family: var(--mono);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stacked {
+  display: grid;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.card.start p {
+  margin: 0;
+}
+
+.sign-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.blocked {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--coral);
+  color: var(--midnight);
+  font-weight: 500;
+}
+
+.note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--stripe);
+}
+
+.error,
+.card .error {
+  margin: 0;
+  color: var(--alert-ink);
+  font-weight: 500;
+}
+
+.failed-title {
+  font-weight: 600;
+  color: var(--alert-ink);
+}

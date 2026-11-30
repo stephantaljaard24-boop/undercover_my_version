@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
+import { AUTH, DANA_SIGNED_IN } from "./e2e/stand-ins";
 
 // The tests run their own backend and dashboard, on their own database and
 // ports, so they never touch the data that `npm run dev` uses.
@@ -12,10 +13,23 @@ export default defineConfig({
   reporter: "list",
   workers: 1,
   use: { baseURL: "http://localhost:5174" },
+  projects: [
+    { name: "sign in", testMatch: "sign-in.setup.ts" },
+    {
+      name: "dashboard",
+      dependencies: ["sign in"],
+      use: { storageState: DANA_SIGNED_IN },
+    },
+  ],
   webServer: [
     {
       command: "node e2e/stand-in-agent.ts",
       url: "http://127.0.0.1:8003",
+      reuseExistingServer: false,
+    },
+    {
+      command: "node e2e/stand-in-auth.ts",
+      url: `${AUTH}/auth/v1/.well-known/jwks.json`,
       reuseExistingServer: false,
     },
     {
@@ -26,13 +40,18 @@ export default defineConfig({
         UNDERCOVER_DB: database,
         DATABASE_URL: "",
         UNDERCOVER_AGENT: "http://127.0.0.1:8003",
+        VITE_SUPABASE_URL: AUTH,
       },
       reuseExistingServer: false,
     },
     {
       command: "npx vite dashboard --port 5174 --strictPort",
       url: "http://localhost:5174",
-      env: { BACKEND_URL: "http://127.0.0.1:8001" },
+      env: {
+        BACKEND_URL: "http://127.0.0.1:8001",
+        VITE_SUPABASE_URL: AUTH,
+        VITE_SUPABASE_PUBLISHABLE_KEY: "an-e2e-key",
+      },
       reuseExistingServer: false,
     },
   ],

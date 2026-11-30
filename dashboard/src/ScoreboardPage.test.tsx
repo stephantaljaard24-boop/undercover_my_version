@@ -123,7 +123,9 @@ it("lists each evaluation with its settings and every measure", async () => {
 it("asks again every 3 seconds", async () => {
   const fetchMock = backend([]);
   await show(fetchMock);
-  expect(screen.getByText("No evaluations yet.")).toBeDefined();
+  expect(
+    screen.getByText("No evaluations yet. Start one above."),
+  ).toBeDefined();
   await act(() => vi.advanceTimersByTimeAsync(3000));
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });

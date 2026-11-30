@@ -1,4 +1,32 @@
+import type { Page } from "@playwright/test";
+import { AGENT_PORT, AUTH, PASSWORD } from "./stand-ins";
+
 const API = "http://127.0.0.1:8001/api";
+
+function emailOf(name: string): string {
+  return `${name}@undercover.example`;
+}
+
+/** Fill in the sign-in page that is showing. */
+export async function signInOnThePage(
+  page: Page,
+  name: string,
+  password = PASSWORD,
+): Promise<void> {
+  await page.getByLabel("Email").fill(emailOf(name));
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** The headers of a handler's request, with a token from the stand-in. */
+async function asHandler(name: string): Promise<Record<string, string>> {
+  const response = await fetch(`${AUTH}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    body: JSON.stringify({ email: emailOf(name), password: PASSWORD }),
+  });
+  const session = (await response.json()) as { access_token: string };
+  return { Authorization: `Bearer ${session.access_token}` };
+}
 
 async function post(path: string, body?: object): Promise<void> {
   const response = await fetch(`${API}${path}`, {
@@ -137,15 +165,19 @@ export async function pay(claimId: string, amount: string): Promise<number> {
   return response.status;
 }
 
-/** Sign a claim off as a handler, as the dashboard does. */
+/** Sign a claim off as a handler, as the dashboard does, and say how it went. */
 export async function signOff(
   claimId: string,
-  handlerId: string,
-): Promise<void> {
-  await post(`/claims/${claimId}/sign-off`, { handler_id: handlerId });
+  name = "dana.whitfield",
+): Promise<number> {
+  const response = await fetch(`${API}/claims/${claimId}/sign-off`, {
+    method: "POST",
+    headers: await asHandler(name),
+  });
+  return response.status;
 }
 
-const AGENT = "http://127.0.0.1:8003";
+const AGENT = `http://127.0.0.1:${String(AGENT_PORT)}`;
 
 /** The claims the backend has told the stand-in for the agent about. */
 export async function toldToTheAgent(): Promise<string[]> {

@@ -4,12 +4,13 @@ from sqlalchemy import func, select
 
 from backend import agent_service, db, schema
 from backend.agent_service import start_dispatch
+from backend.tests.stand_in_auth import signed_in
 
 REFUSAL = "A dispatch or an evaluation is already running."
 
 
 def start(client, **body):
-    return client.post("/api/dispatches", json=body)
+    return client.post("/api/dispatches", json=body, headers=signed_in())
 
 
 def runs_stored() -> int:

@@ -1,38 +1,23 @@
 import httpx
 import pytest
 
-from backend import agent_service, db, rules
+from backend import agent_service, db
 from backend.agent_service import notify_signed_off
 from backend.store import claims
+from backend.tests.stand_in_auth import signed_in
 from backend.tests.test_workflow import APPROVE, decide, pay, start, status
 
 OVER_THE_LIMIT = {**APPROVE, "payout": "1500.00"}
 
 
-def sign_off(client, handler_id="HND-01", claim_id="CLM-1001"):
-    body = {"handler_id": handler_id}
-    return client.post(f"/api/claims/{claim_id}/sign-off", json=body)
+def sign_off(client, name="dana.whitfield", claim_id="CLM-1001"):
+    return client.post(f"/api/claims/{claim_id}/sign-off", headers=signed_in(name))
 
 
 def hold(client, claim_id="CLM-1001"):
     """Put a claim at the point where it waits for a handler."""
     start(client, claim_id)
     decide(client, OVER_THE_LIMIT, claim_id)
-
-
-def test_the_handlers_are_listed_without_their_emails(client):
-    handlers = client.get("/api/handlers").json()
-    assert [h["name"] for h in handlers] == [
-        "Dana Whitfield",
-        "Marcus Oyelaran",
-        "Priya Raman",
-    ]
-    assert handlers[0] == {
-        "handler_id": "HND-01",
-        "name": "Dana Whitfield",
-        "role": "Senior Claims Handler",
-        "can_approve_over_limit": True,
-    }
 
 
 def test_a_sign_off_puts_the_claim_back_in_progress_and_tells_the_agent(
@@ -52,12 +37,12 @@ def test_a_sign_off_puts_the_claim_back_in_progress_and_tells_the_agent(
 
 def test_the_payment_records_who_signed_off_and_when(client):
     hold(client)
-    signed = sign_off(client, "HND-03").json()["sign_off"]
+    signed = sign_off(client).json()["sign_off"]
     paid = pay(client, "1500.00").json()
     assert paid["status"] == "decided"
     assert paid["payment"] == {
         "amount": "1500.00",
-        "signed_off_by": "Priya Raman",
+        "signed_off_by": "Dana Whitfield",
         "signed_off_at": signed["signed_off_at"],
     }
     assert pay(client, "1500.00").json() == paid
@@ -65,30 +50,35 @@ def test_the_payment_records_who_signed_off_and_when(client):
 
 def test_a_second_sign_off_changes_nothing(client, notified):
     hold(client)
-    first = sign_off(client, "HND-01").json()
-    assert sign_off(client, "HND-02").json() == first
+    first = sign_off(client).json()
+    assert sign_off(client).json() == first
     assert notified == ["CLM-1001"]
 
 
-def test_a_sign_off_is_refused_for_an_unknown_handler_or_claim(client, notified):
+def test_a_sign_off_is_refused_for_an_unknown_claim(client, notified):
     hold(client)
-    assert sign_off(client, "HND-99").status_code == 404
-    assert sign_off(client, "HND-01", "CLM-0000").status_code == 404
+    assert sign_off(client, claim_id="CLM-0000").status_code == 404
     assert status(client) == "awaiting_sign_off"
     assert notified == []
 
 
-def test_a_handler_who_may_not_approve_cannot_sign_off(client, monkeypatch):
-    real = rules.load_json
-    handlers = [{**h, "can_approve_over_limit": False} for h in real("handlers.json")]
-    monkeypatch.setattr(
-        rules,
-        "load_json",
-        lambda name: handlers if name == "handlers.json" else real(name),
-    )
+@pytest.mark.parametrize(
+    ("name", "full_name"),
+    [("marcus.oyelaran", "Marcus Oyelaran"), ("priya.raman", "Priya Raman")],
+)
+def test_a_handler_who_may_not_approve_cannot_sign_off(
+    client, notified, name, full_name
+):
     hold(client)
-    assert sign_off(client).status_code == 403
-    assert status(client) == "awaiting_sign_off"
+    refused = sign_off(client, name)
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == (
+        f"{full_name} can't sign off this payout: that takes a handler who can"
+        " sign off payouts over the limit"
+    )
+    claim = client.get("/api/claims/CLM-1001").json()
+    assert (claim["status"], claim["sign_off"]) == ("awaiting_sign_off", None)
+    assert notified == []
 
 
 def test_only_a_claim_waiting_for_sign_off_can_be_signed_off(client, notified):

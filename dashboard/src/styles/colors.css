@@ -1,0 +1,61 @@
+/* The brand's colors, fonts and surfaces, in light and dark. */
+
+:root {
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: var(--midnight);
+  --muted: #4f6f7b;
+  --stripe: #f0f4f5;
+  /* Raspberry, darkened so that small text reads well. */
+  --alert-ink: #b81e47;
+
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #04232e;
+    --panel: #000000;
+    --ink: var(--sea-mist);
+    --muted: #8aa3ac;
+    --stripe: #0a1a20;
+    --alert-ink: #ff8fa9;
+  }
+}
+
+.tone-green {
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+
+.tone-marigold {
+  background: var(--marigold);
+  color: var(--midnight);
+}
+
+.tone-coral {
+  background: var(--coral);
+  color: var(--midnight);
+}
+
+.tone-cerulean {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.tone-raspberry {
+  background: var(--raspberry);
+  color: #ffffff;
+}

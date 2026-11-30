@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection
 
 from backend import agent_service, rules, scoring
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import (
     Evaluation,
     EvaluationClaim,
@@ -38,7 +38,7 @@ def create_evaluation(evaluation: NewEvaluation, conn: Db) -> NewEvaluationRun:
 
 
 @router.post("/evaluations", operation_id="start_evaluation", status_code=202)
-def start_evaluation(start: EvaluationStart) -> EvaluationStart:
+def start_evaluation(start: EvaluationStart, _: SignedIn) -> EvaluationStart:
     """Ask the agent to start an evaluation with N claim agents at once."""
     agent_service.start_evaluation(start.set_name, start.tiny, start.agents)
     return start

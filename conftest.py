@@ -1,15 +1,29 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import agent_service
+from backend import agent_service, sign_in
 from backend.main import app
 from backend.seed import seed
+from backend.tests import stand_in_auth
 
 
 @pytest.fixture(autouse=True)
 def sqlite_only(monkeypatch):
     """No test reaches Supabase, whatever the shell has."""
     monkeypatch.delenv("DATABASE_URL", raising=False)
+
+
+@pytest.fixture(scope="session")
+def auth_address():
+    with stand_in_auth.serving() as address:
+        yield address
+
+
+@pytest.fixture(autouse=True)
+def sign_in_stand_in(monkeypatch, auth_address):
+    """Sign-ins are checked against the stand-in's key, whatever the shell has."""
+    monkeypatch.setenv("VITE_SUPABASE_URL", auth_address)
+    sign_in.keys.cache_clear()
 
 
 @pytest.fixture(autouse=True)

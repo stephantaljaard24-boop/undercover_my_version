@@ -1,6 +1,7 @@
 import type { Verdict } from "./api";
-import { VERDICT_LABELS } from "./labels";
+import { VERDICT_LABELS, VERDICT_TONES } from "./labels";
 import { formatCents } from "./money";
+import { StatusPill } from "./StatusPill";
 
 /** A decision, with the payout of an approval. Nothing before there is one. */
 export function DecisionBadge({
@@ -10,9 +11,9 @@ export function DecisionBadge({
   if (decision === null) return null;
   return (
     <>
-      <span className={`pill decision-${decision}`}>
+      <StatusPill tone={VERDICT_TONES[decision]}>
         {VERDICT_LABELS[decision]}
-      </span>
+      </StatusPill>
       {decision === "approve" && payout !== null && (
         <>
           {" "}

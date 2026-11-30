@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { reasonOf } from "./http";
 
 const RETRY_MS = 3000;
 
@@ -10,9 +11,10 @@ const RETRY_MS = 3000;
 export function usePolling<T>(
   load: () => Promise<T>,
   delay: (data: T) => number | null,
-): { data: T | null; failed: boolean; reload: () => void } {
+): { data: T | null; problem: string | null; reload: () => void } {
   const [data, setData] = useState<T | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Why the latest load failed, or null if it worked.
+  const [problem, setProblem] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   const reload = useCallback(() => {
     setReloads((count) => count + 1);
@@ -26,13 +28,13 @@ export function usePolling<T>(
         .then((value) => {
           if (stopped) return;
           setData(value);
-          setFailed(false);
+          setProblem(null);
           const next = delay(value);
           if (next !== null) timer = window.setTimeout(tick, next);
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (stopped) return;
-          setFailed(true);
+          setProblem(reasonOf(error));
           timer = window.setTimeout(tick, RETRY_MS);
         });
     };
@@ -43,5 +45,5 @@ export function usePolling<T>(
     };
   }, [load, delay, reloads]);
 
-  return { data, failed, reload };
+  return { data, problem, reload };
 }

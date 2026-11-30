@@ -6,7 +6,11 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Handler } from "./api";
+import { authAnswer, DANA, emailOf, MARCUS, PASSWORD } from "./auth-stand-in";
 import { ClaimPage } from "./ClaimPage";
+import { MeContext } from "./me";
+import { signIn } from "./session";
 
 const claim = {
   claim_id: "CLM-1001",
@@ -73,27 +77,6 @@ const decision = {
   policy_section: "3. Trip Delay",
 };
 
-const handlers = [
-  {
-    handler_id: "HND-01",
-    name: "Dana Whitfield",
-    role: "Senior Claims Handler",
-    can_approve_over_limit: true,
-  },
-  {
-    handler_id: "HND-02",
-    name: "Marcus Oyelaran",
-    role: "Claims Handler",
-    can_approve_over_limit: true,
-  },
-  {
-    handler_id: "HND-09",
-    name: "Sam Trainee",
-    role: "Trainee",
-    can_approve_over_limit: false,
-  },
-];
-
 const signOff = {
   handler_id: "HND-01",
   signed_off_by: "Dana Whitfield",
@@ -109,8 +92,7 @@ function backend(
 ) {
   return vi.fn((url: string) => {
     let body: unknown = { ...claim, ...overrides };
-    if (url === "/api/handlers") body = handlers;
-    else if (url.endsWith("/evaluation")) body = evaluation;
+    if (url.endsWith("/evaluation")) body = evaluation;
     else if (url.endsWith("/steps")) body = steps;
     else if (url.endsWith("/reads")) body = reads;
     else if (url.startsWith("/api/policies/")) body = policy;
@@ -128,11 +110,16 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
-async function show(fetchMock: ReturnType<typeof vi.fn>) {
+async function show(fetchMock: ReturnType<typeof vi.fn>, me: Handler = DANA) {
   vi.stubGlobal("fetch", fetchMock);
-  render(<ClaimPage claimId="CLM-1001" />);
+  render(
+    <MeContext value={me}>
+      <ClaimPage claimId="CLM-1001" />
+    </MeContext>,
+  );
   await act(() => vi.advanceTimersByTimeAsync(0));
 }
 
@@ -235,7 +222,6 @@ it("shows a held copy with no sign-off form and a link back", async () => {
     ),
   ).toBeDefined();
   expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull();
-  expect(screen.queryByLabelText("Sign off as")).toBeNull();
   expect(screen.queryByText(/Payment blocked/)).toBeNull();
   expect(
     screen
@@ -300,7 +286,14 @@ it("shows who signed off, before and after the payment", async () => {
   expect(screen.getByText(/Signed off by Dana Whitfield on/)).toBeDefined();
 });
 
-it("lets a handler sign off a payment that is blocked", async () => {
+it("lets the signed-in handler sign off a payment that is blocked", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) =>
+      Promise.resolve(authAnswer(url, init)),
+    ),
+  );
+  await signIn(emailOf(DANA), PASSWORD);
   let signedOff = false;
   const waiting = backend({
     status: "awaiting_sign_off",
@@ -319,13 +312,7 @@ it("lets a handler sign off a payment that is blocked", async () => {
     return (signedOff ? signed : waiting)(url);
   });
   await show(fetchMock);
-  const choices = screen
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-  expect(choices).toEqual(["Dana Whitfield", "Marcus Oyelaran"]);
-  fireEvent.change(screen.getByLabelText("Sign off as"), {
-    target: { value: "HND-02" },
-  });
+  expect(screen.getByText("Recorded as Dana Whitfield")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
   const posts = fetchMock.mock.calls.filter(
@@ -333,26 +320,46 @@ it("lets a handler sign off a payment that is blocked", async () => {
   );
   expect(posts).toHaveLength(1);
   expect(posts[0]?.[0]).toBe("/api/claims/CLM-1001/sign-off");
-  expect(posts[0]?.[1]?.body).toBe(JSON.stringify({ handler_id: "HND-02" }));
+  expect(posts[0]?.[1]?.body).toBeUndefined();
+  expect(posts[0]?.[1]?.headers).toEqual({
+    Authorization: `Bearer token-of-${emailOf(DANA)}`,
+  });
   expect(screen.getByText("In progress")).toBeDefined();
   expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull();
   expect(screen.getByText(/Signed off by Dana Whitfield/)).toBeDefined();
 });
 
-it("says so when a sign-off cannot be saved", async () => {
+it("tells a handler who may not sign off why they can't", async () => {
+  await show(
+    backend({
+      status: "awaiting_sign_off",
+      decision: { ...decision, payout: "1500.00" },
+    }),
+    MARCUS,
+  );
+  expect(
+    screen.getByText(
+      "Marcus Oyelaran can't sign off this payout: that takes a handler who can sign off payouts over the limit.",
+    ),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull();
+});
+
+it("gives the backend's reason when a sign-off is refused", async () => {
   const waiting = backend({
     status: "awaiting_sign_off",
     decision: { ...decision, payout: "1500.00" },
   });
+  const refusal = { detail: "Claim CLM-1001 is decided" };
   const fetchMock = vi.fn((url: string, init?: RequestInit) =>
     init?.method === "POST"
-      ? Promise.resolve(new Response("", { status: 409 }))
+      ? Promise.resolve(Response.json(refusal, { status: 409 }))
       : waiting(url),
   );
   await show(fetchMock);
   fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(screen.getByText("The sign-off could not be saved.")).toBeDefined();
+  expect(screen.getByText("Claim CLM-1001 is decided")).toBeDefined();
 });
 
 it("shows a declined claim with no payment", async () => {

@@ -36,6 +36,11 @@ def decision_rows() -> list[dict]:
     ]
 
 
+def handler_rows() -> list[dict]:
+    """The handlers, each email in lower case, as a sign-in is matched."""
+    return [{**h, "email": h["email"].lower()} for h in load_json("handlers.json")]
+
+
 def seed() -> None:
     """Replace everything in the database with the starting queue."""
     claims = rows("claim_id", load_json("claims.json"))
@@ -53,6 +58,7 @@ def seed() -> None:
         held_out = load_json("evals/held_out_claims.json")
         conn.execute(insert(schema.held_out_claims), rows("claim_id", held_out))
         conn.execute(insert(schema.handler_decisions), decision_rows())
+        conn.execute(insert(schema.handlers), handler_rows())
     print(f"Loaded {len(claims)} claims into {describe()}")
 
 

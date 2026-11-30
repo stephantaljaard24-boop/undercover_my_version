@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from functools import cache
 from pathlib import Path
 
@@ -71,8 +72,9 @@ def opening() -> CapacityLimiter:
         return limiter
 
 
-async def connection() -> AsyncIterator[Connection]:
-    """Open a connection for the length of one request.
+@asynccontextmanager
+async def borrowed() -> AsyncIterator[Connection]:
+    """Lend a connection for part of a request.
 
     Requests wait for a connection apart from the threads that run the routes. If
     they waited on those, a crowd would take every one, and the requests holding a
@@ -83,6 +85,12 @@ async def connection() -> AsyncIterator[Connection]:
         yield conn
     finally:
         await to_thread.run_sync(conn.close)
+
+
+async def connection() -> AsyncIterator[Connection]:
+    """Open a connection for the length of one request."""
+    async with borrowed() as conn:
+        yield conn
 
 
 def describe() -> str:

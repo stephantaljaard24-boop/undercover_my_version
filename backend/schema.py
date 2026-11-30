@@ -86,6 +86,16 @@ runs = Table(
     Column("set_name", Text),
     Column("tiny", Boolean),
 )
+handlers = Table(
+    "handlers",
+    metadata,
+    Column("handler_id", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("role", Text, nullable=False),
+    # Kept in lower case, as a sign-in is matched.
+    Column("email", Text, nullable=False, unique=True),
+    Column("can_approve_over_limit", Boolean, nullable=False),
+)
 sign_offs = Table(
     "sign_offs",
     metadata,

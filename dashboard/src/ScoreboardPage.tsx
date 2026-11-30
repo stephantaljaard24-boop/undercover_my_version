@@ -2,11 +2,15 @@ import {
   formatDateTime,
   MEASURES,
   RUN_STATUS_LABELS,
+  RUN_STATUS_TONES,
   setTitle,
 } from "./labels";
+import { Empty, LoadState } from "./LoadState";
+import { PageHeader } from "./PageHeader";
 import { fetchEvaluations } from "./runs";
 import type { Evaluation } from "./runs";
 import { StartEvaluation } from "./StartEvaluation";
+import { StatusPill } from "./StatusPill";
 import { usePolling } from "./usePolling";
 
 const SCOREBOARD_POLL_MS = 3000;
@@ -34,9 +38,9 @@ function EvaluationRow({ evaluation }: Readonly<{ evaluation: Evaluation }>) {
         </div>
       </td>
       <td>
-        <span className={`pill run-${evaluation.status}`}>
+        <StatusPill tone={RUN_STATUS_TONES[evaluation.status]}>
           {RUN_STATUS_LABELS[evaluation.status]}
-        </span>
+        </StatusPill>
       </td>
       {MEASURES.map((measure) => (
         <td key={measure.label} className="amount mono">
@@ -49,7 +53,7 @@ function EvaluationRow({ evaluation }: Readonly<{ evaluation: Evaluation }>) {
 
 function Evaluations({ evaluations }: Readonly<{ evaluations: Evaluation[] }>) {
   if (evaluations.length === 0)
-    return <p className="muted">No evaluations yet.</p>;
+    return <Empty>No evaluations yet. Start one above.</Empty>;
   return (
     <div className="scroll">
       <table className="panel queue scoreboard" aria-label="Evaluations">
@@ -75,22 +79,17 @@ function Evaluations({ evaluations }: Readonly<{ evaluations: Evaluation[] }>) {
 }
 
 export function ScoreboardPage() {
-  const { data, failed, reload } = usePolling(fetchEvaluations, keepPolling);
+  const { data, problem, reload } = usePolling(fetchEvaluations, keepPolling);
 
   return (
     <>
-      <h1>Scoreboard</h1>
-      <p className="muted">
-        How the agent does on claims our handlers have decided. An evaluation
-        works its own copies, so the queue stays as it is.
-      </p>
+      <PageHeader
+        title="Scoreboard"
+        purpose="How the agent does on claims our handlers have decided. An evaluation works its own copies, so the queue stays as it is."
+      />
       <StartEvaluation onStarted={reload} />
       {data === null ? (
-        <p className="muted">
-          {failed
-            ? "The evaluations could not be loaded."
-            : "Loading the evaluations."}
-        </p>
+        <LoadState what="the evaluations" problem={problem} />
       ) : (
         <Evaluations evaluations={data} />
       )}

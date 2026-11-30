@@ -11,9 +11,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from agent.undercover.backend import Backend
-from backend import rules
 from backend.db import engine
-from backend.store import claims
+from backend.store import claims, handlers
 
 
 class StubModel(GenericFakeChatModel):
@@ -125,7 +124,9 @@ def priced(reply: AIMessage, cost: float) -> AIMessage:
 def sign_off(claim_id):
     """A handler signs the claim off, which the dashboard does through the backend."""
     with engine().connect() as conn:
-        claims.add_sign_off(conn, claim_id, rules.signing_handler("HND-01"))
+        dana = handlers.by_email(conn, "dana.whitfield@undercover.example")
+        assert dana
+        claims.add_sign_off(conn, claim_id, dana)
 
 
 def script(*replies):

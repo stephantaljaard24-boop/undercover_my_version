@@ -10,6 +10,29 @@ export const STATUS_LABELS: Record<Status, string> = {
   needs_handler: "Left for a handler",
 };
 
+/** The brand's colors, which a status is shown in. */
+export type Tone = "green" | "marigold" | "coral" | "cerulean" | "raspberry";
+
+export const STATUS_TONES: Record<Status, Tone> = {
+  waiting: "green",
+  in_progress: "marigold",
+  awaiting_sign_off: "coral",
+  decided: "cerulean",
+  needs_handler: "raspberry",
+};
+
+export const RUN_STATUS_TONES: Record<RunStatus, Tone> = {
+  running: "marigold",
+  finished: "cerulean",
+  stopped: "raspberry",
+};
+
+export const VERDICT_TONES: Record<Verdict, Tone> = {
+  approve: "green",
+  refer: "marigold",
+  decline: "coral",
+};
+
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   running: "Running",
   finished: "Finished",

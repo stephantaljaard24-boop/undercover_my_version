@@ -9,12 +9,11 @@ from backend.models import (
     ClaimSummary,
     Decision,
     Failure,
-    HandlerChoice,
     PayoutCalculation,
     PayoutRequest,
     Step,
 )
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import ModelCall, WorkTime
 from backend.store import claims, runs
 
@@ -99,15 +98,15 @@ def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
 
 @router.post("/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
 def sign_off_claim(
-    claim_id: str, choice: HandlerChoice, tasks: BackgroundTasks, conn: Db
+    claim_id: str, handler: SignedIn, tasks: BackgroundTasks, conn: Db
 ) -> ClaimDetail:
     """Sign off a payout that is waiting for a handler, and tell the agent."""
+    rules.require_senior(handler, "sign off this payout")
     evaluation_id = claims.claim_row(conn, claim_id)["evaluation_id"]
     rules.require_queue_claim(claim_id, evaluation_id)
     claim = claims.claim_detail(conn, claim_id)
     if claim.sign_off is not None:
         return claim
-    handler = rules.signing_handler(choice.handler_id)
     rules.require_status(claim_id, claim.status, "awaiting_sign_off")
     claims.add_sign_off(conn, claim_id, handler)
     tasks.add_task(agent_service.notify_signed_off, claim_id)

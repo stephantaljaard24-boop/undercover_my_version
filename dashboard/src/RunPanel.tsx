@@ -5,10 +5,13 @@ import {
   formatDuration,
   formatTime,
   RUN_STATUS_LABELS,
+  RUN_STATUS_TONES,
   STATUS_LABELS,
+  STATUS_TONES,
 } from "./labels";
 import { formatCents } from "./money";
 import type { Dispatch, RunClaim, Summary } from "./runs";
+import { StatusPill } from "./StatusPill";
 import { Total } from "./Total";
 
 function ClaimList({
@@ -66,9 +69,9 @@ function ClaimRow({ claim }: Readonly<{ claim: RunClaim }>) {
         <ClaimLink claimId={claim.claim_id} />
       </td>
       <td>
-        <span className={`pill status-${claim.status}`}>
+        <StatusPill tone={STATUS_TONES[claim.status]}>
           {STATUS_LABELS[claim.status]}
-        </span>
+        </StatusPill>
       </td>
       <td>
         <DecisionBadge decision={claim.decision} payout={claim.payout} />
@@ -110,9 +113,9 @@ export function RunPanel({ run }: Readonly<{ run: Dispatch }>) {
     <section className="panel card run" aria-label="Current dispatch">
       <h2>
         Current dispatch{" "}
-        <span className={`pill run-${run.status}`}>
+        <StatusPill tone={RUN_STATUS_TONES[run.status]}>
           {RUN_STATUS_LABELS[run.status]}
-        </span>
+        </StatusPill>
       </h2>
       <p className="muted small">
         Claim agents at once: {run.agents}. Model: {run.model}, reasoning effort{" "}

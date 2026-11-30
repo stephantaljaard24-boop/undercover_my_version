@@ -4,8 +4,8 @@
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
 import { text } from "node:stream/consumers";
+import { AGENT_PORT } from "./stand-ins.ts";
 
-const PORT = 8003;
 const RESUME = /^\/api\/claims\/([^/]+)\/resume$/;
 const START = /^\/api\/(dispatches|evaluations)$/;
 const received: string[] = [];
@@ -33,4 +33,4 @@ createServer((request, response) => {
   } else {
     response.writeHead(200).end("ok");
   }
-}).listen(PORT, "127.0.0.1");
+}).listen(AGENT_PORT, "127.0.0.1");

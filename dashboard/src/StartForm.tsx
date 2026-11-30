@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
 import { AgentsField } from "./AgentsField";
 import { DEFAULT_AGENTS, isAgentCount } from "./runs";
+import { useAction } from "./useAction";
 
 /**
  * A form that starts a run with a chosen number of claim agents, and says why if
@@ -21,21 +22,11 @@ export function StartForm({
   children?: ReactNode;
 }>) {
   const [agents, setAgents] = useState(String(DEFAULT_AGENTS));
-  const [starting, setStarting] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { busy, problem, run } = useAction();
 
   function submit(event: SyntheticEvent) {
     event.preventDefault();
-    setStarting(true);
-    setProblem(null);
-    start(Number(agents))
-      .then(onStarted)
-      .catch((error: unknown) => {
-        setProblem(error instanceof Error ? error.message : String(error));
-      })
-      .finally(() => {
-        setStarting(false);
-      });
+    run(() => start(Number(agents)).then(onStarted));
   }
 
   return (
@@ -45,7 +36,7 @@ export function StartForm({
       <button
         className="button"
         type="submit"
-        disabled={starting || !isAgentCount(agents)}
+        disabled={busy || !isAgentCount(agents)}
       >
         {action}
       </button>

@@ -86,10 +86,6 @@ class Handler(BaseModel):
     can_approve_over_limit: bool
 
 
-class HandlerChoice(BaseModel):
-    handler_id: str
-
-
 class ClaimDetail(Claim):
     status: Status
     thread_id: str | None

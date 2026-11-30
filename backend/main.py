@@ -11,6 +11,7 @@ from backend.routes import (
     dispatches,
     documents,
     evaluations,
+    handlers,
     records,
     runs,
 )
@@ -26,7 +27,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
 
-for module in (claims, records, documents, runs, dispatches, evaluations):
+for module in (
+    claims,
+    records,
+    documents,
+    runs,
+    dispatches,
+    evaluations,
+    handlers,
+):
     app.include_router(module.router, prefix="/api")
 
 

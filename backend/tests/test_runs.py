@@ -3,6 +3,7 @@ import re
 import pytest
 
 from backend.seed import seed
+from backend.tests.stand_in_auth import signed_in
 from backend.tests.test_workflow import APPROVE, decide, pay, start, status
 
 SETTINGS = {"agents": 3, "model": "openai/gpt-6-luna", "effort": "low"}
@@ -204,7 +205,7 @@ def test_finishing_builds_the_summary_from_the_records(client):
     }
     assert run["run_milliseconds"] >= 0
     # Signed off later, the claim moves on and the summary stays as it was.
-    client.post(f"/api/claims/{ids[1]}/sign-off", json={"handler_id": "HND-01"})
+    client.post(f"/api/claims/{ids[1]}/sign-off", headers=signed_in())
     later = current(client)
     assert later["summary"] == run["summary"]
     assert later["claims"][1]["status"] == "in_progress"

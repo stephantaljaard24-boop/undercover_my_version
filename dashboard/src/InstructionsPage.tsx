@@ -1,4 +1,6 @@
 import { fetchInstructions } from "./api";
+import { LoadState } from "./LoadState";
+import { PageHeader } from "./PageHeader";
 import { usePolling } from "./usePolling";
 
 function loadOnce(): null {
@@ -6,23 +8,19 @@ function loadOnce(): null {
 }
 
 export function InstructionsPage() {
-  const { data: instructions, failed } = usePolling(
+  const { data: instructions, problem } = usePolling(
     fetchInstructions,
     loadOnce,
   );
 
   return (
     <>
-      <h1>Agent instructions</h1>
-      <p className="muted">
-        What the UnderCover Agent is told when it works a claim. Read only.
-      </p>
+      <PageHeader
+        title="Agent instructions"
+        purpose="What the UnderCover Agent is told when it works a claim. Read only."
+      />
       {instructions === null ? (
-        <p className="muted">
-          {failed
-            ? "The instructions could not be loaded."
-            : "Loading the instructions."}
-        </p>
+        <LoadState what="the instructions" problem={problem} />
       ) : (
         <>
           <h2>Working a claim</h2>

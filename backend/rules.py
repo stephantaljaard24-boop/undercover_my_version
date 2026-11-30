@@ -115,14 +115,19 @@ def payment_is_due(claim: ClaimDetail, amount: Decimal) -> bool:
     return claim.payment is None
 
 
-def signing_handler(handler_id: str) -> Handler:
-    """Return the handler, who must exist and be allowed to sign off a large payout."""
-    handlers = {h["handler_id"]: h for h in load_json("handlers.json")}
-    if handler_id not in handlers:
-        raise HTTPException(404, f"{handler_id} not found")
-    handler = Handler(**handlers[handler_id])
+def require_handler(handler: Handler | None, email: str) -> Handler:
+    """Return the handler who signed in, or raise a 403 for anyone else."""
+    if handler is None:
+        raise HTTPException(403, f"{email} isn't one of UnderCover's claims handlers")
+    return handler
+
+
+def require_senior(handler: Handler, action: str) -> None:
+    """Raise a 403 unless the handler can sign off a payout over the limit, which
+    it also takes to change the settings or the agent."""
     if not handler.can_approve_over_limit:
         raise HTTPException(
-            403, f"{handler.name} can't sign off a payout over the limit"
+            403,
+            f"{handler.name} can't {action}: that takes a handler who can sign off"
+            " payouts over the limit",
         )
-    return handler

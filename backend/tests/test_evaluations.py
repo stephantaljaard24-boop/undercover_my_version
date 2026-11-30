@@ -9,6 +9,7 @@ from sqlalchemy import func, select, update
 
 from backend import agent_service, db, schema
 from backend.agent_service import start_evaluation
+from backend.tests.stand_in_auth import signed_in
 from backend.tests.test_runs import create as create_dispatch
 from backend.tests.test_runs import finish, spend, stop
 from backend.tests.test_sign_off import sign_off
@@ -237,7 +238,7 @@ def test_starting_an_evaluation_asks_the_agent_and_writes_nothing(
     client, evaluations_started
 ):
     body = {"set_name": "held_out", "tiny": True, "agents": 5}
-    response = client.post("/api/evaluations", json=body)
+    response = client.post("/api/evaluations", json=body, headers=signed_in())
     assert (response.status_code, response.json()) == (202, body)
     assert evaluations_started == [("held_out", True, 5)]
     assert count(schema.runs) == 0
@@ -253,5 +254,8 @@ def test_the_agent_is_asked_with_the_set_and_n(client, monkeypatch):
     monkeypatch.setattr(agent_service, "start_evaluation", start_evaluation)
     monkeypatch.setattr(httpx, "post", post)
     body = {"set_name": "evaluation", "tiny": False, "agents": 25}
-    assert client.post("/api/evaluations", json=body).status_code == 202
+    assert (
+        client.post("/api/evaluations", json=body, headers=signed_in()).status_code
+        == 202
+    )
     assert asked == [("http://127.0.0.1:8002/api/evaluations", body)]

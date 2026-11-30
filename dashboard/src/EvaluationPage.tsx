@@ -7,10 +7,14 @@ import {
   formatDuration,
   MEASURES,
   RUN_STATUS_LABELS,
+  RUN_STATUS_TONES,
   setTitle,
 } from "./labels";
+import { LoadState } from "./LoadState";
+import { PageHeader } from "./PageHeader";
 import { fetchEvaluation } from "./runs";
 import type { EvaluationClaim, EvaluationDetail } from "./runs";
+import { StatusPill } from "./StatusPill";
 import { Total } from "./Total";
 import { usePolling } from "./usePolling";
 
@@ -30,7 +34,7 @@ function ClaimRow({ claim }: Readonly<{ claim: EvaluationClaim }>) {
           Copy of <span className="mono">{claim.original_id}</span>
         </div>
       </td>
-      <td>{claim.miss && <span className="pill miss-pill">Miss</span>}</td>
+      <td>{claim.miss && <StatusPill tone="raspberry">Miss</StatusPill>}</td>
       <td>
         <DecisionBadge
           decision={claim.handler_decision}
@@ -101,33 +105,26 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
 
 export function EvaluationPage({ runId }: Readonly<{ runId: string }>) {
   const load = useCallback(() => fetchEvaluation(runId), [runId]);
-  const { data, failed } = usePolling(load, pollDelay);
+  const { data, problem } = usePolling(load, pollDelay);
 
-  if (!data) {
-    return (
-      <p className="muted">
-        {failed
-          ? "The evaluation could not be loaded."
-          : "Loading the evaluation."}
-      </p>
-    );
-  }
+  if (!data) return <LoadState what="the evaluation" problem={problem} />;
 
   return (
     <>
       <p>
         <a href="#/scoreboard">Back to the scoreboard</a>
       </p>
-      <h1>
-        {setTitle(data)}{" "}
-        <span className={`pill run-${data.status}`}>
-          {RUN_STATUS_LABELS[data.status]}
-        </span>
-      </h1>
-      <p className="muted">
-        Started {formatDateTime(data.started_at)}. Claim agents at once:{" "}
-        {data.agents}. Model: {data.model}, reasoning effort {data.effort}.
-      </p>
+      <PageHeader
+        title={
+          <>
+            {setTitle(data)}{" "}
+            <StatusPill tone={RUN_STATUS_TONES[data.status]}>
+              {RUN_STATUS_LABELS[data.status]}
+            </StatusPill>
+          </>
+        }
+        purpose={`Started ${formatDateTime(data.started_at)}. Claim agents at once: ${String(data.agents)}. Model: ${data.model}, reasoning effort ${data.effort}.`}
+      />
       <Results evaluation={data} />
     </>
   );
