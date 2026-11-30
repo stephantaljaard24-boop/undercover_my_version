@@ -286,10 +286,10 @@ Stages: `first_evaluations`, `improving`, `change_waiting`, `evaluating`, `verdi
 
 **Success criteria**
 
-- [ ] Vitest: each stage, both kinds of proposal, a rejection without a reason (the button stays off), a kept and a rolled back round, a round with no version tried, the empty and error states, and the view of a handler who may not act.
-- [ ] Playwright: Dana Whitfield starts a round; the test plays the service through the API; Dana approves the proposal through the dialog; the page shows the approval, the verdict and the cost. The agent's stand-in records the decision as the service would. Marcus Oyelaran sees the same round with the reason Marcus can't act.
-- [ ] By the Playwright MCP server on local data: nothing moves between two refreshes of a working round (the same heights and positions).
-- [ ] `npm run check` passes.
+- [x] Vitest: each stage, both kinds of proposal, a rejection without a reason (the button stays off), a kept and a rolled back round, a round with no version tried, the empty and error states, and the view of a handler who may not act. (`ImprovementPage.test.tsx`)
+- [x] Playwright: Dana Whitfield starts a round; the test plays the service through the API; Dana approves the proposal through the dialog; the page shows the approval, the verdict and the cost. The agent's stand-in records the decision as the service would. Marcus Oyelaran sees the same round with the reason Marcus can't act. (`e2e/improvement.spec.ts`)
+- [x] By the Playwright MCP server on local data: nothing moves between two refreshes of a working round (the same heights and positions). (done on a local database with the stand-ins: 32 elements kept their size and place while the count went from 1 to 2 of 3 and the cost rose)
+- [x] `npm run check` passes. (102 vitest and 28 Playwright tests, and the Python checks at the commit)
 
 ## Phase 6: the look of the whole dashboard, the documents and the live runs
 

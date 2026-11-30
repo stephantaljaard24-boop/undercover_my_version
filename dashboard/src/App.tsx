@@ -3,6 +3,7 @@ import type { Handler } from "./api";
 import { ClaimPage } from "./ClaimPage";
 import { ConfigurationPage } from "./ConfigurationPage";
 import { EvaluationPage } from "./EvaluationPage";
+import { ImprovementPage } from "./ImprovementPage";
 import { LoadState } from "./LoadState";
 import { MeContext } from "./me";
 import { QueuePage } from "./QueuePage";
@@ -23,6 +24,7 @@ const SECTIONS: { label: string; href: string; pages: Route["page"][] }[] = [
     href: "#/scoreboard",
     pages: ["scoreboard", "evaluation"],
   },
+  { label: "Improvement", href: "#/improvement", pages: ["improvement"] },
   {
     label: "Configuration",
     href: "#/configuration",
@@ -89,6 +91,8 @@ function Page({ route }: Readonly<{ route: Route }>) {
       return <ConfigurationPage version={route.version} />;
     case "settings":
       return <SettingsPage />;
+    case "improvement":
+      return <ImprovementPage />;
     case "scoreboard":
       return <ScoreboardPage />;
     case "evaluation":

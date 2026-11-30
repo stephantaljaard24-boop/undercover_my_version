@@ -203,3 +203,36 @@ input:disabled {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--stripe);
+  resize: vertical;
+}
+
+textarea:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+.round-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.button.small {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.button[aria-pressed="true"] {
+  color: var(--midnight);
+  background: var(--sea-green);
+}

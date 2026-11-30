@@ -158,3 +158,17 @@
 .queue tbody tr[aria-current="true"] {
   background: color-mix(in srgb, var(--sea-green) 18%, var(--panel));
 }
+
+.scores {
+  max-width: 560px;
+}
+
+.rounds th,
+.rounds td {
+  padding: 10px 10px;
+  font-size: 13px;
+}
+
+.rounds tbody tr {
+  position: static;
+}

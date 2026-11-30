@@ -14,6 +14,8 @@ test("the configuration page shows version 1", async ({ page }) => {
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("table", { name: "Versions" }).getByRole("row"),
-  ).toHaveCount(2);
+    page
+      .getByRole("table", { name: "Versions" })
+      .getByRole("row", { name: /Version 1/ }),
+  ).toContainText("Current");
 });

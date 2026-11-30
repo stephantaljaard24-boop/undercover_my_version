@@ -19,6 +19,7 @@ const first = {
   based_on: null,
   standing: "current",
   changed: [],
+  held_out: null,
 };
 
 const second = {
@@ -32,6 +33,13 @@ const second = {
   based_on: 1,
   standing: "rolled_back",
   changed: ["instructions", "effort"],
+  held_out: {
+    runs: 2,
+    accuracy: "0.8800",
+    grade: "1.40",
+    cost_per_claim: "0.002100",
+    seconds_per_claim: "64.0",
+  },
 };
 
 const diff = {
@@ -73,7 +81,12 @@ it("shows the current version and every version with its status", async () => {
   expect(within(row).getByText("Rolled back")).toBeDefined();
   expect(within(row).getByText("Instructions, Reasoning effort")).toBeDefined();
   expect(within(row).getByText("Approved by Dana Whitfield")).toBeDefined();
-  expect(within(row).getByText("No round has scored it.")).toBeDefined();
+  expect(row.textContent).toContain("Accuracy 88%");
+  expect(row.textContent).toContain("Grade 1.40");
+  expect(row.textContent).toContain("Cost $0.002100");
+  expect(row.textContent).toContain("Time 64.0 s");
+  const first = within(table).getByRole("row", { name: /Version 1/ });
+  expect(within(first).getByText("No round has scored it.")).toBeDefined();
   expect(
     await screen.findByText("Version 1 is the first, so it changed nothing"),
   ).toBeDefined();

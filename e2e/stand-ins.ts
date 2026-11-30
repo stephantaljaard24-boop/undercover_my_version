@@ -1,5 +1,7 @@
 // Where the end-to-end tests' stand-ins listen, and what signs a handler in.
 export const AGENT_PORT = 8003;
+/** The tests' own backend. */
+export const API = "http://127.0.0.1:8001/api";
 export const AUTH_PORT = 8004;
 export const JUDGE_PORT = 8006;
 export const AUTH = `http://127.0.0.1:${String(AUTH_PORT)}`;

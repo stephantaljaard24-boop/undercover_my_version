@@ -1,7 +1,8 @@
 import type { SectionRead, Status, Verdict } from "./api";
 import { formatCents } from "./money";
+import type { Stage } from "./rounds";
 import type { Evaluation, Measures, RunStatus, SetName } from "./runs";
-import type { Part, Standing } from "./versions";
+import type { Part, Scores, Standing } from "./versions";
 
 export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting",
@@ -53,6 +54,56 @@ export const PART_LABELS: Record<Part, string> = {
   model: "Model",
   effort: "Reasoning effort",
 };
+
+export const STAGE_LABELS: Record<Stage, string> = {
+  first_evaluations: "First evaluations",
+  improving: "Improver working",
+  change_waiting: "Change waiting for approval",
+  evaluating: "Evaluations",
+  verdict: "Verdict",
+  recipe_waiting: "Recipe waiting for approval",
+  finished: "Finished",
+  stopped: "Stopped",
+};
+
+export const STAGE_TONES: Record<Stage, Tone> = {
+  first_evaluations: "marigold",
+  improving: "marigold",
+  change_waiting: "coral",
+  evaluating: "marigold",
+  verdict: "marigold",
+  recipe_waiting: "coral",
+  finished: "cerulean",
+  stopped: "raspberry",
+};
+
+/** A version's scores, in the order they are compared. */
+export const SCORE_MEASURES: {
+  label: string;
+  short: string;
+  value: (scores: Scores) => string;
+}[] = [
+  {
+    label: "Accuracy",
+    short: "Accuracy",
+    value: (s) => formatShare(s.accuracy),
+  },
+  {
+    label: "Judge's grade",
+    short: "Grade",
+    value: (s) => s.grade ?? "none",
+  },
+  {
+    label: "Cost per claim",
+    short: "Cost",
+    value: (s) => formatCost(s.cost_per_claim),
+  },
+  {
+    label: "Time per claim",
+    short: "Time",
+    value: (s) => `${s.seconds_per_claim} s`,
+  },
+];
 
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   running: "Running",

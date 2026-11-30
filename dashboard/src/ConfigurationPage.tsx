@@ -3,6 +3,7 @@ import { DiffView } from "./DiffView";
 import {
   formatDateTime,
   PART_LABELS,
+  SCORE_MEASURES,
   STANDING_LABELS,
   STANDING_TONES,
 } from "./labels";
@@ -11,7 +12,7 @@ import { PageHeader } from "./PageHeader";
 import { StatusPill } from "./StatusPill";
 import { usePolling } from "./usePolling";
 import { fetchVersionDiff, fetchVersions } from "./versions";
-import type { Version, VersionDiff } from "./versions";
+import type { Scores, Version, VersionDiff } from "./versions";
 
 const VERSIONS_POLL_MS = 5000;
 
@@ -49,6 +50,21 @@ function Current({ version }: Readonly<{ version: Version }>) {
   );
 }
 
+function HeldOut({ scores }: Readonly<{ scores: Scores | null }>) {
+  if (scores === null)
+    return <span className="muted">No round has scored it.</span>;
+  return (
+    <ul className="plain small">
+      {SCORE_MEASURES.map((measure) => (
+        <li key={measure.label} className="nowrap">
+          <span className="muted">{measure.short} </span>
+          <span className="mono">{measure.value(scores)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function VersionRow({
   version,
   selected,
@@ -70,7 +86,9 @@ function VersionRow({
       </td>
       <td>{version.changed.map((part) => PART_LABELS[part]).join(", ")}</td>
       <td>{version.reason}</td>
-      <td className="muted">No round has scored it.</td>
+      <td>
+        <HeldOut scores={version.held_out} />
+      </td>
       <td className="small">
         <div>{version.proposed_by && `Proposed by ${version.proposed_by}`}</div>
         <div>{version.approved_by && `Approved by ${version.approved_by}`}</div>

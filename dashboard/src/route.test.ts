@@ -17,6 +17,7 @@ it("finds the page for a hash", () => {
     version: 2,
   });
   expect(routeOf("#/settings")).toEqual({ page: "settings" });
+  expect(routeOf("#/improvement")).toEqual({ page: "improvement" });
   expect(routeOf("#/scoreboard")).toEqual({ page: "scoreboard" });
   expect(routeOf("#/evaluations/evaluation-1a2b3c4d")).toEqual({
     page: "evaluation",

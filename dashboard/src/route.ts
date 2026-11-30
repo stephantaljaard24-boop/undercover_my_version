@@ -5,6 +5,7 @@ export type Route =
   | { page: "claim"; claimId: string }
   | { page: "configuration"; version: number | null }
   | { page: "settings" }
+  | { page: "improvement" }
   | { page: "scoreboard" }
   | { page: "evaluation"; runId: string };
 
@@ -22,6 +23,7 @@ export function routeOf(hash: string): Route {
     return { page: "configuration", version };
   }
   if (hash === "#/settings") return { page: "settings" };
+  if (hash === "#/improvement") return { page: "improvement" };
   if (hash === "#/scoreboard") return { page: "scoreboard" };
   return { page: "queue" };
 }

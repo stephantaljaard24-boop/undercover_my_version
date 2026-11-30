@@ -183,6 +183,18 @@ function shown(field: Field, value: string): string {
   return value;
 }
 
+/** A round's margins, in words, such as "accuracy 10%". */
+export const marginsInWords = {
+  share: (value: string) => `${shiftPoint(value, 2)}%`,
+  margins: (margins: Record<Measure, string>) =>
+    [
+      `accuracy ${shiftPoint(margins.accuracy, 2)} points`,
+      `grade ${margins.grade}`,
+      `cost ${shiftPoint(margins.cost_per_claim, 2)}%`,
+      `time ${shiftPoint(margins.seconds_per_claim, 2)}%`,
+    ].join(", "),
+};
+
 /** Each setting that differs, in words, such as "Approval limit: ... to ...". */
 export function changesBetween(before: Settings, after: Settings): string[] {
   const [old, updated] = [typedOf(before), typedOf(after)];

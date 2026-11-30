@@ -1,7 +1,5 @@
 import type { Page } from "@playwright/test";
-import { AGENT_PORT, AUTH, PASSWORD } from "./stand-ins";
-
-const API = "http://127.0.0.1:8001/api";
+import { AGENT_PORT, API, AUTH, PASSWORD } from "./stand-ins";
 
 function emailOf(name: string): string {
   return `${name}@undercover.example`;
@@ -95,6 +93,10 @@ export async function createEvaluation(
   setName: "evaluation" | "held_out",
   tiny: boolean,
   agents: number,
+  round: { roundId: string | null; version: number } = {
+    roundId: null,
+    version: 1,
+  },
 ): Promise<{ runId: string; claimIds: string[] }> {
   const response = await fetch(`${API}/runs/evaluations`, {
     method: "POST",
@@ -102,9 +104,9 @@ export async function createEvaluation(
     body: JSON.stringify({
       set_name: setName,
       tiny,
-      round_id: null,
+      round_id: round.roundId,
       agents,
-      version: 1,
+      version: round.version,
       model: "a-made-up-model",
       effort: "low",
     }),
@@ -196,4 +198,52 @@ export async function toldToTheAgent(): Promise<string[]> {
 export async function startsReceived(): Promise<unknown[]> {
   const response = await fetch(`${AGENT}/starts`);
   return (await response.json()) as unknown[];
+}
+
+/** Record something about a round, as the agent's service does. */
+export async function recordInRound(
+  roundId: string,
+  path: string,
+  body?: object,
+): Promise<unknown> {
+  const response = await fetch(`${API}/runs/rounds/${roundId}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
+  return response.json();
+}
+
+export async function latestRound(): Promise<{ round_id: string }> {
+  const response = await fetch(`${API}/rounds`);
+  const latest = ((await response.json()) as { round_id: string }[]).at(0);
+  if (!latest) throw new Error("There is no round");
+  return latest;
+}
+
+/** Run the evaluations the round plans, with one made-up answer on every claim. */
+export async function runRoundEvaluations(
+  roundId: string,
+  purpose: "first" | "version",
+  answer: "decline" | "refer",
+): Promise<void> {
+  const plan = (await recordInRound(roundId, "plan", { purpose })) as {
+    configuration: { version: number };
+    sets: ("evaluation" | "held_out")[];
+  };
+  for (const setName of plan.sets) {
+    const { runId, claimIds } = await createEvaluation(setName, false, 25, {
+      roundId,
+      version: plan.configuration.version,
+    });
+    await Promise.all(
+      claimIds.map(async (claimId) => {
+        await startClaim(claimId);
+        await decide(claimId, answer, "0.00");
+        await recordUsage(claimId, runId, "0.0001", 1000);
+      }),
+    );
+    await finishRun(runId);
+  }
 }
