@@ -1,7 +1,9 @@
 // Where the end-to-end tests' stand-ins listen, and what signs a handler in.
 export const AGENT_PORT = 8003;
 export const AUTH_PORT = 8004;
+export const JUDGE_PORT = 8006;
 export const AUTH = `http://127.0.0.1:${String(AUTH_PORT)}`;
+export const JUDGE = `http://127.0.0.1:${String(JUDGE_PORT)}`;
 export const PASSWORD = "an-e2e-password";
 /** The browser's saved sign-in as Dana Whitfield, which the specs start with. */
 export const DANA_SIGNED_IN = "e2e/.auth/dana.json";

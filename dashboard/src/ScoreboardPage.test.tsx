@@ -17,6 +17,7 @@ const measures = {
   cost_per_claim: "0.000600",
   milliseconds_per_claim: 9400,
   run_milliseconds: 83_000,
+  grade: "1.50",
 };
 
 const finished = {
@@ -28,8 +29,10 @@ const finished = {
   agents: 25,
   model: "openai/gpt-6-luna",
   effort: "low",
+  version: 1,
   started_at: "2026-11-26T10:15:30Z",
   measures,
+  judge_cost: "0.000500",
 };
 
 const running = {
@@ -88,6 +91,7 @@ it("lists each evaluation with its settings and every measure", async () => {
   expect(headers.slice(2)).toEqual([
     "Decision accuracy",
     "Accuracy",
+    "Judge's grade",
     "Cost of mistakes",
     "Straight-through",
     "Cost per claim",
@@ -98,11 +102,12 @@ it("lists each evaluation with its settings and every measure", async () => {
     .getAllByRole("cell")
     .map((cell) => cell.textContent);
   expect(cells[0]).toContain("Claims: 25. Agents at once: 25.");
-  expect(cells[0]).toContain("openai/gpt-6-luna, effort low");
+  expect(cells[0]).toContain("Version 1: openai/gpt-6-luna, effort low");
   expect(cells.slice(1)).toEqual([
     "Finished",
     "84%",
     "76%",
+    "1.50",
     "$2,752.01",
     "80%",
     "$0.000600",

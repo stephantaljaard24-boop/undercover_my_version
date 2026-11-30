@@ -13,7 +13,7 @@ import {
 import { LoadState } from "./LoadState";
 import { PageHeader } from "./PageHeader";
 import { fetchEvaluation } from "./runs";
-import type { EvaluationClaim, EvaluationDetail } from "./runs";
+import type { ClaimGrade, EvaluationClaim, EvaluationDetail } from "./runs";
 import { StatusPill } from "./StatusPill";
 import { Total } from "./Total";
 import { usePolling } from "./usePolling";
@@ -25,7 +25,38 @@ function pollDelay({ status }: EvaluationDetail): number | null {
   return status === "running" ? WORKING_POLL_MS : null;
 }
 
-function ClaimRow({ claim }: Readonly<{ claim: EvaluationClaim }>) {
+function yesOrNo(check: boolean): string {
+  return check ? "Yes" : "No";
+}
+
+/** The judge's grade and its two checks, or that there is none once ended. */
+function GradeCells({
+  grade,
+  ended,
+}: Readonly<{ grade: ClaimGrade | null; ended: boolean }>) {
+  if (grade === null)
+    return (
+      <>
+        <td className="muted">{ended && "Not graded"}</td>
+        <td />
+        <td />
+      </>
+    );
+  return (
+    <>
+      <td className="nowrap mono">
+        {grade.letter} {grade.grade}
+      </td>
+      <td>{yesOrNo(grade.same_grounds)}</td>
+      <td>{yesOrNo(grade.same_section)}</td>
+    </>
+  );
+}
+
+function ClaimRow({
+  claim,
+  ended,
+}: Readonly<{ claim: EvaluationClaim; ended: boolean }>) {
   return (
     <tr className={claim.miss ? "miss" : undefined}>
       <td className="nowrap">
@@ -49,6 +80,7 @@ function ClaimRow({ claim }: Readonly<{ claim: EvaluationClaim }>) {
         )}
       </td>
       <td>{claim.explanation}</td>
+      <GradeCells grade={claim.grade} ended={ended} />
       <td className="amount mono">{formatDuration(claim.milliseconds)}</td>
       <td className="amount mono">{formatCost(claim.cost)}</td>
     </tr>
@@ -70,6 +102,10 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
                 value={measure.value(measures)}
               />
             ))}
+            <Total
+              label="Judge's cost"
+              value={formatCost(evaluation.judge_cost)}
+            />
           </dl>
         ) : (
           <p className="muted">The measures appear when the evaluation ends.</p>
@@ -88,13 +124,20 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
               <th>Handler</th>
               <th>Agent</th>
               <th>Agent&apos;s reason</th>
+              <th>Grade</th>
+              <th>Same grounds</th>
+              <th>Same section</th>
               <th className="amount">Time</th>
               <th className="amount">Cost</th>
             </tr>
           </thead>
           <tbody>
             {claims.map((claim) => (
-              <ClaimRow key={claim.claim_id} claim={claim} />
+              <ClaimRow
+                key={claim.claim_id}
+                claim={claim}
+                ended={evaluation.status !== "running"}
+              />
             ))}
           </tbody>
         </table>
@@ -123,7 +166,7 @@ export function EvaluationPage({ runId }: Readonly<{ runId: string }>) {
             </StatusPill>
           </>
         }
-        purpose={`Started ${formatDateTime(data.started_at)}. Claim agents at once: ${String(data.agents)}. Model: ${data.model}, reasoning effort ${data.effort}.`}
+        purpose={`Started ${formatDateTime(data.started_at)}. Claim agents at once: ${String(data.agents)}. Version ${String(data.version)}, model ${data.model}, reasoning effort ${data.effort}.`}
       />
       <Results evaluation={data} />
     </>

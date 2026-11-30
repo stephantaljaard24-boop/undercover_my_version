@@ -27,7 +27,7 @@ DECISIONS = {
 
 
 def decision_rows() -> list[dict]:
-    """What an evaluation is scored against: each set's decisions and payouts."""
+    """What an evaluation is scored and graded against: each set's decisions."""
     return [
         {
             "set_name": set_name,
@@ -35,6 +35,8 @@ def decision_rows() -> list[dict]:
             "decision": decided["decision"],
             "payout": str(decided["payout"]),
             "tiny": decided["tiny"],
+            "reason": decided["reason"],
+            "reference": decided["reference"],
         }
         for set_name, file in DECISIONS.items()
         for decided in load_json(file)

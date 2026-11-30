@@ -196,15 +196,15 @@ Every operation keeps an `operation_id`, a one-line docstring and no optional in
 
 **Success criteria**
 
-- [ ] The letter is the most likely level: score 1.6 with probabilities 0.1, 0.5, 0.1 and 0.3 reads C, not B.
-- [ ] An undecided claim is graded F with no call. Grades of 3 and 1 beside an ungraded claim average 2.00. An evaluation with no graded claim has no grade.
-- [ ] Against a local stand-in, the real client sends the three questions to `JUDGE_URL`, gives up after 10 seconds, calls once only, and finishing 25 slow claims stays under 20 seconds with them all not graded.
-- [ ] While an evaluation is being graded, other requests are answered: no connection is held during the calls.
-- [ ] The judge's cost is on the evaluation and not in its cost per claim.
-- [ ] No operation the claim agent calls returns a reason or a reference.
-- [ ] Playwright: with the judge's stand-in, a finished evaluation shows its average grade, each claim's grade and the checks.
-- [ ] The new `backend/tests/openapi.json` is saved.
-- [ ] `npm run check` passes.
+- [x] The letter is the most likely level: score 1.6 with probabilities 0.1, 0.5, 0.1 and 0.3 reads C, not B. (`test_judge.py`)
+- [x] An undecided claim is graded F with no call. Grades of 3 and 1 beside an ungraded claim average 2.00. An evaluation with no graded claim has no grade. (`test_judge.py`)
+- [x] Against a local stand-in, the real client sends the three questions to `JUDGE_URL`, gives up after 10 seconds, calls once only, and finishing 25 slow claims stays under 20 seconds with them all not graded. (`test_judge.py`, against `backend/tests/stand_in_judge.py`; the run took 10 to 20 seconds)
+- [x] While an evaluation is being graded, other requests are answered: no connection is held during the calls. (`test_judge.py`: no connection is open as each call reaches the judge, and a read made during the calls is answered)
+- [x] The judge's cost is on the evaluation and not in its cost per claim. (`test_judge.py`)
+- [x] No operation the claim agent calls returns a reason or a reference. (`test_judge.py` searches the replies for every reason)
+- [x] Playwright: with the judge's stand-in, a finished evaluation shows its average grade, each claim's grade and the checks. (`e2e/scoreboard.spec.ts`, with the stand-in on port 8006 (Windows holds 8005 here))
+- [x] The new `backend/tests/openapi.json` is saved.
+- [x] `npm run check` passes. (80 vitest and 27 Playwright tests, and the Python checks at the commit)
 
 ## Phase 4: the improver
 

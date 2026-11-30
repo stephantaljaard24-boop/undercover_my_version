@@ -121,6 +121,16 @@ export interface Measures {
   cost_per_claim: string;
   milliseconds_per_claim: number;
   run_milliseconds: number | null;
+  /** The judge's average grade, from "0.00" to "3.00", or null with none. */
+  grade: string | null;
+}
+
+/** The judge's grade of the agent's explanation on a claim. */
+export interface ClaimGrade {
+  letter: "F" | "C" | "B" | "A";
+  grade: string;
+  same_grounds: boolean;
+  same_section: boolean;
 }
 
 export interface Evaluation {
@@ -129,11 +139,15 @@ export interface Evaluation {
   agents: number;
   model: string;
   effort: string;
+  /** The version of the configuration its claim agents worked with. */
+  version: number;
   started_at: string;
   set_name: SetName;
   tiny: boolean;
   claim_count: number;
   measures: Measures | null;
+  /** The judge's cost in dollars, apart from the claim agent's. */
+  judge_cost: string;
 }
 
 /** A copy's answer beside the handlers' decision on the claim it came from. */
@@ -144,6 +158,8 @@ export interface EvaluationClaim extends RunClaim {
   handler_payout: number;
   /** True when the answer is not right, and null while there is none. */
   miss: boolean | null;
+  /** Null until the evaluation ends, or when the judge gave no grade. */
+  grade: ClaimGrade | null;
 }
 
 export interface EvaluationDetail extends Evaluation {

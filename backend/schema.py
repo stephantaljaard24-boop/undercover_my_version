@@ -191,4 +191,19 @@ handler_decisions = Table(
     Column("decision", Text, nullable=False),
     Column("payout", Text, nullable=False),
     Column("tiny", Boolean, nullable=False),
+    # Why the handler decided so, and the part of the policy it rests on.
+    Column("reason", Text, nullable=False),
+    Column("reference", Text, nullable=False),
+)
+# The judge's grade of a claim of an evaluation. A claim with none was not graded.
+grades = Table(
+    "grades",
+    metadata,
+    Column("claim_id", Text, primary_key=True),
+    Column("run_id", Text, nullable=False),
+    Column("letter", Text, nullable=False),
+    Column("grade", Text, nullable=False),
+    Column("same_grounds", Text, nullable=False),
+    Column("same_section", Text, nullable=False),
+    Column("cost", Text, nullable=False),
 )

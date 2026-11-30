@@ -99,12 +99,14 @@ def evaluation(conn: Connection, run_id: str) -> EvaluationRun:
 
 
 def copy_notes(conn: Connection, run_id: str) -> dict[str, CopyNote]:
-    """For each copy of an evaluation, its original and the agent's explanation."""
+    """For each copy of an evaluation, its original and the agent's decision."""
     query = (
         select(
             run_claims.c.claim_id,
             run_claims.c.original_id,
+            decisions.c.decision,
             decisions.c.explanation,
+            decisions.c.policy_section,
         )
         .select_from(
             run_claims.outerjoin(
@@ -127,10 +129,13 @@ def set_claims(conn: Connection, run_id: str, claim_ids: list[str]) -> None:
         write(conn, *statements)
 
 
-def finish_run(conn: Connection, run_id: str, summary: Summary | None) -> None:
+def finish_run(
+    conn: Connection, run_id: str, summary: Summary | None, *also: Executable
+) -> None:
+    """Finish a run, in one transaction with whatever else its end records."""
     text = summary.model_dump_json() if summary else None
     values = {"status": "finished", "finished_at": now(), "summary": text}
-    write(conn, update(runs).where(runs.c.run_id == run_id).values(**values))
+    write(conn, update(runs).where(runs.c.run_id == run_id).values(**values), *also)
 
 
 def stop_running_runs(conn: Connection) -> list[str]:

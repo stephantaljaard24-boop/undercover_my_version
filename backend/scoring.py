@@ -57,6 +57,7 @@ def measures(claims: list[EvaluationClaim], run_milliseconds: int | None) -> Mea
     def share(matching: int) -> Decimal:
         return Decimal(matching) / count
 
+    graded = [claim.grade.grade for claim in claims if claim.grade]
     return Measures(
         decision_accuracy=share(sum(a.decision == e.decision for a, e in pairs)),
         accuracy=share(sum(is_right(a, e) for a, e in pairs)),
@@ -65,4 +66,5 @@ def measures(claims: list[EvaluationClaim], run_milliseconds: int | None) -> Mea
         cost_per_claim=total_cost(claims) / count,
         milliseconds_per_claim=round(total_milliseconds(claims) / count),
         run_milliseconds=run_milliseconds,
+        grade=sum(graded, Decimal(0)) / len(graded) if graded else None,
     )

@@ -204,6 +204,41 @@
         "title": "ClaimDetail",
         "type": "object"
       },
+      "ClaimGrade": {
+        "description": "The judge's grade of a claim's explanation.",
+        "properties": {
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          },
+          "letter": {
+            "enum": [
+              "F",
+              "C",
+              "B",
+              "A"
+            ],
+            "title": "Letter",
+            "type": "string"
+          },
+          "same_grounds": {
+            "title": "Same Grounds",
+            "type": "boolean"
+          },
+          "same_section": {
+            "title": "Same Section",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "letter",
+          "grade",
+          "same_grounds",
+          "same_section"
+        ],
+        "title": "ClaimGrade",
+        "type": "object"
+      },
       "ClaimSummary": {
         "properties": {
           "amount_claimed": {
@@ -590,6 +625,10 @@
             ],
             "title": "Finished At"
           },
+          "judge_cost": {
+            "title": "Judge Cost",
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "dispatch",
@@ -660,7 +699,8 @@
           "set_name",
           "tiny",
           "claim_count",
-          "measures"
+          "measures",
+          "judge_cost"
         ],
         "title": "Evaluation",
         "type": "object"
@@ -702,6 +742,16 @@
               }
             ],
             "title": "Explanation"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimGrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "handler_decision": {
             "enum": [
@@ -782,7 +832,8 @@
           "explanation",
           "handler_decision",
           "handler_payout",
-          "miss"
+          "miss",
+          "grade"
         ],
         "title": "EvaluationClaim",
         "type": "object"
@@ -819,6 +870,10 @@
               }
             ],
             "title": "Finished At"
+          },
+          "judge_cost": {
+            "title": "Judge Cost",
+            "type": "string"
           },
           "kind": {
             "enum": [
@@ -891,6 +946,7 @@
           "tiny",
           "claim_count",
           "measures",
+          "judge_cost",
           "claims"
         ],
         "title": "EvaluationDetail",
@@ -1210,6 +1266,17 @@
             "title": "Decision Accuracy",
             "type": "string"
           },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
           "milliseconds_per_claim": {
             "title": "Milliseconds Per Claim",
             "type": "integer"
@@ -1237,7 +1304,8 @@
           "straight_through",
           "cost_per_claim",
           "milliseconds_per_claim",
-          "run_milliseconds"
+          "run_milliseconds",
+          "grade"
         ],
         "title": "Measures",
         "type": "object"
@@ -3931,7 +3999,7 @@
     },
     "/api/runs/{run_id}/finish": {
       "post": {
-        "description": "Finish a running run, and build a dispatch's summary from its records.",
+        "description": "Finish a running run, grading an evaluation and summarizing a dispatch.",
         "operationId": "finish_run",
         "parameters": [
           {

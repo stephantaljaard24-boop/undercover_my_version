@@ -12,6 +12,7 @@ from backend.models import Money, Status, Verdict
 MAX_AGENTS = 25
 MICRODOLLAR = Decimal("0.000001")
 TEN_THOUSANDTH = Decimal("0.0001")
+HUNDREDTH = Decimal("0.01")
 
 Count = Annotated[int, Field(ge=0)]
 Agents = Annotated[int, Field(ge=1, le=MAX_AGENTS)]
@@ -24,6 +25,11 @@ Cost = Annotated[
 Share = Annotated[
     Decimal,
     PlainSerializer(lambda d: str(d.quantize(TEN_THOUSANDTH)), return_type=str),
+]
+# A grade from the judge, or an average of grades, sent to two places.
+Score = Annotated[
+    Decimal,
+    PlainSerializer(lambda d: str(d.quantize(HUNDREDTH)), return_type=str),
 ]
 # The labelled sets an evaluation can copy.
 SetName = Literal["evaluation", "held_out"]
@@ -105,11 +111,13 @@ class EvaluationRun(Run):
 
 
 class HandlerDecision(BaseModel):
-    """The handlers' decision on a claim of a labelled set."""
+    """The handlers' decision on a claim of a labelled set, with why."""
 
     claim_id: str
     decision: Verdict
     payout: Decimal
+    reason: str
+    reference: str
 
 
 class Copy(BaseModel):
@@ -121,11 +129,24 @@ class Copy(BaseModel):
 
 
 class CopyNote(BaseModel):
-    """Which claim a copy was made from, and why the agent decided as it did."""
+    """Which claim a copy was made from, and what the agent decided and why."""
 
     claim_id: str
     original_id: str
+    decision: Verdict | None
     explanation: str | None
+    policy_section: str | None
+
+
+class ClaimGrade(BaseModel):
+    """The judge's grade of a claim's explanation."""
+
+    letter: Literal["F", "C", "B", "A"]
+    # From 0 for F to 3 for A.
+    grade: Score
+    # Whether the agent gave the same grounds and the same section: yes from 0.5.
+    same_grounds: bool
+    same_section: bool
 
 
 class RunClaim(BaseModel):
@@ -177,6 +198,8 @@ class Measures(BaseModel):
     cost_per_claim: Cost
     milliseconds_per_claim: int
     run_milliseconds: int | None
+    # The average over the claims the judge graded, or None when it graded none.
+    grade: Score | None
 
 
 class EvaluationClaim(RunClaim):
@@ -188,6 +211,7 @@ class EvaluationClaim(RunClaim):
     handler_payout: Money
     # True when the answer is not right. None while there is no answer yet.
     miss: bool | None
+    grade: ClaimGrade | None
 
 
 class Evaluation(EvaluationRun):
@@ -195,6 +219,8 @@ class Evaluation(EvaluationRun):
 
     claim_count: int
     measures: Measures | None
+    # What the judge cost, kept apart from the claim agent's cost.
+    judge_cost: Cost
 
 
 class EvaluationDetail(Evaluation):

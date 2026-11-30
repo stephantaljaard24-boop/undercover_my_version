@@ -48,7 +48,9 @@ test("the scoreboard shows an evaluation and opens to its claims", async ({
     .getByRole("table", { name: "Evaluations" })
     .getByRole("row", { name: /Evaluation set, tiny/ });
   await expect(row).toContainText("Finished");
-  await expect(row).toContainText("a-made-up-model");
+  await expect(row).toContainText("Version 1: a-made-up-model");
+  // Three answers graded 2 by the judge's stand-in, and two undecided F grades.
+  await expect(row).toContainText("1.20");
   // Two of the five are not referrals.
   await expect(row).toContainText("40%");
   await expect(row).toContainText("$0.000100");
@@ -61,6 +63,14 @@ test("the scoreboard shows an evaluation and opens to its claims", async ({
     results.getByRole("row", { name: new RegExp(declined) }),
   ).toContainText("Declined");
   await expect(results.getByText("Not decided")).toHaveCount(2);
+  const graded = results.getByRole("row", { name: new RegExp(declined) });
+  await expect(graded.getByRole("cell").nth(5)).toHaveText("B 2.00");
+  await expect(graded.getByRole("cell").nth(6)).toHaveText("Yes");
+  await expect(graded.getByRole("cell").nth(7)).toHaveText("No");
+  await expect(results.getByText("F 0.00")).toHaveCount(2);
+  const measures = page.getByRole("region", { name: "Measures" });
+  await expect(measures).toContainText("Judge's grade1.20");
+  await expect(measures).toContainText("Judge's cost$0.000060");
   await expect(page.getByText(/Misses: \d of 5\./)).toBeVisible();
 
   await results.getByRole("link", { name: held }).click();

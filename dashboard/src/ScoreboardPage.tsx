@@ -34,7 +34,8 @@ function EvaluationRow({ evaluation }: Readonly<{ evaluation: Evaluation }>) {
           Claims: {evaluation.claim_count}. Agents at once: {evaluation.agents}.
         </div>
         <div className="muted small">
-          {evaluation.model}, effort {evaluation.effort}
+          Version {evaluation.version}: {evaluation.model}, effort{" "}
+          {evaluation.effort}
         </div>
       </td>
       <td>

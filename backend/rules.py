@@ -12,6 +12,8 @@ from backend.run_models import Copy, Run, RunKind
 from backend.version_models import PARTS, Part, Standing, Version
 
 MAX_ATTEMPTS = 2
+# The judge's checks are shown as yes from this probability.
+YES_FROM = Decimal("0.5")
 
 
 def require_status(claim_id: str, status: str, expected: Status) -> None:

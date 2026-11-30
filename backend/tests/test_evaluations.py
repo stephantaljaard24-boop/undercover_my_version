@@ -172,6 +172,8 @@ def test_the_measures_match_figures_worked_out_by_hand(client):
         "straight_through": "0.8000",
         "cost_per_claim": "0.000600",
         "milliseconds_per_claim": 1000,
+        # Four answers graded 2 by the judge's stand-in, and an F for the fifth.
+        "grade": "1.60",
     }
     assert [claim["miss"] for claim in detail["claims"]] == [
         False,
@@ -213,6 +215,7 @@ def test_a_stopped_evaluation_counts_undecided_claims_as_referrals(client):
         "cost_per_claim": "0.000000",
         "milliseconds_per_claim": 0,
         "run_milliseconds": None,
+        "grade": None,
     }
 
 

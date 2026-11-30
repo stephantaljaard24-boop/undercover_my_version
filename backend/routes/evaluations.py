@@ -1,12 +1,15 @@
 """Evaluations: copies of a labelled set, worked by the agent and scored against the
 handlers' decisions."""
 
+from decimal import Decimal
+
 from fastapi import APIRouter
 from sqlalchemy import Connection
 
-from backend import agent_service, rules, scoring
+from backend import agent_service, judge, rules, scoring
 from backend.routes.dependencies import Db, SignedIn
 from backend.run_models import (
+    ClaimGrade,
     Evaluation,
     EvaluationClaim,
     EvaluationDetail,
@@ -16,7 +19,7 @@ from backend.run_models import (
     NewEvaluation,
     NewEvaluationRun,
 )
-from backend.store import answers, claims, runs, versions
+from backend.store import answers, claims, grades, runs, versions
 
 router = APIRouter()
 
@@ -45,10 +48,22 @@ def start_evaluation(start: EvaluationStart, _: SignedIn) -> EvaluationStart:
     return start
 
 
+def grade_of(judgement: judge.Judgement | None) -> ClaimGrade | None:
+    if judgement is None:
+        return None
+    return ClaimGrade(
+        letter=judgement.letter,
+        grade=judgement.grade,
+        same_grounds=judgement.same_grounds >= rules.YES_FROM,
+        same_section=judgement.same_section >= rules.YES_FROM,
+    )
+
+
 def detail(conn: Connection, run: EvaluationRun) -> EvaluationDetail:
     """An evaluation scored claim by claim, with its measures once it has ended."""
     handlers = {d.claim_id: d for d in answers.decisions(conn, run.set_name, run.tiny)}
     notes = runs.copy_notes(conn, run.run_id)
+    judged = grades.of_run(conn, run.run_id)
     ended = run.status != "running"
     scored = []
     for claim in runs.run_claims_of(conn, run.run_id):
@@ -65,6 +80,7 @@ def detail(conn: Connection, run: EvaluationRun) -> EvaluationDetail:
                 handler_decision=handler.decision,
                 handler_payout=handler.payout,
                 miss=not scoring.is_right(answer, expected) if known else None,
+                grade=grade_of(judged.get(claim.claim_id)),
             )
         )
     run_time = rules.run_milliseconds(run)
@@ -72,6 +88,7 @@ def detail(conn: Connection, run: EvaluationRun) -> EvaluationDetail:
         **dict(run),
         claim_count=len(scored),
         measures=scoring.measures(scored, run_time) if ended else None,
+        judge_cost=sum((j.cost for j in judged.values()), Decimal(0)),
         claims=scored,
     )
 

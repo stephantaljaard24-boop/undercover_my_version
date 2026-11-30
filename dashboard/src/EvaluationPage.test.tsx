@@ -15,6 +15,12 @@ const claim = {
   started_at: "2026-11-26T10:15:30Z",
   cost: "0.000532",
   milliseconds: 4200,
+  grade: {
+    letter: "B",
+    grade: "2.02",
+    same_grounds: true,
+    same_section: false,
+  },
 };
 
 const evaluation = {
@@ -35,7 +41,10 @@ const evaluation = {
     cost_per_claim: "0.000200",
     milliseconds_per_claim: 1400,
     run_milliseconds: 6000,
+    grade: "1.50",
   },
+  judge_cost: "0.000040",
+  version: 1,
   claims: [
     claim,
     {
@@ -56,6 +65,7 @@ const evaluation = {
       explanation: null,
       handler_payout: "99.00",
       miss: true,
+      grade: null,
     },
   ],
 };
@@ -91,7 +101,9 @@ it("shows the evaluation, its settings and its measures", async () => {
     "Held-out set, tiny Finished",
   );
   expect(
-    screen.getByText(/Claim agents at once: 5\. Model: openai\/gpt-6-luna/),
+    screen.getByText(
+      /Claim agents at once: 5\. Version 1, model openai\/gpt-6-luna/,
+    ),
   ).toBeDefined();
   const measures = within(screen.getByRole("region", { name: "Measures" }));
   const figure = (label: string) =>
@@ -99,6 +111,19 @@ it("shows the evaluation, its settings and its measures", async () => {
   expect(figure("Decision accuracy")).toBe("67%");
   expect(figure("Cost of mistakes")).toBe("$1,550.00");
   expect(figure("Run time")).toBe("6.0 s");
+  expect(figure("Judge's grade")).toBe("1.50");
+  expect(figure("Judge's cost")).toBe("$0.000040");
+});
+
+it("shows each claim's grade with its two checks", async () => {
+  await show(evaluation);
+  const cells = (name: RegExp) =>
+    row(name)
+      .getAllByRole("cell")
+      .slice(5, 8)
+      .map((cell) => cell.textContent);
+  expect(cells(/CLM-0a1b2c3d/)).toEqual(["B 2.02", "Yes", "No"]);
+  expect(cells(/CLM-2c3d4e5f/)).toEqual(["Not graded", "", ""]);
 });
 
 it("puts the handler's answer beside the agent's and marks the misses", async () => {
