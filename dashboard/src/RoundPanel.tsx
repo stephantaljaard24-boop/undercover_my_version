@@ -12,7 +12,7 @@ import { NotAllowed } from "./NotAllowed";
 import { isOpen, startRound, stopRound } from "./rounds";
 import type { Round, Stage } from "./rounds";
 import { ScoresTable } from "./ScoresTable";
-import { marginsInWords } from "./settingFields";
+import { limitsByMeasure } from "./settingFields";
 import { StatusPill } from "./StatusPill";
 import { Total } from "./Total";
 import { useAction } from "./useAction";
@@ -29,25 +29,47 @@ const STEPS: Stage[] = [
 // The stages that count their three evaluations as they start.
 const COUNTED: Stage[] = ["first_evaluations", "evaluating"];
 
+/** Whether an ended round got through a stage, from what it recorded. */
+function wasDone(round: Round, stage: Stage): boolean {
+  const decided = (kind: "change" | "recipe") =>
+    round.proposals.some((one) => one.kind === kind && one.approved !== null);
+  if (stage === "change_waiting") return decided("change");
+  if (stage === "recipe_waiting") return decided("recipe");
+  if (stage === "evaluating" || stage === "verdict") return round.kept !== null;
+  return round.stage === "finished" || round.proposals.length > 0;
+}
+
+/** What a stage says under its name: done, being worked, or still to come. */
+function stateOf(round: Round, stage: Stage): string {
+  if (stage === round.stage) {
+    if (!isOpen(round)) return "";
+    if (!COUNTED.includes(stage)) return "Now";
+    return `Now: ${String(Math.max(round.progress, 1))} of 3`;
+  }
+  if (isOpen(round)) {
+    // The end is not among the steps, and is always still to come.
+    const at = STEPS.indexOf(stage);
+    return at !== -1 && at < STEPS.indexOf(round.stage) ? "Done" : "Next";
+  }
+  return wasDone(round, stage) ? "Done" : "Not done";
+}
+
 /** Where a round is, among the stages it can be at. */
 function Stages({ round }: Readonly<{ round: Round }>) {
   const end: Stage = round.stage === "stopped" ? "stopped" : "finished";
   const steps = [...STEPS, end];
   return (
     <ol className="stages" aria-label="Where the round is">
-      {steps.map((stage) => {
-        const current = stage === round.stage;
-        const counted = current && COUNTED.includes(stage);
-        return (
-          <li key={stage} aria-current={current ? "step" : undefined}>
-            <span>{STAGE_LABELS[stage]}</span>
-            {/* Always there, so that nothing moves as the count arrives. */}
-            <span className="stage-count mono">
-              {counted && `${String(Math.max(round.progress, 1))} of 3`}
-            </span>
-          </li>
-        );
-      })}
+      {steps.map((stage) => (
+        <li
+          key={stage}
+          aria-current={stage === round.stage ? "step" : undefined}
+        >
+          <span>{STAGE_LABELS[stage]}</span>
+          {/* Always there, so that nothing moves as it changes. */}
+          <span className="stage-state">{stateOf(round, stage)}</span>
+        </li>
+      ))}
     </ol>
   );
 }
@@ -104,6 +126,7 @@ function Stop({
         <ConfirmDialog
           title="Stop this round?"
           action="Stop"
+          danger
           busy={busy}
           problem={problem}
           onCancel={() => {
@@ -137,7 +160,7 @@ function Facts({ round }: Readonly<{ round: Round }>) {
   return (
     <dl className="totals">
       <Total
-        label="Cost so far"
+        label={isOpen(round) ? "Cost so far" : "Cost"}
         value={`${formatCost(round.cost)} of ${formatCents(settings.round_limit)}`}
       />
       <Total label="Recipe" value={`Version ${String(round.recipe_version)}`} />
@@ -151,14 +174,29 @@ function Facts({ round }: Readonly<{ round: Round }>) {
   );
 }
 
-function Objectives({ round }: Readonly<{ round: Round }>) {
-  const { floors, noise, tolerance } = round.settings;
+/** The rule the round's new version is judged by. */
+function Limits({ round }: Readonly<{ round: Round }>) {
   return (
-    <p className="muted small">
-      Floors: accuracy {marginsInWords.share(floors.accuracy)}, grade{" "}
-      {floors.grade}. Noise: {marginsInWords.margins(noise)}. Tolerance:{" "}
-      {marginsInWords.margins(tolerance)}.
-    </p>
+    <table className="grid limits" aria-label="The round's rule">
+      <thead>
+        <tr>
+          <th>Measure</th>
+          <th className="amount">Floor</th>
+          <th className="amount">Noise</th>
+          <th className="amount">Tolerance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {limitsByMeasure(round.settings).map((row) => (
+          <tr key={row.name}>
+            <td>{row.name}</td>
+            <td className="amount mono">{row.floor}</td>
+            <td className="amount mono">{row.noise}</td>
+            <td className="amount mono">{row.tolerance}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -196,7 +234,7 @@ function Latest({ round }: Readonly<{ round: Round }>) {
       </p>
       <Stages round={round} />
       <Facts round={round} />
-      <Objectives round={round} />
+      <Limits round={round} />
       <Verdict round={round} />
     </>
   );

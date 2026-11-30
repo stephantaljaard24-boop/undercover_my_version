@@ -101,7 +101,7 @@ export const SCORE_MEASURES: {
   {
     label: "Time per claim",
     short: "Time",
-    value: (s) => `${s.seconds_per_claim} s`,
+    value: (s) => formatDuration(Number(s.seconds_per_claim) * 1000),
   },
 ];
 

@@ -44,13 +44,19 @@ function AppearanceChoice() {
   );
 }
 
+/** A price to at least three decimals, so that the prices line up. */
+function price(dollars: string): string {
+  const [whole = "", fraction = ""] = dollars.split(".");
+  return `$${whole}.${fraction.padEnd(3, "0")}`;
+}
+
 function Models({ models }: Readonly<{ models: AllowedModel[] }>) {
   return (
     <section className="panel card">
       <h2>Models the claim agent may use</h2>
       <p className="muted small">
-        Set in data/models.json. They can&apos;t be changed here. Prices are in
-        dollars for a million tokens.
+        The platform team sets these in data/models.json. Prices are in dollars
+        for a million tokens.
       </p>
       <table className="grid" aria-label="Models allowed">
         <thead>
@@ -66,8 +72,8 @@ function Models({ models }: Readonly<{ models: AllowedModel[] }>) {
             <tr key={model.model}>
               <td className="mono">{model.model}</td>
               <td>{model.efforts.join(", ")}</td>
-              <td className="amount mono">${model.input_price}</td>
-              <td className="amount mono">${model.output_price}</td>
+              <td className="amount mono">{price(model.input_price)}</td>
+              <td className="amount mono">{price(model.output_price)}</td>
             </tr>
           ))}
         </tbody>
@@ -95,7 +101,7 @@ function History({ history }: Readonly<{ history: SettingsChange[] }>) {
             return (
               <tr key={change.changed_at}>
                 <td className="nowrap">{formatDateTime(change.changed_at)}</td>
-                <td className="nowrap">{change.changed_by ?? "Nobody"}</td>
+                <td className="nowrap">{change.changed_by ?? "Setup"}</td>
                 <td>
                   {before
                     ? changesBetween(before.settings, change.settings).join(

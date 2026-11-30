@@ -67,7 +67,7 @@ export function QueuePage() {
             <th>Submitted</th>
             <th className="amount">Claimed</th>
             <th>Status</th>
-            <th>Decision</th>
+            <th>Decision and payout</th>
           </tr>
         </thead>
         <tbody>

@@ -33,13 +33,13 @@ function HeldOut({ round }: Readonly<{ round: Round }>) {
   const { before, after } = round;
   if (!before || !after) return <span className="muted">Not compared</span>;
   return (
-    <ul className="plain">
+    <ul className="figures before-after">
       {SCORE_MEASURES.map((measure) => (
-        <li key={measure.label} className="nowrap">
+        <li key={measure.label}>
           <span className="muted">{measure.short} </span>
-          <span className="mono">
-            {measure.value(before)} to {measure.value(after)}
-          </span>
+          <span className="mono">{measure.value(before)} </span>
+          <span className="muted">to </span>
+          <span className="mono">{measure.value(after)}</span>
         </li>
       ))}
     </ul>
@@ -63,15 +63,26 @@ function Outcome({ round }: Readonly<{ round: Round }>) {
   );
 }
 
-const KINDS = { change: "change", recipe: "recipe" } as const;
+const PROPOSED = { change: "a change", recipe: "a new recipe" } as const;
 
-function decided(proposal: Proposal): string {
-  const what = `${KINDS[proposal.kind]} ${String(proposal.number)}`;
-  if (proposal.approved === null) return `Waiting on ${what}`;
+/** A decision in words: who took it, on what, what it saved, when and why. */
+function Decided({ proposal }: Readonly<{ proposal: Proposal }>) {
+  const what = PROPOSED[proposal.kind];
+  if (proposal.approved === null) return <>Waiting on {what}</>;
   const verb = proposal.approved ? "approved" : "rejected";
-  const when = proposal.decided_at ? formatDateTime(proposal.decided_at) : "";
-  const reason = proposal.rejection ? `: ${proposal.rejection}` : "";
-  return `${String(proposal.decided_by)} ${verb} ${what}, ${when}${reason}`;
+  const saved =
+    proposal.saved === null
+      ? ""
+      : ` (saved as version ${String(proposal.saved)})`;
+  return (
+    <>
+      <div>{`${String(proposal.decided_by)} ${verb} ${what}${saved}`}</div>
+      {proposal.decided_at && (
+        <div className="muted small">{formatDateTime(proposal.decided_at)}</div>
+      )}
+      {proposal.rejection && <div>Reason: {proposal.rejection}</div>}
+    </>
+  );
 }
 
 function RoundRow({ round }: Readonly<{ round: Round }>) {
@@ -84,20 +95,22 @@ function RoundRow({ round }: Readonly<{ round: Round }>) {
           Recipe version {round.recipe_version}
         </div>
       </td>
-      <td>
+      <td className="tried">
         <VersionTried round={round} />
+        <div className="reason">{triedChange(round)?.reason}</div>
       </td>
-      <td>{triedChange(round)?.reason}</td>
       <td>
         <HeldOut round={round} />
       </td>
       <td>
         <Outcome round={round} />
       </td>
-      <td>
+      <td className="decisions">
         <ul className="plain">
           {round.proposals.map((proposal) => (
-            <li key={proposal.number}>{decided(proposal)}</li>
+            <li key={proposal.number}>
+              <Decided proposal={proposal} />
+            </li>
           ))}
         </ul>
       </td>
@@ -110,12 +123,11 @@ function RoundRow({ round }: Readonly<{ round: Round }>) {
 export function RoundsTable({ rounds }: Readonly<{ rounds: Round[] }>) {
   return (
     <div className="scroll">
-      <table className="panel queue rounds" aria-label="Rounds">
+      <table className="queue rounds" aria-label="Rounds">
         <thead>
           <tr>
             <th>Round</th>
-            <th>Version tried</th>
-            <th>Improver&apos;s reason</th>
+            <th>Version tried and the improver&apos;s reason</th>
             <th>Held-out, before to after</th>
             <th>Verdict</th>
             <th>Decisions</th>

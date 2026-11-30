@@ -37,6 +37,7 @@ function DispatchSummary({ summary }: Readonly<{ summary: Summary }>) {
   return (
     <section className="summary" aria-label="Summary">
       <h3>Summary</h3>
+      <p className="muted">As it stood when the dispatch finished.</p>
       <p>
         {summary.approved} approved, {summary.declined} declined,{" "}
         {summary.referred} referred.
@@ -57,7 +58,6 @@ function DispatchSummary({ summary }: Readonly<{ summary: Summary }>) {
       <ClaimList title="Left for a handler" claimIds={summary.needs_handler} />
       <ClaimList title="Still in progress" claimIds={summary.in_progress} />
       <ClaimList title="Still waiting" claimIds={summary.waiting} />
-      <p className="muted small">As it stood when the dispatch finished.</p>
     </section>
   );
 }
@@ -92,7 +92,7 @@ function RunClaims({ claims }: Readonly<{ claims: RunClaim[] }>) {
         <tr>
           <th>Claim</th>
           <th>Status</th>
-          <th>Decision</th>
+          <th>Decision and payout</th>
           <th>Started</th>
           <th className="amount">Time</th>
           <th className="amount">Cost</th>
@@ -118,8 +118,9 @@ export function RunPanel({ run }: Readonly<{ run: Dispatch }>) {
         </StatusPill>
       </h2>
       <p className="muted small">
-        Claim agents at once: {run.agents}. Model: {run.model}, reasoning effort{" "}
-        {run.effort}.
+        Claim agents at once: {run.agents}. Model:{" "}
+        <span className="mono">{run.model}</span>, reasoning effort {run.effort}
+        .
       </p>
       <dl className="totals">
         <Total label="Model cost" value={formatCost(run.cost)} />

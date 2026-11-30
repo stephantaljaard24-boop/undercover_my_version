@@ -85,9 +85,9 @@ it("shows every setting, the models allowed and who changed what", async () => {
   expect(input("Spending limit for each round").value).toBe("0.50");
   const allowed = screen.getByRole("table", { name: "Models allowed" });
   expect(within(allowed).getByText("none, low, medium")).toBeDefined();
-  expect(within(allowed).getByText("$0.5")).toBeDefined();
+  expect(within(allowed).getByText("$0.500")).toBeDefined();
   expect(screen.getByText("The starting settings")).toBeDefined();
-  expect(screen.getByText("Nobody")).toBeDefined();
+  expect(screen.getByText("Setup")).toBeDefined();
 });
 
 it("asks before it saves, and records the change", async () => {
@@ -166,7 +166,7 @@ it("tells a handler who may not change the settings why", async () => {
   await show(backend(), MARCUS);
   expect(input("Approval limit").disabled).toBe(true);
   expect(
-    screen.getByText(/Marcus Oyelaran can't change the settings/),
+    screen.getByText(/You can't change the settings: .* Ask one of them/),
   ).toBeDefined();
   expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
 });

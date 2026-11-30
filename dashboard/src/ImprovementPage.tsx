@@ -1,4 +1,4 @@
-import { Empty, LoadState } from "./LoadState";
+import { LoadState } from "./LoadState";
 import { PageHeader } from "./PageHeader";
 import { ProposalPanel } from "./ProposalPanel";
 import { RecipeHistory } from "./RecipeHistory";
@@ -52,12 +52,16 @@ export function ImprovementPage() {
             />
           )}
           <ScoreChart versions={data.versions} floors={data.floors} />
-          <h2>Rounds</h2>
-          {data.rounds.length === 0 ? (
-            <Empty>No rounds yet. Each one you start is recorded here.</Empty>
-          ) : (
-            <RoundsTable rounds={data.rounds} />
-          )}
+          <section className="panel card">
+            <h2>Rounds</h2>
+            {data.rounds.length === 0 ? (
+              <p className="muted">
+                No rounds yet. Each one you start is recorded here.
+              </p>
+            ) : (
+              <RoundsTable rounds={data.rounds} />
+            )}
+          </section>
           <RecipeHistory recipes={data.recipes} />
         </>
       ) : (

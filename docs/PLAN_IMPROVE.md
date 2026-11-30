@@ -301,15 +301,15 @@ Stages: `first_evaluations`, `improving`, `change_waiting`, `evaluating`, `verdi
 
 **Success criteria**
 
-- [ ] Signed in as Dana Whitfield, two rounds run from the Improvement page: the first proposal rejected with a reason, the next approved, and the rest approved. Each shows on the page as it happens, then its scores before and after, verdict and cost. If the improver proposes nothing more, I report that and add no run.
-- [ ] The Configuration page shows the versions and their diffs.
-- [ ] Langfuse's API finds each round's improver traces in one session.
-- [ ] I report how far version 1's two held-out runs differed on accuracy, grade, cost and time, beside the noise and tolerance.
-- [ ] A dispatch at 25 runs on the current version. Marcus Oyelaran can't sign off its held payout or change a setting; Dana Whitfield signs it off and it is paid.
-- [ ] Screenshots of every page (sign-in, queue, claim, Scoreboard, evaluation, Improvement, Configuration, Settings) in light and dark mode at 1366 by 768. A fresh subagent reviews them once, as a senior product designer would, against `docs/BRAND.md` and point 8 of the brief, and I fix what it finds.
-- [ ] I report what the live runs spent, which should be under $1.
-- [ ] The documents describe the product as it is, `docs/STATUS.md` included.
-- [ ] `npm run check` passes with `.env` moved out of the way, then put back unchanged.
+- [x] Signed in as Dana Whitfield, two rounds run from the Improvement page: the first proposal rejected with a reason, the next approved, and the rest approved. Each shows on the page as it happens, then its scores before and after, verdict and cost. If the improver proposes nothing more, I report that and add no run. (done on November 30: Dana rejected the first proposal as too long, with a reason, approved the shorter one that followed and everything after. Round 1 rolled version 2 back, with no measure past its noise, for $0.2916; round 2 kept version 3, cost per claim down 15.1%, for $0.1346)
+- [x] The Configuration page shows the versions and their diffs. (versions 1 to 3 with their statuses and held-out scores, and the diffs of 2 and 3)
+- [x] Langfuse's API finds each round's improver traces in one session. (`round-81795610` with 4 traces and `round-c5bad951` with 3, each in one session named for the round, and their claims tagged with it)
+- [x] I report how far version 1's two held-out runs differed on accuracy, grade, cost and time, beside the noise and tolerance. (8 points of accuracy against a noise of 10 and a tolerance of 10; 0.08 of a grade against 0.15 and 0.15; 0.6% of cost against 15% and 100%; 1.6% of time against 15% and 25%)
+- [x] A dispatch at 25 runs on the current version. Marcus Oyelaran can't sign off its held payout or change a setting; Dana Whitfield signs it off and it is paid. (25 claims on version 3 in 2 minutes 23 seconds, 3 payouts held. Marcus was told why and got a 403 for both; Dana signed off `CLM-1003` for $3,750.00 and the page showed it paid after 5.8 seconds)
+- [x] Screenshots of every page (sign-in, queue, claim, Scoreboard, evaluation, Improvement, Configuration, Settings) in light and dark mode at 1366 by 768. A fresh subagent reviews them once, as a senior product designer would, against `docs/BRAND.md` and point 8 of the brief, and I fix what it finds. (the review gave 30 findings and one in the CSS, all fixed except one: the agent's own step "Paid $3750.00." keeps its figure, since it comes from the claim graph, which the brief leaves as it is. The dark, loading, empty, failed and waiting-proposal states it hadn't seen I checked afterwards, with the replies stood in by Playwright)
+- [x] I report what the live runs spent, which should be under $1. ($0.4738: $0.4636 for the claim agents, $0.0036 for the improver and $0.0066 for the judge, matching the OpenRouter key's usage for the day)
+- [x] The documents describe the product as it is, `docs/STATUS.md` included.
+- [x] `npm run check` passes with `.env` moved out of the way, then put back unchanged. (453 Python tests at 99% coverage, 111 vitest and 28 Playwright tests, and `.env` put back with the same checksum. A first run found an end-to-end test still reading the columns the review moved, and a rerun found another at its 30 second limit; that one now sends fewer writes, with the limit unchanged)
 
 ## Phase 7: review
 

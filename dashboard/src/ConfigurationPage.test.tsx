@@ -75,16 +75,16 @@ it("shows the current version and every version with its status", async () => {
     name: "Current version",
   });
   expect(within(current).getByText("Decide the claim.")).toBeDefined();
-  expect(within(current).getByText("Nobody: it was seeded")).toBeDefined();
+  expect(within(current).getByText("Starting version")).toBeDefined();
   const table = screen.getByRole("table", { name: "Versions" });
   const row = within(table).getByRole("row", { name: /Version 2/ });
   expect(within(row).getByText("Rolled back")).toBeDefined();
   expect(within(row).getByText("Instructions, Reasoning effort")).toBeDefined();
-  expect(within(row).getByText("Approved by Dana Whitfield")).toBeDefined();
+  expect(within(row).getByText("Dana Whitfield approved it")).toBeDefined();
   expect(row.textContent).toContain("Accuracy 88%");
   expect(row.textContent).toContain("Grade 1.40");
   expect(row.textContent).toContain("Cost $0.002100");
-  expect(row.textContent).toContain("Time 64.0 s");
+  expect(row.textContent).toContain("Time 1 min 4 s");
   const first = within(table).getByRole("row", { name: /Version 1/ });
   expect(within(first).getByText("No round has scored it.")).toBeDefined();
   expect(

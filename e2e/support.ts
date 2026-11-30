@@ -241,9 +241,12 @@ export async function runRoundEvaluations(
       claimIds.map(async (claimId) => {
         await startClaim(claimId);
         await decide(claimId, answer, "0.00");
-        await recordUsage(claimId, runId, "0.0001", 1000);
       }),
     );
+    // 25 claims' use at $0.0001 each, recorded once: hundreds of writes to
+    // SQLite one after another take most of a test's time.
+    const [first] = claimIds;
+    if (first) await recordUsage(first, runId, "0.0025", 25_000);
     await finishRun(runId);
   }
 }

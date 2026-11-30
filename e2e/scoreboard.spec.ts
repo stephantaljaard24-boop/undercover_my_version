@@ -64,9 +64,9 @@ test("the scoreboard shows an evaluation and opens to its claims", async ({
   ).toContainText("Declined");
   await expect(results.getByText("Not decided")).toHaveCount(2);
   const graded = results.getByRole("row", { name: new RegExp(declined) });
-  await expect(graded.getByRole("cell").nth(5)).toHaveText("B 2.00");
-  await expect(graded.getByRole("cell").nth(6)).toHaveText("Yes");
-  await expect(graded.getByRole("cell").nth(7)).toHaveText("No");
+  await expect(graded.getByRole("cell").nth(4)).toHaveText("B 2.00");
+  await expect(graded.getByRole("cell").nth(5)).toHaveText("Yes");
+  await expect(graded.getByRole("cell").nth(6)).toHaveText("No");
   await expect(results.getByText("F 0.00")).toHaveCount(2);
   const measures = page.getByRole("region", { name: "Measures" });
   await expect(measures).toContainText("Judge's grade, of 31.20");

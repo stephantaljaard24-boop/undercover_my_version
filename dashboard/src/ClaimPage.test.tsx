@@ -339,7 +339,7 @@ it("tells a handler who may not sign off why they can't", async () => {
   );
   expect(
     screen.getByText(
-      "Marcus Oyelaran can't sign off this payout: that takes a handler who can sign off payouts over the limit.",
+      "You can't sign off this payout: that takes a handler who can sign off payouts over the limit. Ask one of them.",
     ),
   ).toBeDefined();
   expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull();

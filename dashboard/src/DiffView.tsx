@@ -1,3 +1,4 @@
+import { changedWords, replacements } from "./diffWords";
 import type { DiffLine } from "./versions";
 
 const MARKS: Record<DiffLine["change"], { sign: string; word: string }> = {
@@ -6,7 +7,26 @@ const MARKS: Record<DiffLine["change"], { sign: string; word: string }> = {
   same: { sign: "", word: "" },
 };
 
-function Line({ line }: Readonly<{ line: DiffLine }>) {
+/** A line's text, with what differs from the line it replaced marked. */
+function Text({
+  text,
+  other,
+}: Readonly<{ text: string; other: string | undefined }>) {
+  if (other === undefined) return <>{text}</>;
+  const [before, changed, after] = changedWords(text, other);
+  return (
+    <>
+      {before}
+      {changed && <mark>{changed}</mark>}
+      {after}
+    </>
+  );
+}
+
+function Line({
+  line,
+  other,
+}: Readonly<{ line: DiffLine; other: string | undefined }>) {
   const { sign, word } = MARKS[line.change];
   return (
     <li className={line.change}>
@@ -15,7 +35,7 @@ function Line({ line }: Readonly<{ line: DiffLine }>) {
       </span>
       <span>
         {word && <span className="visually-hidden">{word} </span>}
-        {line.text}
+        <Text text={line.text} other={other} />
       </span>
     </li>
   );
@@ -28,6 +48,7 @@ export function DiffView({
 }: Readonly<{ lines: DiffLine[]; label: string }>) {
   const count = (change: DiffLine["change"]) =>
     lines.filter((line) => line.change === change).length;
+  const replaced = replacements(lines);
   return (
     <>
       <p className="diff-key small">
@@ -38,7 +59,7 @@ export function DiffView({
         {lines
           .map((line, id) => ({ ...line, id }))
           .map((line) => (
-            <Line key={line.id} line={line} />
+            <Line key={line.id} line={line} other={replaced.get(line.id)} />
           ))}
       </ol>
     </>

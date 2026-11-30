@@ -47,7 +47,9 @@ test("Dana starts a round and approves a change the improver proposes", async ({
   await expect(verdict).toContainText("Rolled back");
   await expect(verdict).toContainText("It missed the objectives");
   const rounds = page.getByRole("table", { name: "Rounds" });
-  await expect(rounds).toContainText("Dana Whitfield approved change 1");
+  await expect(rounds).toContainText(
+    "Dana Whitfield approved a change (saved as version 2)",
+  );
   // 150 claims at $0.0001, with their grades.
   await expect(round).toContainText(/Cost so far\$0\.01\d{4} of \$/);
   await expect(
@@ -60,11 +62,9 @@ test("Dana starts a round and approves a change the improver proposes", async ({
   const marcus = await other.newPage();
   await marcus.goto("/#/improvement");
   await signInOnThePage(marcus, "marcus.oyelaran");
-  await expect(
-    marcus.getByText(/Marcus Oyelaran can't stop this round/),
-  ).toBeVisible();
+  await expect(marcus.getByText(/You can't stop this round/)).toBeVisible();
   await expect(marcus.getByRole("table", { name: "Rounds" })).toContainText(
-    "Dana Whitfield approved change 1",
+    "Dana Whitfield approved a change",
   );
   await other.close();
   await recordInRound(roundId, "finish", { reason: "The test is done." });

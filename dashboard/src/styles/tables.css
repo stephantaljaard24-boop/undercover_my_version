@@ -8,9 +8,21 @@
 
 .queue th,
 .queue td {
-  padding: 12px 16px;
+  padding: 10px 12px;
+  font-size: 14px;
   text-align: left;
   vertical-align: top;
+}
+
+/* A table's text starts where a card's does. */
+.queue th:first-child,
+.queue td:first-child {
+  padding-left: 24px;
+}
+
+.queue th:last-child,
+.queue td:last-child {
+  padding-right: 24px;
 }
 
 .queue th {
@@ -27,7 +39,7 @@
   background: var(--stripe);
 }
 
-.queue tbody tr:hover {
+.queue tbody tr:has(.stretched):hover {
   background: color-mix(in srgb, var(--cerulean) 14%, transparent);
 }
 
@@ -37,7 +49,7 @@
 }
 
 .stretched {
-  text-decoration: none;
+  text-underline-offset: 2px;
 }
 
 .stretched::after {
@@ -49,7 +61,7 @@
 /* A decision with its payout, which lines up on the right of its column. */
 .decision {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   white-space: nowrap;
@@ -59,21 +71,33 @@ td .decision {
   display: flex;
 }
 
+td .pill {
+  vertical-align: top;
+}
+
 /* A claim's id and type each stay on one line. */
 .claims td:first-child {
   white-space: nowrap;
 }
 
 .run-claims {
-  width: 100%;
-  margin-top: 16px;
+  width: calc(100% + 24px);
+  margin: 16px -12px 0;
   border-collapse: collapse;
 }
 
 .run-claims th,
 .run-claims td {
   padding: 6px 12px;
+  font-size: 14px;
   text-align: left;
+  vertical-align: top;
+}
+
+/* Room between a payout and the time the claim started. */
+.run-claims th:nth-child(4),
+.run-claims td:nth-child(4) {
+  padding-left: 32px;
 }
 
 .run-claims th {
@@ -109,15 +133,23 @@ td .decision {
 }
 
 .scroll {
+  margin-bottom: 16px;
   overflow-x: auto;
 }
 
+/* In a card, a table's rows run from one side of it to the other. */
+.card > .scroll {
+  margin: 0 -24px;
+}
+
+/* Many columns, so less room between them. */
 .scoreboard th,
 .scoreboard td,
 .results th,
-.results td {
-  padding: 10px 10px;
-  font-size: 14px;
+.results td,
+.rounds th,
+.rounds td {
+  padding-inline: 8px;
 }
 
 /* Headings wrap, so that every measure fits across the page. */
@@ -133,6 +165,25 @@ td .decision {
 /* Rows that are not one big link need no position, which draws cell seams. */
 .results tbody tr {
   position: static;
+}
+
+.results .reason {
+  min-width: 360px;
+}
+
+/* A payout goes under its decision, which leaves room for the reason. */
+.results .decision {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.results .decision .pill {
+  align-self: flex-start;
+}
+
+.results .decision .mono {
+  text-align: right;
 }
 
 .queue tbody tr.miss {
@@ -177,12 +228,55 @@ td .decision {
   max-width: 560px;
 }
 
-.rounds th,
-.rounds td {
-  padding: 10px 10px;
-  font-size: 13px;
-}
-
 .rounds tbody tr {
   position: static;
+}
+
+.rounds .decisions {
+  min-width: 220px;
+}
+
+.rounds .tried {
+  min-width: 280px;
+}
+
+.rounds .reason {
+  margin-top: 6px;
+}
+
+.decisions li + li {
+  margin-top: 8px;
+}
+
+.history {
+  min-width: 190px;
+}
+
+/* Scores as a small table, so that the numbers line up on the right. */
+.card .figures,
+.figures {
+  display: grid;
+  grid-template-columns: repeat(var(--figures), max-content);
+  column-gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.figures li {
+  display: contents;
+}
+
+.figures .mono {
+  justify-self: end;
+}
+
+.before-after {
+  --figures: 4;
+}
+
+.one-score {
+  --figures: 2;
 }

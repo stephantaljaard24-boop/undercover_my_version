@@ -100,11 +100,9 @@ it("shows the evaluation, its settings and its measures", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
     "Held-out set, tiny Finished",
   );
-  expect(
-    screen.getByText(
-      /Claim agents at once: 5\. Version 1, model openai\/gpt-6-luna/,
-    ),
-  ).toBeDefined();
+  expect(document.querySelector(".page-header p")?.textContent).toMatch(
+    /Claim agents at once: 5\. Version 1, model openai\/gpt-6-luna/,
+  );
   const measures = within(screen.getByRole("region", { name: "Measures" }));
   const figure = (label: string) =>
     measures.getByText(label).nextSibling?.textContent;
@@ -120,7 +118,7 @@ it("shows each claim's grade with its two checks", async () => {
   const cells = (name: RegExp) =>
     row(name)
       .getAllByRole("cell")
-      .slice(5, 8)
+      .slice(4, 7)
       .map((cell) => cell.textContent);
   expect(cells(/CLM-0a1b2c3d/)).toEqual(["B 2.02", "Yes", "No"]);
   expect(cells(/CLM-2c3d4e5f/)).toEqual(["Not graded", "", ""]);

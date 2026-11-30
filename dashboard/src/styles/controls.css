@@ -3,8 +3,9 @@
 .button {
   font: inherit;
   font-weight: 500;
-  padding: 8px 16px;
-  border: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--midnight);
   background: var(--sea-green);
@@ -13,12 +14,22 @@
 }
 
 .button.quiet {
+  border-color: var(--edge);
   color: var(--ink);
   background: var(--stripe);
 }
 
+/* An action that turns something down or ends it. */
+.button.alert {
+  color: #ffffff;
+  background: var(--raspberry);
+  font-weight: 600;
+}
+
 .button:disabled {
-  opacity: 0.5;
+  border-color: var(--edge);
+  color: var(--muted);
+  background: var(--stripe);
   cursor: default;
 }
 
@@ -26,7 +37,7 @@ input,
 select {
   font: inherit;
   padding: 6px 10px;
-  border: 0;
+  border: 1px solid var(--edge);
   border-radius: 8px;
   color: var(--ink);
   background: var(--stripe);
@@ -38,6 +49,11 @@ select:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--cerulean);
   outline-offset: 2px;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+select {
+  height: 40px;
 }
 
 input[type="number"] {
@@ -114,13 +130,16 @@ input[type="number"] {
 
 .actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 12px;
   margin-bottom: 16px;
 }
 
 input:disabled {
+  border-style: dashed;
   color: var(--muted);
+  background: transparent;
 }
 
 .with-unit {
@@ -133,6 +152,12 @@ input:disabled {
   width: 110px;
   font-family: var(--mono);
   text-align: right;
+}
+
+/* The sign hangs to the left, so that every field starts on the same line. */
+.with-unit .prefix {
+  width: 1ch;
+  margin-left: calc(-1ch - 8px);
 }
 
 .with-unit input[aria-invalid="true"] {
@@ -152,14 +177,32 @@ input:disabled {
 .setting-row {
   display: grid;
   grid-template-columns: 360px 1fr;
-  align-items: center;
+  align-items: start;
   gap: 16px;
+}
+
+/* A label sits level with the text in its field, whatever shows under it. */
+.setting-row > span:first-child {
+  padding-top: 8px;
+}
+
+.margins td:first-child {
+  padding-top: 16px;
+}
+
+/* A note that stands on the page, outside any panel. */
+form > .note {
+  margin: 0 0 16px;
+  padding: 16px 24px;
+  border-radius: 16px;
+  background: var(--panel);
 }
 
 .choices {
   display: grid;
   justify-items: start;
   gap: 8px;
+  margin-inline: 0;
   border: 0;
 }
 
@@ -182,8 +225,12 @@ input:disabled {
   color: var(--ink);
 }
 
+.panel.confirm {
+  background: var(--raised);
+}
+
 .confirm::backdrop {
-  background: rgb(4 35 46 / 60%);
+  background: light-dark(rgb(4 35 46 / 60%), rgb(0 0 0 / 75%));
 }
 
 .confirm ul {
@@ -207,7 +254,7 @@ input:disabled {
 textarea {
   font: inherit;
   padding: 8px 10px;
-  border: 0;
+  border: 1px solid var(--edge);
   border-radius: 8px;
   color: var(--ink);
   background: var(--stripe);
@@ -228,7 +275,8 @@ textarea:focus-visible {
 }
 
 .button.small {
-  padding: 4px 10px;
+  height: 30px;
+  padding: 0 10px;
   font-size: 13px;
 }
 

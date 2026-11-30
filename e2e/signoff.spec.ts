@@ -56,7 +56,7 @@ test.describe("a handler who may not sign off", () => {
     await signInOnThePage(page, "marcus.oyelaran");
 
     await expect(
-      page.getByText(/Marcus Oyelaran can't sign off this payout/),
+      page.getByText(/You can't sign off this payout/),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign off" })).toBeHidden();
     expect(await signOff("CLM-1022", "marcus.oyelaran")).toBe(403);

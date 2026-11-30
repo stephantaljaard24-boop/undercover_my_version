@@ -55,10 +55,13 @@ export function RecipeHistory({ recipes }: Readonly<{ recipes: Recipe[] }>) {
                 >
                   Version {recipe.version}
                 </button>
+                {recipe.version === shown && (
+                  <div className="muted small">Shown below</div>
+                )}
               </td>
               <td>{recipe.reason}</td>
               <td className="nowrap">
-                {recipe.approved_by ?? "Nobody: it was seeded"}
+                {recipe.approved_by ?? "Starting recipe"}
               </td>
               <td className="nowrap">{formatDateTime(recipe.created_at)}</td>
             </tr>

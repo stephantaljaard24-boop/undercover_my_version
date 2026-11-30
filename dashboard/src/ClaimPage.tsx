@@ -126,6 +126,15 @@ function CustomerPanel({ customer }: Readonly<{ customer: Customer }>) {
   );
 }
 
+/** A step's text, with what the model put between double asterisks in bold. */
+function Emphasized({ text }: Readonly<{ text: string }>) {
+  // Every second part was between asterisks.
+  const parts = text.split(/\*\*(.+?)\*\*/).map((words, id) => ({ words, id }));
+  return parts.map(({ words, id }) =>
+    id % 2 ? <strong key={id}>{words}</strong> : words,
+  );
+}
+
 function StepsPanel({ steps }: Readonly<{ steps: Step[] }>) {
   return (
     <section className="panel card">
@@ -137,7 +146,9 @@ function StepsPanel({ steps }: Readonly<{ steps: Step[] }>) {
           {steps.map((step) => (
             <li key={step.id} className={`step-${step.kind}`}>
               <span className="step-kind">{STEP_LABELS[step.kind]}</span>
-              <pre>{step.text}</pre>
+              <pre>
+                <Emphasized text={step.text} />
+              </pre>
             </li>
           ))}
         </ol>
@@ -241,9 +252,11 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
             onSignedOff={reload}
           />
           <ReadsPanel reads={reads} />
-          <PolicyPanel policy={policy} />
-          <CustomerPanel customer={customer} />
         </div>
+      </div>
+      <div className="columns">
+        <PolicyPanel policy={policy} />
+        <CustomerPanel customer={customer} />
       </div>
       <StepsPanel steps={steps} />
     </>

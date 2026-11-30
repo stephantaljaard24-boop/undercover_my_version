@@ -58,7 +58,7 @@ export function marginField(margin: Margin, measure: Measure): Field {
 export const APPROVAL_LIMIT: Field = {
   id: "approval_limit",
   label: "Approval limit",
-  unit: "dollars",
+  unit: "",
   kind: "dollars",
   min: 0,
   max: 1_000_000,
@@ -76,7 +76,7 @@ export const ROUNDS: Field[] = [
   {
     id: "round_limit",
     label: "Spending limit for each round",
-    unit: "dollars",
+    unit: "",
     kind: "dollars",
     min: 0.01,
     max: 100,
@@ -183,17 +183,31 @@ function shown(field: Field, value: string): string {
   return value;
 }
 
-/** A round's margins, in words, such as "accuracy 10%". */
-export const marginsInWords = {
-  share: (value: string) => `${shiftPoint(value, 2)}%`,
-  margins: (margins: Record<Measure, string>) =>
-    [
-      `accuracy ${shiftPoint(margins.accuracy, 2)} points`,
-      `grade ${margins.grade}`,
-      `cost ${shiftPoint(margins.cost_per_claim, 2)}%`,
-      `time ${shiftPoint(margins.seconds_per_claim, 2)}%`,
-    ].join(", "),
-};
+/** Each measure's floor, noise and tolerance, with their units. */
+export function limitsByMeasure({
+  floors,
+  noise,
+  tolerance,
+}: Pick<Settings, "floors" | "noise" | "tolerance">) {
+  const inUnits: Record<Measure, (value: string) => string> = {
+    accuracy: (value) => `${shiftPoint(value, 2)} points`,
+    grade: (value) => value,
+    cost_per_claim: (value) => `${shiftPoint(value, 2)}%`,
+    seconds_per_claim: (value) => `${shiftPoint(value, 2)}%`,
+  };
+  const floor: Record<Measure, string> = {
+    accuracy: `${shiftPoint(floors.accuracy, 2)}%`,
+    grade: floors.grade,
+    cost_per_claim: "None",
+    seconds_per_claim: "None",
+  };
+  return MEASURE_ORDER.map((measure) => ({
+    name: MEASURE_NAMES[measure],
+    floor: floor[measure],
+    noise: inUnits[measure](noise[measure]),
+    tolerance: inUnits[measure](tolerance[measure]),
+  }));
+}
 
 /** Each setting that differs, in words, such as "Approval limit: ... to ...". */
 export function changesBetween(before: Settings, after: Settings): string[] {

@@ -64,8 +64,8 @@ function ClaimRow({
         <div className="muted small">
           Copy of <span className="mono">{claim.original_id}</span>
         </div>
+        {claim.miss && <StatusPill tone="raspberry">Miss</StatusPill>}
       </td>
-      <td>{claim.miss && <StatusPill tone="raspberry">Miss</StatusPill>}</td>
       <td>
         <DecisionBadge
           decision={claim.handler_decision}
@@ -79,7 +79,7 @@ function ClaimRow({
           <span className="muted">Not decided</span>
         )}
       </td>
-      <td>{claim.explanation}</td>
+      <td className="reason">{claim.explanation}</td>
       <GradeCells grade={claim.grade} ended={ended} />
       <td className="amount mono">{formatDuration(claim.milliseconds)}</td>
       <td className="amount mono">{formatCost(claim.cost)}</td>
@@ -94,7 +94,7 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
     <>
       <section className="panel card run" aria-label="Measures">
         {measures ? (
-          <dl className="totals">
+          <dl className="totals measures">
             {MEASURES.map((measure) => (
               <Total
                 key={measure.label}
@@ -115,12 +115,16 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
         Misses: {misses} of {claims.length}. A miss is a different decision, or
         a payout more than $1.00 from the handler&apos;s.
       </p>
+      <p className="muted small">
+        Decision accuracy counts the right decision. Accuracy also needs the
+        payout within $1.00. A grade is the judge&apos;s letter, F to A, with
+        its score from 0 to 3.
+      </p>
       <div className="scroll">
         <table className="panel queue results" aria-label="Claims evaluated">
           <thead>
             <tr>
               <th>Claim</th>
-              <th aria-label="Miss"></th>
               <th>Handler</th>
               <th>Agent</th>
               <th>Agent&apos;s reason</th>
@@ -166,7 +170,14 @@ export function EvaluationPage({ runId }: Readonly<{ runId: string }>) {
             </StatusPill>
           </>
         }
-        purpose={`Started ${formatDateTime(data.started_at)}. Claim agents at once: ${String(data.agents)}. Version ${String(data.version)}, model ${data.model}, reasoning effort ${data.effort}.`}
+        purpose={
+          <>
+            Started {formatDateTime(data.started_at)}. Claim agents at once:{" "}
+            {data.agents}. Version {data.version}, model{" "}
+            <span className="mono">{data.model}</span>, reasoning effort{" "}
+            {data.effort}.
+          </>
+        }
       />
       <Results evaluation={data} />
     </>

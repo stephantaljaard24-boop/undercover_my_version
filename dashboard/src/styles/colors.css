@@ -21,6 +21,12 @@
   --good-ink: light-dark(#04664b, #5ce8c4);
   --added: light-dark(#d3f8ec, #07382d);
   --removed: light-dark(#fde0e7, #43101d);
+  /* The words that differ, within a line that was added or removed. */
+  --added-words: light-dark(#97ecd3, #0f6b54);
+  --removed-words: light-dark(#f7abbc, #85203a);
+  /* The edge of a field or a quiet button, and what a dialog sits on. */
+  --edge: light-dark(#78919b, #5b747d);
+  --raised: light-dark(#ffffff, #0f272f);
 
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
@@ -56,9 +62,11 @@
 .tone-cerulean {
   background: var(--cerulean);
   color: #ffffff;
+  font-weight: 600;
 }
 
 .tone-raspberry {
   background: var(--raspberry);
   color: #ffffff;
+  font-weight: 600;
 }

@@ -37,6 +37,7 @@ function NumberInput({
   return (
     <span className="setting-input">
       <span className="with-unit">
+        {field.kind === "dollars" && <span className="muted prefix">$</span>}
         {/* A text box, so that the decimal point is shown as it is typed. */}
         <input
           type="text"
@@ -50,7 +51,7 @@ function NumberInput({
             typing.onType(field.id, event.target.value);
           }}
         />
-        <span className="muted small">{field.unit}</span>
+        {field.unit && <span className="muted small">{field.unit}</span>}
       </span>
       {problem && (
         <span id={note} className="small error">
@@ -79,7 +80,7 @@ function Rows({
 
 function Margins({ typing }: Readonly<{ typing: Typing }>) {
   return (
-    <table className="grid" aria-label="Noise and tolerance">
+    <table className="grid margins" aria-label="Noise and tolerance">
       <thead>
         <tr>
           <th>Measure</th>
@@ -142,6 +143,7 @@ export function SettingsForm({
 
   return (
     <form aria-label="Settings" onSubmit={ask}>
+      {typing.locked && <NotAllowed action="change the settings" />}
       <section className="panel card">
         <h2>Payments</h2>
         <p className="muted small">
@@ -169,10 +171,15 @@ export function SettingsForm({
         </p>
         <Rows fields={ROUNDS} typing={typing} />
       </section>
-      {typing.locked ? (
-        <NotAllowed action="change the settings" />
-      ) : (
+      {!typing.locked && (
         <div className="actions">
+          {changes.length === 0 && (
+            <span className="muted small">
+              {valid
+                ? "No changes to save."
+                : "Correct the marked values to save."}
+            </span>
+          )}
           <button
             type="submit"
             className="button"

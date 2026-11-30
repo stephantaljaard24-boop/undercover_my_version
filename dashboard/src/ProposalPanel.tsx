@@ -51,6 +51,7 @@ function Rejection({
     <ConfirmDialog
       title="Reject this proposal?"
       action="Reject"
+      danger
       busy={busy}
       problem={problem}
       ready={reason.trim() !== ""}

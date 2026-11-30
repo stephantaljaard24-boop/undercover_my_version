@@ -11,6 +11,7 @@ export function ConfirmDialog({
   busy,
   problem,
   ready = true,
+  danger = false,
   onConfirm,
   onCancel,
   children,
@@ -20,6 +21,8 @@ export function ConfirmDialog({
   busy: boolean;
   problem: string | null;
   ready?: boolean;
+  /** Whether the action turns something down or ends it. */
+  danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -59,7 +62,7 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
-          className="button"
+          className={danger ? "button alert" : "button"}
           disabled={busy || !ready}
           onClick={onConfirm}
         >

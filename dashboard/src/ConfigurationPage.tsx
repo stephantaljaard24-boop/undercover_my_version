@@ -42,7 +42,7 @@ function Current({ version }: Readonly<{ version: Version }>) {
         <dt>Why it was made</dt>
         <dd>{version.reason}</dd>
         <dt>Approved by</dt>
-        <dd>{version.approved_by ?? "Nobody: it was seeded"}</dd>
+        <dd>{version.approved_by ?? "Starting version"}</dd>
       </dl>
       <h3>Instructions</h3>
       <pre className="instructions">{version.instructions}</pre>
@@ -54,9 +54,9 @@ function HeldOut({ scores }: Readonly<{ scores: Scores | null }>) {
   if (scores === null)
     return <span className="muted">No round has scored it.</span>;
   return (
-    <ul className="plain small">
+    <ul className="figures one-score">
       {SCORE_MEASURES.map((measure) => (
-        <li key={measure.label} className="nowrap">
+        <li key={measure.label}>
           <span className="muted">{measure.short} </span>
           <span className="mono">{measure.value(scores)}</span>
         </li>
@@ -76,6 +76,7 @@ function VersionRow({
         <a className="stretched" href={`#/configuration/${number}`}>
           Version {number}
         </a>
+        {selected && <div className="muted small">Shown below</div>}
       </td>
       <td>
         <Standing version={version} />
@@ -89,10 +90,10 @@ function VersionRow({
       <td>
         <HeldOut scores={version.held_out} />
       </td>
-      <td className="small">
-        <div>{version.proposed_by && `Proposed by ${version.proposed_by}`}</div>
-        <div>{version.approved_by && `Approved by ${version.approved_by}`}</div>
-        <div className="muted">{formatDateTime(version.created_at)}</div>
+      <td className="history">
+        <div>{version.proposed_by && `${version.proposed_by} proposed it`}</div>
+        <div>{version.approved_by && `${version.approved_by} approved it`}</div>
+        <div className="muted small">{formatDateTime(version.created_at)}</div>
       </td>
     </tr>
   );
@@ -104,7 +105,7 @@ function Versions({
 }: Readonly<{ versions: Version[]; selected: number }>) {
   return (
     <div className="scroll">
-      <table className="panel queue" aria-label="Versions">
+      <table className="queue" aria-label="Versions">
         <thead>
           <tr>
             <th>Version</th>
@@ -191,8 +192,10 @@ export function ConfigurationPage({
       {data && current ? (
         <>
           <Current version={current} />
-          <h2>Every version</h2>
-          <Versions versions={data} selected={version ?? current.version} />
+          <section className="panel card">
+            <h2>Every version</h2>
+            <Versions versions={data} selected={version ?? current.version} />
+          </section>
           <Changes
             key={version ?? current.version}
             version={version ?? current.version}

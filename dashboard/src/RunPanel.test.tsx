@@ -96,8 +96,8 @@ it("shows what the dispatch used and how long it took", async () => {
   expect(total("Run time")).toBe("9.8 s");
   expect(panel().getByText("Finished")).toBeDefined();
   expect(
-    panel().getByText(/Claim agents at once: 7\. Model: openai\/gpt-6-luna/),
-  ).toBeDefined();
+    screen.getByRole("region", { name: "Current dispatch" }).textContent,
+  ).toMatch(/Claim agents at once: 7\. Model: openai\/gpt-6-luna/);
 });
 
 it("shows the summary of a finished dispatch", async () => {

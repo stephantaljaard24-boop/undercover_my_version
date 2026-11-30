@@ -70,7 +70,7 @@ const change = {
   decided_by: null as string | null,
   decided_at: null as string | null,
   rejection: null as string | null,
-  saved: null,
+  saved: null as number | null,
 };
 
 const newRecipe = {
@@ -109,6 +109,7 @@ const round = {
 
 const approved = {
   ...change,
+  saved: 2,
   approved: true,
   decided_by: "Dana Whitfield",
   decided_at: "2026-11-30T10:20:00Z",
@@ -224,12 +225,12 @@ const click = async (name: string) => {
 };
 
 it.each([
-  ["first_evaluations", "First evaluations2 of 3"],
-  ["improving", "Improver working"],
-  ["change_waiting", "Change waiting for approval"],
-  ["evaluating", "Evaluations2 of 3"],
-  ["verdict", "Verdict"],
-  ["recipe_waiting", "Recipe waiting for approval"],
+  ["first_evaluations", "First evaluationsNow: 2 of 3"],
+  ["improving", "Improver workingNow"],
+  ["change_waiting", "Change waiting for approvalNow"],
+  ["evaluating", "EvaluationsNow: 2 of 3"],
+  ["verdict", "VerdictNow"],
+  ["recipe_waiting", "Recipe waiting for approvalNow"],
   ["stopped", "Stopped"],
   ["finished", "Finished"],
 ])("marks where a round at %s has got to", async (stage, current) => {
@@ -244,12 +245,56 @@ it.each([
   expect(marked.map((step) => step.textContent)).toEqual([current]);
 });
 
+it.each([
+  [
+    "an open round",
+    { ...round, stage: "evaluating", progress: 1 },
+    ["Done", "Done", "Done", "Now: 1 of 3", "Next", "Next", "Next"],
+  ],
+  [
+    "a finished round",
+    kept,
+    ["Done", "Done", "Done", "Done", "Done", "Not done", ""],
+  ],
+  [
+    "a round stopped before any proposal",
+    { ...round, stage: "stopped" },
+    [
+      "Not done",
+      "Not done",
+      "Not done",
+      "Not done",
+      "Not done",
+      "Not done",
+      "",
+    ],
+  ],
+])("says where each stage of %s stands", async (_, shown, states) => {
+  await show(backend([shown]));
+  const steps = within(
+    panel().getByRole("list", { name: "Where the round is" }),
+  ).getAllByRole("listitem");
+  expect(steps.map((step) => step.lastElementChild?.textContent)).toEqual(
+    states,
+  );
+});
+
 it("shows the open round's settings, recipe and cost, and watches it", async () => {
   const fetchMock = backend([round]);
   await show(fetchMock);
   expect(panel().getByText("$0.120000 of $0.50")).toBeDefined();
-  expect(panel().getByText(/Floors: accuracy 60%, grade 1\./)).toBeDefined();
-  expect(panel().getByText(/Noise: accuracy 10 points/)).toBeDefined();
+  const rule = panel().getByRole("table", { name: "The round's rule" });
+  expect(
+    within(rule)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual([
+    "MeasureFloorNoiseTolerance",
+    "Accuracy60%10 points10 points",
+    "Judge's grade10.150.15",
+    "Cost per claimNone15%100%",
+    "Time per claimNone15%25%",
+  ]);
   expect(panel().queryByRole("button", { name: "Start a round" })).toBeNull();
   const asked = fetchMock.mock.calls.length;
   await tick(2000);
@@ -363,11 +408,13 @@ it("shows kept and rolled back rounds with their scores and decisions", async ()
   expect(rows[0]?.textContent).toContain("Version 2");
   expect(rows[0]?.textContent).toContain("Effort medium");
   expect(rows[0]?.textContent).toContain("Accuracy 64% to 80%");
-  expect(rows[0]?.textContent).toContain("Dana Whitfield approved change 1");
+  expect(rows[0]?.textContent).toContain(
+    "Dana Whitfield approved a change (saved as version 2)",
+  );
   expect(rows[0]?.textContent).toContain("$0.120000");
   expect(rows[1]?.textContent).toContain("Rolled back");
   expect(rows[1]?.textContent).toContain("Time per claim got worse.");
-  expect(rows[1]?.textContent).toContain("rejected change 1");
+  expect(rows[1]?.textContent).toContain("rejected a change");
   expect(rows[1]?.textContent).toContain(": Too vague.");
   expect(rows[2]?.textContent).toContain("No version tried");
   expect(rows[2]?.textContent).toContain("Not compared");
@@ -446,18 +493,16 @@ it("tells a handler who may not act what they can't do", async () => {
   const waiting = { ...round, stage: "change_waiting", proposals: [change] };
   await show(backend([waiting]), MARCUS);
   expect(
-    screen.getByText(/Marcus Oyelaran can't stop this round, or approve/),
+    screen.getByText(/You can't stop this round, or approve/),
   ).toBeDefined();
   expect(
-    screen.getByText(
-      /Marcus Oyelaran can't approve or reject the improver's proposals/,
-    ),
+    screen.getByText(/You can't approve or reject the improver's proposals/),
   ).toBeDefined();
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Stop the round" })).toBeNull();
   cleanup();
   await show(backend([]), MARCUS);
-  expect(screen.getByText(/Marcus Oyelaran can't start a round/)).toBeDefined();
+  expect(screen.getByText(/You can't start a round/)).toBeDefined();
 });
 
 it("says so when the rounds cannot be loaded", async () => {
