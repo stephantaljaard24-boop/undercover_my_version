@@ -1,6 +1,6 @@
 # Status
 
-The claims pilot from `docs/SPEC.md` is built (`docs/PLAN.md`), and so are the agent's harness from `docs/HARNESS.md` (`docs/PLAN_HARNESS.md`), durable state from `docs/DURABLE.md` (`docs/PLAN_DURABLE.md`: Supabase, the claim agent as a LangGraph graph that saves its progress, sign-off on the dashboard and Langfuse) and the swarm from `docs/SWARM.md` (`docs/PLAN_SWARM.md`): a dispatcher that works many claims at once in place of the queue agent, started from the dashboard; the cost and time of every claim; GPT-6 Luna by default; and evaluations with a scoreboard.
+The claims pilot from `docs/SPEC.md` is built (`docs/PLAN.md`), and so are the agent's harness from `docs/HARNESS.md` (`docs/PLAN_HARNESS.md`), durable state from `docs/DURABLE.md` (`docs/PLAN_DURABLE.md`: Supabase, the claim agent as a LangGraph graph that saves its progress, sign-off on the dashboard and Langfuse) and the swarm from `docs/SWARM.md` (`docs/PLAN_SWARM.md`): a dispatcher that works many claims at once in place of the queue agent, started from the dashboard; the cost and time of every claim; GPT-6 Luna by default; and evaluations with a scoreboard. The improvement loop from `docs/IMPROVE.md` (`docs/PLAN_IMPROVE.md`) adds handler sign-in, the claim agent's configuration in versions, a judge for the explanations, an improver run in rounds from the dashboard, and settings.
 
 ## Run it
 
@@ -67,7 +67,7 @@ The swarm build was run on Supabase with `openai/gpt-6-luna`, watched through th
 
 ## Left for later
 
-Rejecting a held payout, real payments, messages to customers, stopping a run from the dashboard and a history of past dispatches. Fewer database round trips for each backend request, or sending a claim's steps together (about 38 requests a claim, one at a time), would speed up claims and sign-offs at 25 at once.
+Rejecting a held payout, a sign-in for the agent's calls and for reads of the backend, real payments, messages to customers, stopping a run from the dashboard and a history of past dispatches. Fewer database round trips for each backend request, or sending a claim's steps together (about 38 requests a claim, one at a time), would speed up claims and sign-offs at 25 at once.
 
 ## Data
 

@@ -10,16 +10,16 @@ export function DecisionBadge({
 }: Readonly<{ decision: Verdict | null; payout: number | null }>) {
   if (decision === null) return null;
   return (
-    <>
+    <span className="decision">
       <StatusPill tone={VERDICT_TONES[decision]}>
         {VERDICT_LABELS[decision]}
       </StatusPill>
       {decision === "approve" && payout !== null && (
         <>
           {" "}
-          <span className="mono payout">{formatCents(payout)}</span>
+          <span className="mono">{formatCents(payout)}</span>
         </>
       )}
-    </>
+    </span>
   );
 }

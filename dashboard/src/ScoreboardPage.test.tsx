@@ -91,7 +91,7 @@ it("lists each evaluation with its settings and every measure", async () => {
   expect(headers.slice(2)).toEqual([
     "Decision accuracy",
     "Accuracy",
-    "Judge's grade",
+    "Judge's grade, of 3",
     "Cost of mistakes",
     "Straight-through",
     "Cost per claim",

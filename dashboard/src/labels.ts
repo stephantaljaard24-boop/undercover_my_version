@@ -150,7 +150,7 @@ export const MEASURES: {
     value: (m) => formatShare(m.decision_accuracy),
   },
   { label: "Accuracy", value: (m) => formatShare(m.accuracy) },
-  { label: "Judge's grade", value: (m) => m.grade ?? "Not graded" },
+  { label: "Judge's grade, of 3", value: (m) => m.grade ?? "Not graded" },
   { label: "Cost of mistakes", value: (m) => formatCents(m.cost_of_mistakes) },
   { label: "Straight-through", value: (m) => formatShare(m.straight_through) },
   { label: "Cost per claim", value: (m) => formatCost(m.cost_per_claim) },

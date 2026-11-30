@@ -111,7 +111,7 @@ it("shows the evaluation, its settings and its measures", async () => {
   expect(figure("Decision accuracy")).toBe("67%");
   expect(figure("Cost of mistakes")).toBe("$1,550.00");
   expect(figure("Run time")).toBe("6.0 s");
-  expect(figure("Judge's grade")).toBe("1.50");
+  expect(figure("Judge's grade, of 3")).toBe("1.50");
   expect(figure("Judge's cost")).toBe("$0.000040");
 });
 

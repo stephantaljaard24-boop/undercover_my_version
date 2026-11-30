@@ -2,7 +2,7 @@ import { fetchClaims, STATUSES } from "./api";
 import { DecisionBadge } from "./DecisionBadge";
 import { formatCents } from "./money";
 import { formatDate, formatType, STATUS_LABELS, STATUS_TONES } from "./labels";
-import { LoadState } from "./LoadState";
+import { Empty, LoadState } from "./LoadState";
 import { PageHeader } from "./PageHeader";
 import { RunPanel } from "./RunPanel";
 import { fetchCurrentDispatch } from "./runs";
@@ -38,7 +38,13 @@ export function QueuePage() {
         purpose="Every claim and where it stands. A dispatch works the claims that wait."
       />
       <StartDispatch onStarted={reload} />
-      {run && <RunPanel run={run} />}
+      {run ? (
+        <RunPanel run={run} />
+      ) : (
+        <Empty>
+          No dispatch yet. Start one above to work the claims that wait.
+        </Empty>
+      )}
       <section className="counts" aria-label="Claims by status">
         {STATUSES.map((status) => (
           <div
@@ -52,7 +58,7 @@ export function QueuePage() {
           </div>
         ))}
       </section>
-      <table className="panel queue" aria-label="All claims">
+      <table className="panel queue claims" aria-label="All claims">
         <thead>
           <tr>
             <th>Claim</th>

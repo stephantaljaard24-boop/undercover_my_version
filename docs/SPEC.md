@@ -16,9 +16,9 @@ We want an AI agent, the UnderCover Agent, to work the queue the way a handler d
 - explain the decision in two or three sentences, along with the relevant section of the policy
 Our goal is to handle claims straight through, as accurately as our handlers do.
 
-A handler starts a dispatch from the dashboard's queue page, choosing how many claim agents work at once, from 1 to 25, with 3 to start with. A dispatch works every claim left in progress and every waiting claim, oldest submitted first. Code chooses the claims and keeps track of the run, with no model. Only one dispatch or evaluation runs at a time, and a second start is refused while one is running. One named claim can also be worked from the command line. A claim shows as in progress while the agent works on it. The agent uses GPT-6 Luna with low reasoning effort unless another model is chosen.
+Handlers sign in to the dashboard with their email address and password, and there is no sign-up. A handler starts a dispatch from the dashboard's queue page, choosing how many claim agents work at once, from 1 to 25, with 3 to start with. A dispatch works every claim left in progress and every waiting claim, oldest submitted first. Code chooses the claims and keeps track of the run, with no model. Only one dispatch or evaluation runs at a time, and a second start is refused while one is running. One named claim can also be worked from the command line. A claim shows as in progress while the agent works on it.
 
-When the agent approves a payout over $1,000, it stops and waits for a handler, keeping everything it has worked out. A handler signs off on the claim's page, and the agent picks the claim up from where it stopped and pays it. Between the sign-off and the payment the claim shows as in progress. If the agent isn't running when a handler signs off, the next dispatch picks the claim up. The payment records who signed off and when. A handler can only sign off for now.
+When the agent approves a payout over the approval limit, it stops and waits for a handler, keeping everything it has worked out. A handler who can sign off over the limit signs off on the claim's page, and the agent picks the claim up from where it stopped and pays it. The sign-off records the signed-in handler. Between the sign-off and the payment the claim shows as in progress. If the agent isn't running when a handler signs off, the next dispatch picks the claim up. The payment records who signed off and when. A handler can only sign off for now. Dana Whitfield is our senior handler; Marcus Oyelaran and Priya Raman can't sign off payouts over the limit.
 
 If the agent is stopped partway through a claim, by a crash, a restart or Ctrl-C, the next dispatch carries on with that claim from where it got to, and that doesn't count as a new attempt. A dispatch that was stopped shows as stopped, and the next one finishes what it left.
 
@@ -27,21 +27,50 @@ A long run meets rate limits, timeouts, errors from the model provider and steps
 We record the tokens and the cost of every model call, as the model provider reports them, and the time the agent spends working on each claim, which leaves out any wait for a handler's sign-off. Each claim has a session of its own in Langfuse, and every claim's trace is tagged with its dispatch or evaluation, so a whole run can be found together.
 
 
+## The claim agent's configuration
+
+The claim agent's instructions, model and reasoning effort make up one configuration, kept in versions. Version 1 is the claim agent as it was when versions began, on GPT-6 Luna at low reasoning effort. Each version records what changed, the reason, who proposed it, who approved it and when. A dispatch and an evaluation record the version they used, and use the current one.
+
+## The judge
+
+Every claim of an evaluation is graded against the handler's reason and reference: a grade from F to A with a score from 0 to 3, and whether the agent gave the same grounds and the same section. A claim the agent didn't decide gets an F, and a claim the judge couldn't grade shows as not graded and is left out of the average. The judge's cost is recorded with the evaluation, apart from the claim agent's cost.
+
+## The improver
+
+A handler who can sign off over the limit starts a round, and can stop it. Only one round is open at a time, and a round works to the improvement settings as they stood when it started.
+
+- A version's scores are the averages of the whole-set evaluations that rounds ran on it. If the current version doesn't yet have one on the evaluation set and two on the held-out set, the round runs them first.
+- A second agent, the improver, then follows its recipe: it reads the current version's scores, its wrong claims and weakest explanations on the evaluation set with our handlers' decisions and reasons, the earlier rounds and our rules, and from the held-out set the scores only. It proposes a new version with its reason, which waits for a handler to approve or reject it. A rejection carries the handler's reason back to it.
+- An approved version is evaluated once on the evaluation set and twice on the held-out set. It is kept, and becomes current, when its held-out average meets the business objectives, at least one measure improves by more than its noise and none gets worse by more than its tolerance. Otherwise it is rolled back, as is a version with no grade, one whose evaluations were stopped and one the round can't afford to evaluate.
+- The improver then proposes a new recipe, which a handler approves or rejects in the same way.
+- A round has a spending limit covering the improver's calls, its evaluations and the judge. An evaluation likely to cost more than is left is refused, and once the limit is spent no new claim starts. A round stopped before its verdict leaves the current version as it was.
+- The improver can't change the business objectives, the noise and tolerance, the spending limit, the models allowed, the approval limit, the evaluation sets or the judge. Nothing it proposes takes effect until a handler approves it.
+
+## Settings
+
+Every handler sees the settings, and a handler who can sign off over the limit changes them: the approval limit ($1,000 to start with), the floors on held-out accuracy and the judge's grade, the noise and tolerance for accuracy, the grade, cost and time per claim, the spending limit of a round and the claim agents at once in its evaluations. Each change records who made it and when. A new approval limit applies to the decisions recorded after it. The models the claim agent may use, with their efforts and prices, are set in a file and not on the page. Each browser remembers the appearance: light, dark or the same as the computer.
+
+Only one dispatch, evaluation or stretch of the improver's work runs at a time, and a start or a decision refused for that says what is running. While a round waits for a handler, dispatches and evaluations can run.
+
 ## What the team needs to see
+
+Every page needs a signed-in handler, shows who is signed in and offers a way to sign out. When a handler may not do something, the page says what and why. The dashboard looks and works like the team's other business software, in light and dark mode on a laptop screen, with a confirmation before any change to the agent or a setting.
 
 - The queue, with where each claim stands: waiting, in progress, waiting for sign-off, decided or left for a handler.
 - The current dispatch: each of its claims and where it stands, and its model cost and time. Once it finishes, a summary built from our records, with no model writing it: how many claims were approved, declined and referred, each payout waiting for a sign-off, and each claim left for a handler or still in progress. If the agent isn't running, starting a dispatch says so.
 - Each claim in full, with the agent's decision and its reasons, and the sections of the wording and the manual the agent read. For a payout waiting for sign-off, a way for a handler to sign it off, and once it is paid, who signed off and when.
 - What the agent is doing on a claim while it works, step by step.
 - A scoreboard. A handler starts an evaluation with a chosen number of claim agents at once on one of two labelled sets, whole or just its five `tiny` claims: the evaluation set, which is the 25 claims of the queue, or the held-out set. An evaluation works its own copies of the claims in the same way as a dispatch. The copies never show in the queue, a dispatch never carries them on and nobody can sign them off: an approval held for sign-off counts as finished, and its saved progress is cleared. An evaluation that stopped partway shows as stopped.
-- The scoreboard lists the evaluations, newest first, with their set, number of claim agents, model, reasoning effort and measures: decision accuracy (the agent's decision matches the handler's), accuracy (the decision matches and the payout is within a dollar), the cost of mistakes (a wrongful decline costs $1,500, a wrongful approval its payout whether or not it was paid, a needless referral $50, and a wrong amount on a right approval the difference), the straight-through rate (the share of claims not referred), model cost per claim, time per claim and the time for the whole run. A claim the agent didn't decide counts as a referral. Each evaluation opens to its claims, with the handler's decision and payout beside the agent's, its reason, cost and time, the misses easy to spot and each claim linked to its page.
-- The claim agent's instructions, read only.
+- The scoreboard lists the evaluations, newest first, with their set, number of claim agents, version, model, reasoning effort and measures, the judge's average grade among them: decision accuracy (the agent's decision matches the handler's), accuracy (the decision matches and the payout is within a dollar), the cost of mistakes (a wrongful decline costs $1,500, a wrongful approval its payout whether or not it was paid, a needless referral $50, and a wrong amount on a right approval the difference), the straight-through rate (the share of claims not referred), model cost per claim, time per claim and the time for the whole run. A claim the agent didn't decide counts as a referral. Each evaluation opens to its claims, with the handler's decision and payout beside the agent's, its reason, grade, cost and time, the misses easy to spot and each claim linked to its page.
+- The Improvement page: where the open round has got to as it happens, a waiting proposal with its diff, model, effort and reason, the verdict, every round with what it tried, its scores before and after, who approved or rejected what and when and what it cost, a chart of each tried version's held-out accuracy and grade, and the recipe's versions.
+- The Configuration page: the current version, every version with its held-out scores, and what any version changed from the one before.
+- The Settings page.
 
 ## Rules
 
-- A payout over $1,000 needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
+- A payout over the approval limit needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
 - Decisions follow the policy wording and the claims manual. The wording comes first, and the manual covers what the wording leaves open.
-- Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The agent must never see them.
+- Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The claim agent must never see them. The improver reads those on the evaluation set, with their reasons, and nothing in the agent reads the held-out set's. The dashboard shows both sets' decisions.
 - Amounts are in US dollars.
 
 ## Our records
@@ -50,7 +79,7 @@ Everything is in `data/`, described in `data/README.md`: the claims queue, the p
 
 ## Not for now
 
-- No sign-in. Everyone who uses the screens sees everything.
+- No sign-up, and no sign-in for the agent's own calls until it has a key.
 - No real payments.
 - No messages to customers.
 - Rejecting a held payout. A handler can only sign off for now.

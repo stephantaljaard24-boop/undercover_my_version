@@ -37,14 +37,14 @@ function GradeCells({
   if (grade === null)
     return (
       <>
-        <td className="muted">{ended && "Not graded"}</td>
+        <td className="amount muted">{ended && "Not graded"}</td>
         <td />
         <td />
       </>
     );
   return (
     <>
-      <td className="nowrap mono">
+      <td className="amount mono">
         {grade.letter} {grade.grade}
       </td>
       <td>{yesOrNo(grade.same_grounds)}</td>
@@ -124,7 +124,7 @@ function Results({ evaluation }: Readonly<{ evaluation: EvaluationDetail }>) {
               <th>Handler</th>
               <th>Agent</th>
               <th>Agent&apos;s reason</th>
-              <th>Grade</th>
+              <th className="amount">Grade, of 3</th>
               <th>Same grounds</th>
               <th>Same section</th>
               <th className="amount">Time</th>

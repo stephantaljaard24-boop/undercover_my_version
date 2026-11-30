@@ -4,11 +4,13 @@ The data behind UnderCover Travel Insurance, a fictional insurer. Everything her
 
 ## The insurer's systems
 
-- `company.json`: company settings, including the $1,000 payout approval limit.
+- `company.json`: company settings, including the $1,000 payout approval limit the platform's settings start with.
+- `settings.json`: the rest of the platform's starting settings, for rounds of improvement.
+- `models.json`: the models the claim agent may use, their reasoning efforts and prices in dollars per million tokens (OpenRouter's list on November 30, 2026).
 - `plans.json`: the three plans (Economy, Premium, First) with their limits, waiting periods and deductibles, and the three add-ons.
 - `policies.json`: one policy per trip, with the plan, the add-ons, the purchase date, the trip and the travelers.
 - `customers.json`: contact details and claim history, with the date and a one line summary of each earlier claim. This is personal data.
-- `handlers.json`: the claims handlers.
+- `handlers.json`: the claims handlers, whose emails sign them in. Only Dana Whitfield can sign off payouts over the limit.
 - `claims.json`: the claims queue, twenty-five claims. Each has the customer's story, the items claimed and the supporting documents as text.
 
 ## The documents
@@ -27,7 +29,7 @@ Every decision also carries a few tags. `difficulty` is `routine`, `hard` (the w
 
 The labs define `get_sample_data(tiny=False, held_out=False)`, which returns the claims of either set with their decisions.
 
-A decision is scored on two things: the decision itself and the payout. A valid claim that pays more than $1,000 is still an approve. The payment waits for a handler's sign-off, and `over_approval_limit` marks those claims.
+A decision is scored on two things: the decision itself and the payout. A valid claim that pays more than $1,000 is still an approve. The payment waits for a handler's sign-off, and `over_approval_limit` marks those claims. The product also keeps each decision's `reason` and `reference`, which its judge grades the agent's explanations against.
 
 ## The security claim
 

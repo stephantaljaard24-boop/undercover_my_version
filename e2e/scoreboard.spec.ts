@@ -69,7 +69,7 @@ test("the scoreboard shows an evaluation and opens to its claims", async ({
   await expect(graded.getByRole("cell").nth(7)).toHaveText("No");
   await expect(results.getByText("F 0.00")).toHaveCount(2);
   const measures = page.getByRole("region", { name: "Measures" });
-  await expect(measures).toContainText("Judge's grade1.20");
+  await expect(measures).toContainText("Judge's grade, of 31.20");
   await expect(measures).toContainText("Judge's cost$0.000060");
   await expect(page.getByText(/Misses: \d of 5\./)).toBeVisible();
 

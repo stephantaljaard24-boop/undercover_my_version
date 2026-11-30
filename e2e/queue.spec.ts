@@ -45,6 +45,16 @@ test("each claim shows where it stands, and the counts add up", async ({
       region.getByText(label, { exact: true }).locator(".."),
     ).toHaveText(`${String(count)}${label}`);
   }
+  // Each count is in its status's color: Sea Green, Cerulean and Raspberry here.
+  for (const [label, color] of [
+    ["Waiting", "rgb(6, 214, 160)"],
+    ["Decided", "rgb(17, 138, 178)"],
+    ["Left for a handler", "rgb(239, 71, 111)"],
+  ] as const) {
+    await expect(
+      region.getByText(label, { exact: true }).locator(".."),
+    ).toHaveCSS("background-color", color);
+  }
 });
 
 test("a row opens its claim", async ({ page }) => {

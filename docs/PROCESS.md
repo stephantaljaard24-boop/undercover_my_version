@@ -1,6 +1,6 @@
 # Process
 
-`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard and the agent's service, with `.env` passed to the backend and the service. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one.
+`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard and the agent's service, with `.env` passed to the backend and the service; the dashboard reads only its `VITE_` settings. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one.
 
 `npm run check` runs every check:
 
@@ -8,7 +8,7 @@
 - TypeScript: ESLint, Prettier, tsc, and vitest with 80% coverage
 - Playwright end-to-end tests
 
-The checks need no `.env`: the Python tests run on SQLite and an in-memory saver, the end-to-end tests on their own backend, database and stand-in for the agent's service, and none reaches Supabase, Langfuse or OpenRouter.
+The checks need no `.env`: the Python tests run on SQLite and an in-memory saver, the end-to-end tests on their own backend, database and stand-ins for the agent's service, Supabase Auth and the judge, and none reaches Supabase, Langfuse or OpenRouter.
 
 The pre-commit hook runs the format, lint, type and unit test checks on every commit.
 
@@ -37,7 +37,8 @@ When the last phase is done, read the whole diff as a reviewer would and fix wha
 
 ## Rules
 
-- Add tests with each change. Tests never call a model, the end-to-end tests included: use a stub model, or test the screens with data already in place.
+- Add tests with each change. Tests never call a model, the judge or Supabase Auth, the end-to-end tests included: use a stub or a stand-in, or test the screens with data already in place.
+- A check in the browser against the real services signs in as a handler with `HANDLER_PASSWORD` from `.env`, which goes into the sign-in form only.
 - When a build changes the agent, run it on one claim with a real model before you hand the work over, with `MODEL_NAME=openrouter/free` unless asked otherwise, and report what it decided. This is a check by hand, not a test. For any live run with the real model, reseed first and keep to the runs its brief lists; where it lists none, cap the run at five claims, such as an evaluation of a set's `tiny` claims.
 - Outside a plan, commit each change once you have checked it.
 - Before you add a call, query, path or constant, search for it. If it exists, use it. If it is written in a second place, move both to one.
