@@ -2,6 +2,7 @@ import type { SectionRead, Status, Verdict } from "./api";
 import { formatCents } from "./money";
 import type { Stage } from "./rounds";
 import type { Evaluation, Measures, RunStatus, SetName } from "./runs";
+import { shiftPoint } from "./settingFields";
 import type { Part, Scores, Standing } from "./versions";
 
 export const STATUS_LABELS: Record<Status, string> = {
@@ -101,7 +102,7 @@ export const SCORE_MEASURES: {
   {
     label: "Time per claim",
     short: "Time",
-    value: (s) => formatDuration(Number(s.seconds_per_claim) * 1000),
+    value: (s) => formatDuration(Number(shiftPoint(s.seconds_per_claim, 3))),
   },
 ];
 

@@ -1,12 +1,11 @@
 """Grading the explanations of an evaluation's claims against the handlers' reasons."""
 
 import asyncio
-import os
 from decimal import Decimal
 
 from sqlalchemy import Connection
 
-from backend import judge
+from backend import allowed_models, judge
 from backend.run_models import EvaluationRun
 from backend.store import answers, runs
 
@@ -24,7 +23,7 @@ def cases(conn: Connection, run: EvaluationRun) -> dict[str, judge.Case | None]:
     """Each claim of an evaluation, with the case to put to the judge, or None for
     a claim the agent didn't decide. None at all when the judge isn't to be asked,
     as with a free model."""
-    if os.getenv("MODEL_NAME"):
+    if allowed_models.free_model():
         return {}
     decided = answers.decisions(conn, run.set_name, run.tiny)
     handlers = {decision.claim_id: decision for decision in decided}

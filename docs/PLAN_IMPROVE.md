@@ -315,18 +315,18 @@ Stages: `first_evaluations`, `improving`, `change_waiting`, `evaluating`, `verdi
 
 Read the whole diff as a reviewer would, fix what I would ask to change, and tick each check from `docs/CODE_STANDARDS.md` with what shows it.
 
-- [ ] **1. Simple.** Every new module in the layout is used, and any added beyond it has a stated reason. Search for each new name's callers.
-- [ ] **2. Comments only when necessary.** Read the diff's comments; each says why.
-- [ ] **3. Concise, no emojis, no README.** Search the diff for emojis and for `README.md`; only `data/README.md` changed.
-- [ ] **4. Not over-defensive.** Search the diff for `except` and `catch`; each is listed with the failure it handles.
-- [ ] **5. uv.** Search for `python3` and bare `python ` in scripts and documents.
-- [ ] **6. TypeScript strict, no `any`.** `npm run check:ts`; search for `any`.
-- [ ] **7. Money.** Search for `float` and `Number(`; no amount, cost or score is held in a float after it arrives.
-- [ ] **8. One job per module, under 300 lines.** `test_layout.py` in both parts; list the longest files.
-- [ ] **9. Say each thing once.** Search for each new path, address, environment variable and constant. Only the two agent clients name backend paths, and one dashboard module imports Supabase.
-- [ ] **10. Layers point one way.** The layout tests, with the improver as the sixth part.
-- [ ] **11. Typed answers.** Search outside the clients for URLs, response objects and status codes.
-- [ ] **12. Instructions are goals and limits.** `test_instructions.py` covers `improver.md`; read it and `claim.md`.
-- [ ] **13. The answer key.** The layout test names its three readers; search `agent/` for any read of the held-out set.
-- [ ] `git log` shows a commit for each phase, with your uncommitted files left alone and nothing pushed.
-- [ ] `npm run check` passes, and I report the results.
+- [x] **1. Simple.** Every new module in the layout is used, and any added beyond it has a stated reason. Search for each new name's callers. (every new module is imported. Added beyond the layout: `result_models.py`, `routes/round_evaluations.py` and `store/proposals.py`, each to keep its neighbor to one job under 300 lines; the dashboard's `SettingsForm`, `settingFields`, `RecipeHistory`, `ScoresTable`, `useAction` and `me`, each a part of a page; `diffWords.ts`, which the design review's diff finding needed; and the tests' stand-ins and sign-in setup)
+- [x] **2. Comments only when necessary.** Read the diff's comments; each says why. (read every added comment: each says why, or what a name holds)
+- [x] **3. Concise, no emojis, no README.** Search the diff for emojis and for `README.md`; only `data/README.md` changed. (no emoji in the added lines, and `data/README.md` is the only README changed)
+- [x] **4. Not over-defensive.** Search the diff for `except` and `catch`; each is listed with the failure it handles. (a half-formed proposal goes back to the improver; a refused plan finishes its round; a failed round is stopped with the reason; a refused or failed start gives the one-run place back; a backend not yet up is asked again; a busy model or a stop leaves a claim in progress; any other claim failure is recorded; an unreachable agent's service gives 503; a judge's failure leaves a claim ungraded; unreachable keys give 503 and a bad token 401; the dashboard shows a refusal and tries a failed load again)
+- [x] **5. uv.** Search for `python3` and bare `python ` in scripts and documents. (the only match is this line of the plan)
+- [x] **6. TypeScript strict, no `any`.** `npm run check:ts`; search for `any`. (`npm run check:ts` passes with 111 tests; no `any`)
+- [x] **7. Money.** Search for `float` and `Number(`; no amount, cost or score is held in a float after it arrives. (no Python float added. `Number` turns whole units into chart positions, a route's version number and a count of agents into integers, and time into whole milliseconds; a typed setting is compared with its range and kept as text)
+- [x] **8. One job per module, under 300 lines.** `test_layout.py` in both parts; list the longest files. (both layout tests pass; the longest source files are `agent/service.py` (269), `backend/schema.py` (261) and `backend/run_models.py` (250))
+- [x] **9. Say each thing once.** Search for each new path, address, environment variable and constant. Only the two agent clients name backend paths, and one dashboard module imports Supabase. (found `MODEL_NAME` read in two backend modules and made `allowed_models.free_model()` the one place; backend paths appear only in the two agent clients, and `session.ts` alone imports Supabase)
+- [x] **10. Layers point one way.** The layout tests, with the improver as the sixth part. (both layout tests pass)
+- [x] **11. Typed answers.** Search outside the clients for URLs, response objects and status codes. (addresses, responses and status codes appear only in the clients and the route declarations)
+- [x] **12. Instructions are goals and limits.** `test_instructions.py` covers `improver.md`; read it and `claim.md`. (`test_instructions.py` passes; `improver.md` and `claim.md` read as goals and limits)
+- [x] **13. The answer key.** The layout test names its three readers; search `agent/` for any read of the held-out set. (the layout test names the three readers; `agent/` knows the held-out set only as a set's name and its scores)
+- [x] `git log` shows a commit for each phase, with your uncommitted files left alone and nothing pushed. (a commit for each phase from `e2908b6`, with a second for what Phase 6's design review found; your uncommitted files are as they were, and no commit of this build is on a remote)
+- [x] `npm run check` passes, and I report the results. (453 Python tests at 99% coverage, 111 vitest tests at 99% of lines and 28 Playwright tests, with `.env` moved aside and put back unchanged)

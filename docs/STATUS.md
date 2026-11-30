@@ -78,7 +78,7 @@ The improvement loop was run on November 30, 2026 after one reseed, on Supabase 
 
 ## Left for later
 
-Rejecting a held payout, a sign-in for the agent's calls and for reads of the backend, real payments, messages to customers, stopping a run from the dashboard and a history of past dispatches. Fewer database round trips for each backend request, or sending a claim's steps together (about 38 requests a claim, one at a time), would speed up claims and sign-offs at 25 at once.
+Rejecting a held payout, a sign-in for the agent's calls and for reads of the backend, real payments, messages to customers, stopping a run from the dashboard and a history of past dispatches. Fewer database round trips for each backend request, or sending a claim's steps together (about 38 requests a claim, one at a time), would speed up claims and sign-offs at 25 at once. The versions' held-out scores are worked out afresh each time the Configuration and Improvement pages ask, query by query, on the same 4 connections the claim agents use. That grows with every round; its effect has not been measured.
 
 ## Data
 

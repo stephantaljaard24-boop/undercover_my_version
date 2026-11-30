@@ -20,10 +20,15 @@ class AllowedModel(BaseModel):
     output_price: Number
 
 
+def free_model() -> str | None:
+    """The model in MODEL_NAME, which then takes the place of every other."""
+    return os.getenv("MODEL_NAME") or None
+
+
 def allowed() -> list[AllowedModel]:
     """The models in data/models.json, or only MODEL_NAME's when that is set, which
     is a free model with no effort to choose."""
-    if name := os.getenv("MODEL_NAME"):
+    if name := free_model():
         free = Decimal(0)
         return [
             AllowedModel(
