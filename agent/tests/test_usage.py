@@ -68,7 +68,7 @@ def test_a_wait_for_a_sign_off_is_not_working_time(db, make_claims, clock):
     agent.work_claim("CLM-1003")
     clock.now += 3600
     sign_off("CLM-1003")
-    agent.carry_on("CLM-1003")
+    agent.carry_on("CLM-1003", paused_only=True)
     stretches = [row["milliseconds"] for row in rows(db, schema.work_times)]
     assert len(stretches) == 2
     assert all(0 < stretch < HOUR for stretch in stretches)

@@ -121,7 +121,7 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 **What it builds.** The agent's OpenAPI document, the payment's limit first, and a sign-off that pays.
 
 - `GET /api/agent/openapi.json` (key or handler): the eight operations, built from the app's routes, no `servers`, no `security`, and no key parameter.
-- `pay_claim` reads the approval limit setting and refuses any amount over it with a 403 that names the limit, before it reads the claim. The payment rule keeps its other checks (an approved decision, the exact payout, a repeat counts as done).
+- `pay_claim` reads the approval limit setting and refuses any amount over it with a 403 that names the limit, before it reads the claim. The payment rule keeps its other checks (an approved decision, the exact payout, a repeat counts as done) and its refusal of a payout above the limit its decision was recorded under, which only a sign-off, that pays itself, can lift. Because the first check uses the current limit, a payout approved under a higher limit and unpaid when the limit is lowered is refused too; its claim stays in progress, to be carried on or left for a handler.
 - `sign_off_claim` records the sign-off and the payment in one transaction and the claim is `decided`. A second sign-off returns the claim unchanged, as today. A copy for an evaluation is still refused, and a claim that isn't waiting for sign-off still gets 409.
 - The claim graph: `sign_off` ends the graph, so a resumed claim finishes without calling `pay`. `pay` stays for an approval within the limit. `ClaimAgent.carry_on` with `paused_only` accepts the decided, signed-off claim. The service's resume route and the backend's notice stay (assumption 7).
 - Save `backend/tests/openapi.json` for the new route and the changed behavior.
@@ -133,14 +133,14 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 
 **Success criteria**
 
-- [ ] A test checks the document's exact set of eight operation ids, that it has no `servers`, no `security` or `securitySchemes`, no header parameters, that `pay_claim` has the input `amount`, and that each operation has a one-line description and no optional inputs.
-- [ ] A test shows the document needs the key or a handler's sign-in, and gets 401 with neither.
-- [ ] Tests show a payment over the limit refused with a 403 that names the limit on a claim that was never approved, on an unknown claim id, and on a signed-off one; and a payment within the limit still pays once and a repeat returns the claim.
-- [ ] Tests show a sign-off pays the claim once, shows who signed off and when on the payment, and leaves it `decided`; a second sign-off pays nothing more; Marcus Oyelaran is refused with 403; and a copy for an evaluation gets 409.
-- [ ] A test shows an agent paused for a sign-off and resumed afterwards finishes with no call to the payment operation, and that a restart after the decision is recorded still pays an approval within the limit once.
-- [ ] `backend/tests/openapi.json` is saved.
-- [ ] A search of `agent/` and `dashboard/src/` finds nothing that says the agent pays after a sign-off.
-- [ ] `npm run check` passes, e2e included. Commit.
+- [x] A test checks the document's exact set of eight operation ids, that it has no `servers`, no `security` or `securitySchemes`, no header parameters, that `pay_claim` has the input `amount`, and that each operation has a one-line description and no optional inputs.
+- [x] A test shows the document needs the key or a handler's sign-in, and gets 401 with neither.
+- [x] Tests show a payment over the limit refused with a 403 that names the limit on a claim that was never approved, on an unknown claim id, and on a signed-off one; and a payment within the limit still pays once and a repeat returns the claim.
+- [x] Tests show a sign-off pays the claim once, shows who signed off and when on the payment, and leaves it `decided`; a second sign-off pays nothing more; Marcus Oyelaran is refused with 403; and a copy for an evaluation gets 409.
+- [x] A test shows an agent paused for a sign-off and resumed afterwards finishes with no call to the payment operation, and that a restart after the decision is recorded still pays an approval within the limit once.
+- [x] `backend/tests/openapi.json` is saved.
+- [x] A search of `agent/` and `dashboard/src/` finds nothing that says the agent pays after a sign-off.
+- [x] `npm run check` passes, e2e included. Commit.
 
 ## Phase 4: Ready for Lambda
 

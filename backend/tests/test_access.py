@@ -47,7 +47,13 @@ KEY_ONLY = {
     "stop_failed_round",
     "stop_unfinished_rounds",
 }
-KEY_OR_HANDLER = {"list_claims", "get_claim", "get_policy", "get_customer"}
+KEY_OR_HANDLER = {
+    "list_claims",
+    "get_claim",
+    "get_policy",
+    "get_customer",
+    "get_agent_api",
+}
 HANDLER_ONLY = {
     "get_me",
     "list_steps",

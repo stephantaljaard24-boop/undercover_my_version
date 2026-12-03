@@ -104,7 +104,7 @@ def after_agent(state: ClaimState) -> Literal["tools", "decide"]:
 
 
 def after_record(state: ClaimState) -> str:
-    """Pay an approval, after a sign-off if the backend says it needs one."""
+    """Pay an approval, unless the backend says it needs a sign-off, which pays it."""
     if state["decision"] != "approve":
         return END
     return "sign_off" if state["needs_sign_off"] else "pay"
@@ -180,15 +180,16 @@ def build_claim_graph(
         return {"messages": [AIMessage(text)], "needs_sign_off": needs}
 
     def sign_off(state: ClaimState) -> dict[str, Any]:
-        """Wait for a handler to sign off the payout."""
-        interrupt(
+        """Wait for a handler to sign off the payout, which the backend then pays."""
+        signed = interrupt(
             {
                 "claim_id": state["claim_id"],
                 "payout": state["payout"],
                 "explanation": state["explanation"],
             }
         )
-        return {}
+        text = f"Signed off by {signed['handler']}. Paid ${state['payout']}."
+        return {"messages": [AIMessage(text)]}
 
     def pay(state: ClaimState) -> dict[str, Any]:
         """Pay the approved payout, which the claims system does once."""
@@ -214,6 +215,6 @@ def build_claim_graph(
     builder.add_edge("tools", "agent")
     builder.add_edge("decide", "record")
     builder.add_conditional_edges("record", after_record, ["sign_off", "pay", END])
-    builder.add_edge("sign_off", "pay")
+    builder.add_edge("sign_off", END)
     builder.add_edge("pay", END)
     return builder.compile(checkpointer=checkpointer)

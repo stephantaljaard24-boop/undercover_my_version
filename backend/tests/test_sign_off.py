@@ -20,32 +20,56 @@ def hold(client, claim_id="CLM-1001"):
     decide(client, OVER_THE_LIMIT, claim_id)
 
 
-def test_a_sign_off_puts_the_claim_back_in_progress_and_tells_the_agent(
-    client, notified
-):
+def test_a_sign_off_pays_the_claim_and_tells_the_agent(client, notified):
     hold(client)
     assert status(client) == "awaiting_sign_off"
     assert pay(client, "1500.00").status_code == 403
     signed = sign_off(client).json()
-    assert signed["status"] == "in_progress"
+    assert signed["status"] == "decided"
     assert signed["sign_off"]["handler_id"] == "HND-01"
     assert signed["sign_off"]["signed_off_by"] == "Dana Whitfield"
     assert signed["sign_off"]["signed_off_at"]
-    assert signed["payment"] is None
+    assert signed["payment"]["amount"] == "1500.00"
     assert notified == ["CLM-1001"]
 
 
 def test_the_payment_records_who_signed_off_and_when(client):
     hold(client)
-    signed = sign_off(client).json()["sign_off"]
-    paid = pay(client, "1500.00").json()
-    assert paid["status"] == "decided"
-    assert paid["payment"] == {
+    signed = sign_off(client).json()
+    assert signed["payment"] == {
         "amount": "1500.00",
         "signed_off_by": "Dana Whitfield",
-        "signed_off_at": signed["signed_off_at"],
+        "signed_off_at": signed["sign_off"]["signed_off_at"],
     }
-    assert pay(client, "1500.00").json() == paid
+
+
+def test_the_payment_over_the_limit_is_refused_even_after_a_sign_off(client):
+    hold(client)
+    sign_off(client)
+    refused = pay(client, "1500.00")
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == (
+        "A payment over $1,000.00 needs a handler's sign-off."
+    )
+    assert client.get("/api/claims/CLM-1001").json()["payment"]["amount"] == "1500.00"
+
+
+def test_a_payment_over_the_limit_is_refused_whatever_the_claim(client):
+    limit = "A payment over $1,000.00 needs a handler's sign-off."
+    for claim_id in ["CLM-1001", "CLM-0000"]:
+        refused = pay(client, "1500.00", claim_id)
+        assert (refused.status_code, refused.json()["detail"]) == (403, limit)
+    start(client)
+    assert pay(client, "1500.00").status_code == 403
+    assert pay(client, "1000.00").status_code == 409
+
+
+def test_a_sign_off_pays_the_decided_payout_once(client):
+    hold(client)
+    first = sign_off(client).json()
+    assert sign_off(client).json() == first
+    paid = client.get("/api/claims/CLM-1001").json()
+    assert paid["payment"]["amount"] == "1500.00"
 
 
 def test_a_second_sign_off_changes_nothing(client, notified):
@@ -112,7 +136,7 @@ def test_the_sign_off_stands_when_the_agent_cannot_be_reached(client, monkeypatc
     hold(client)
     response = sign_off(client)
     assert response.status_code == 200
-    assert response.json()["status"] == "in_progress"
+    assert response.json()["status"] == "decided"
 
 
 @pytest.mark.parametrize(

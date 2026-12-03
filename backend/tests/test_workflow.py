@@ -72,7 +72,7 @@ def test_payout_over_the_limit_waits_for_sign_off(client):
     assert blocked.status_code == 403
     assert (
         blocked.json()["detail"]
-        == "A payout over $1,000.00 needs a handler's sign-off."
+        == "A payment over $1,000.00 needs a handler's sign-off."
     )
     assert pay(client, "900.00").status_code == 403
     claim = client.get("/api/claims/CLM-1001").json()

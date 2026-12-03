@@ -209,11 +209,11 @@ def test_finishing_builds_the_summary_from_the_records(client):
         "waiting": [ids[6]],
     }
     assert run["run_milliseconds"] >= 0
-    # Signed off later, the claim moves on and the summary stays as it was.
+    # Signed off later, the claim is paid and the summary stays as it was.
     client.post(f"/api/claims/{ids[1]}/sign-off", headers=signed_in())
     later = current(client)
     assert later["summary"] == run["summary"]
-    assert later["claims"][1]["status"] == "in_progress"
+    assert later["claims"][1]["status"] == "decided"
 
 
 def test_stopping_marks_only_the_running_runs(client):

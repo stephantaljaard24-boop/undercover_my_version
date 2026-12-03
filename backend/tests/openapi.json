@@ -4086,6 +4086,32 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/agent/openapi.json": {
+      "get": {
+        "description": "Get the OpenAPI document of the claim agent's eight operations.",
+        "operationId": "get_agent_api",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Agent Api",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Agent Api"
+      }
+    },
     "/api/claims": {
       "get": {
         "description": "List every claim in the queue with its status and decision.",
@@ -4364,7 +4390,7 @@
     },
     "/api/claims/{claim_id}/payment": {
       "post": {
-        "description": "Pay an approved claim its payout, unless it needs a sign-off it lacks.",
+        "description": "Pay an approved claim its payout, if the amount is within the approval limit.",
         "operationId": "pay_claim",
         "parameters": [
           {
@@ -4561,7 +4587,7 @@
     },
     "/api/claims/{claim_id}/sign-off": {
       "post": {
-        "description": "Sign off a payout that is waiting for a handler, and tell the agent.",
+        "description": "Sign off a payout that is waiting for a handler, which pays it.",
         "operationId": "sign_off_claim",
         "parameters": [
           {

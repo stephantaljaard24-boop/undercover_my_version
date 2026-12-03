@@ -24,8 +24,6 @@ import { StatusPill } from "./StatusPill";
 import { usePolling } from "./usePolling";
 
 const WORKING_POLL_MS = 2000;
-// A signed-off claim is about to be paid, which a handler is waiting to see.
-const PAYING_POLL_MS = 1000;
 const WAITING_POLL_MS = 3000;
 
 const STEP_LABELS: Record<Step["kind"], string> = {
@@ -40,15 +38,14 @@ type Page = ClaimView & { evaluationId: string | null };
 
 /**
  * Keep watching a claim until it is decided or left for a handler. The agent
- * pays an approval after it records the decision, and after a sign-off. A copy
- * held for a sign-off stays as it is.
+ * pays an approval after it records the decision, and a sign-off pays at once. A
+ * copy held for a sign-off stays as it is.
  */
 function pollDelay({ claim, evaluationId }: Page): number | null {
   if (claim.status === "decided" || claim.status === "needs_handler")
     return null;
   if (claim.status === "awaiting_sign_off" && evaluationId) return null;
-  if (claim.status !== "in_progress") return WAITING_POLL_MS;
-  return claim.sign_off ? PAYING_POLL_MS : WORKING_POLL_MS;
+  return claim.status === "in_progress" ? WORKING_POLL_MS : WAITING_POLL_MS;
 }
 
 function BackLink({ evaluationId }: Readonly<{ evaluationId: string | null }>) {

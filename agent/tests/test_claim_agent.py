@@ -125,8 +125,8 @@ def test_approve_and_pay(backend, db, make_claims, saver):
     assert saved.checkpoint["channel_values"]["payout"] == "420.00"
 
 
-def test_a_payout_over_the_limit_waits_for_a_sign_off_and_is_then_paid_once(
-    client, backend, db, make_claims
+def test_a_payout_over_the_limit_waits_for_a_sign_off_which_pays_it_once(
+    client, backend, db, make_claims, checkpoints
 ):
     llm = script(*approval("CLM-1003", payout="1500.00"))
     line = work(make_claims, llm, "CLM-1003")
@@ -142,15 +142,25 @@ def test_a_payout_over_the_limit_waits_for_a_sign_off_and_is_then_paid_once(
     )
 
     sign_off("CLM-1003")
-    restarted = make_claims(script())
-    assert restarted.carry_on("CLM-1003").line == "CLM-1003: approve $1500.00, paid"
+    assert backend.claim("CLM-1003").status == "decided"
+    assert count(db, schema.payments) == 1
+
+    class NeverPays(Backend):
+        def pay(self, claim_id, amount):
+            raise AssertionError("the sign-off has paid it")
+
+    restarted = ClaimAgent(backend_over(client, NeverPays), checkpoints, script())
+    resumed = restarted.carry_on("CLM-1003", paused_only=True).line
+    assert resumed == "CLM-1003: approve $1500.00, paid"
     claim = backend.claim("CLM-1003")
     assert claim.status == "decided"
     assert claim.thread_id == thread
     assert count(db, schema.payments) == 1
-    again = restarted.carry_on("CLM-1003").line
-    assert again.startswith("CLM-1003: nothing to carry on")
-    assert claims.steps(db, "CLM-1003")[-1].text == "Paid $1500.00."
+    last = claims.steps(db, "CLM-1003")[-1].text
+    assert last == "Signed off by Dana Whitfield. Paid $1500.00."
+    restarted.carry_on("CLM-1003", paused_only=True)
+    assert claims.steps(db, "CLM-1003")[-1].text == last
+    assert count(db, schema.payments) == 1
 
 
 def test_the_service_only_carries_on_a_signed_off_claim(client, backend, make_claims):

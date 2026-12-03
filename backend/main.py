@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from backend.db import tables_exist
 from backend.routes import (
+    agent_api,
     claims,
     dispatches,
     documents,
@@ -34,6 +35,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="UnderCover", lifespan=lifespan)
 
 for module in (
+    agent_api,
     claims,
     records,
     documents,

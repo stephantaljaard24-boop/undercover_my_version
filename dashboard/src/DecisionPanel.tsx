@@ -47,12 +47,7 @@ function PaymentLine({ claim, copy, onSignedOff }: Readonly<Props>) {
         <SignOffPanel claimId={claim.claim_id} onSignedOff={onSignedOff} />
       </>
     );
-  return (
-    <>
-      <p>Not paid yet.</p>
-      {signedOff}
-    </>
-  );
+  return <p>Not paid yet.</p>;
 }
 
 /** The agent's decision on a claim, and where its payment stands. */

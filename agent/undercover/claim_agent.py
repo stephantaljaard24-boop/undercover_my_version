@@ -79,11 +79,14 @@ class ClaimAgent:
         """Carry on a claim in progress from the last step its thread saved.
 
         That is not a new attempt. With paused_only it acts only on a claim a
-        handler has signed off.
+        handler has signed off, which the backend has already paid and decided.
         """
         claim = self.backend.claim(claim_id)
-        waiting = paused_only and claim.sign_off is None
-        if claim.status != "in_progress" or claim.thread_id is None or waiting:
+        if paused_only:
+            carry = claim.sign_off is not None and claim.status == "decided"
+        else:
+            carry = claim.status == "in_progress"
+        if not carry or claim.thread_id is None:
             return Handled(f"{claim_id}: nothing to carry on ({claim.status})")
         return self.settle(claim_id, claim.thread_id, run, paused_only)
 

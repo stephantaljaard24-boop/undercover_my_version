@@ -137,7 +137,7 @@ def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
 def sign_off_claim(
     claim_id: str, handler: SignedIn, tasks: BackgroundTasks, conn: Db
 ) -> ClaimDetail:
-    """Sign off a payout that is waiting for a handler, and tell the agent."""
+    """Sign off a payout that is waiting for a handler, which pays it."""
     rules.require_senior(handler, "sign off this payout")
     evaluation_id = claims.claim_row(conn, claim_id)["evaluation_id"]
     rules.require_queue_claim(claim_id, evaluation_id)
@@ -154,7 +154,8 @@ def sign_off_claim(
     "/claims/{claim_id}/payment", operation_id="pay_claim", dependencies=[AgentKey]
 )
 def pay_claim(claim_id: str, payment: Amount, conn: Db) -> ClaimDetail:
-    """Pay an approved claim its payout, unless it needs a sign-off it lacks."""
+    """Pay an approved claim its payout, if the amount is within the approval limit."""
+    rules.require_within_limit(payment.amount, settings.current(conn).approval_limit)
     claim = claims.claim_detail(conn, claim_id)
     if rules.payment_is_due(claim, payment.amount):
         claims.add_payment(conn, claim_id, payment)

@@ -91,17 +91,13 @@ def test_a_new_limit_applies_to_the_next_decision(client):
     assert decided["decision"]["approval_limit"] == "500.00"
     blocked = pay(client, "800.00")
     assert blocked.json()["detail"] == (
-        "A payout over $500.00 needs a handler's sign-off."
+        "A payment over $500.00 needs a handler's sign-off."
     )
 
 
-def test_a_later_change_neither_holds_nor_frees_an_earlier_decision(client):
-    start(client)
-    decide(client, {**APPROVE, "payout": "800.00"})
+def test_a_later_change_does_not_free_an_earlier_held_decision(client):
     start(client, "CLM-1002")
     decide(client, {**APPROVE, "payout": "1500.00"}, "CLM-1002")
-    change(client, approval_limit="500.00")
-    assert pay(client, "800.00").json()["status"] == "decided"
     change(client, approval_limit="5000.00")
     assert pay(client, "1500.00", "CLM-1002").status_code == 403
     assert status(client, "CLM-1002") == "awaiting_sign_off"

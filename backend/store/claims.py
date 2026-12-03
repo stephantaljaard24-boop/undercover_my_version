@@ -198,7 +198,8 @@ def add_payment(conn: Connection, claim_id: str, payment: Amount) -> None:
 
 
 def add_sign_off(conn: Connection, claim_id: str, handler: Handler) -> None:
-    """Store a handler's sign-off, which puts the claim back in progress."""
+    """Store a handler's sign-off and the payment of the payout it allows, which
+    decides the claim."""
     values = {
         "claim_id": claim_id,
         "handler_id": handler.handler_id,
@@ -208,7 +209,13 @@ def add_sign_off(conn: Connection, claim_id: str, handler: Handler) -> None:
     write(
         conn,
         insert(sign_offs).values(**values),
-        claim_status(claim_id, status="in_progress"),
+        insert(payments).from_select(
+            ["claim_id", "amount"],
+            select(decisions.c.claim_id, decisions.c.payout).where(
+                decisions.c.claim_id == claim_id
+            ),
+        ),
+        claim_status(claim_id, status="decided"),
     )
 
 

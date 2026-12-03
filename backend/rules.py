@@ -96,6 +96,14 @@ def require_undecided(claim: ClaimDetail) -> None:
         )
 
 
+def require_within_limit(amount: Decimal, limit: Decimal) -> None:
+    """Raise a 403 for a payment over the approval limit, whatever the claim."""
+    if amount > limit:
+        raise HTTPException(
+            403, f"A payment over ${limit:,.2f} needs a handler's sign-off."
+        )
+
+
 def payment_is_due(claim: ClaimDetail, amount: Decimal) -> bool:
     """True if the payment is to be made, and False if it is a repeat.
 
