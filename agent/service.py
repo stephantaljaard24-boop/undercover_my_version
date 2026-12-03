@@ -3,6 +3,7 @@ round of improvement, passes it a handler's decision on a proposal, and tells it
 a sign-off or a stopped round. One stretch of work goes at a time."""
 
 import logging
+import os
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -17,7 +18,7 @@ from agent.dispatcher import Dispatcher, RoundEvaluation
 from agent.harness.locks import Locks, OneStretch
 from agent.round_work import Answer, RoundWork, round_work
 from agent.undercover.backend import Backend
-from agent.undercover.backend_connection import Refused
+from agent.undercover.backend_connection import KEY_VARIABLE, Refused
 from agent.undercover.checkpoints import claim_checkpoints
 from agent.undercover.claim_agent import ClaimAgent
 
@@ -148,6 +149,10 @@ def stop_old_work() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if not os.getenv(KEY_VARIABLE):
+        raise RuntimeError(
+            f"{KEY_VARIABLE} is missing: the service can't call the backend"
+        )
     stretch.take("The service's start")
     ready.clear()
     threading.Thread(target=stop_old_work, daemon=True).start()

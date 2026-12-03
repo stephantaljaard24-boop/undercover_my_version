@@ -23,13 +23,16 @@ def no_retry_delay(monkeypatch):
 
 
 @pytest.fixture
-def backend(client: TestClient) -> Backend:
-    """The agent's way to the backend, over the in-process app and a fresh database."""
-    return backend_over(client)
+def backend(anonymous: TestClient) -> Backend:
+    """The agent's way to the backend, over the in-process app and a fresh database.
+
+    The test client sends no credentials of its own, so each request has only the
+    agent's key, which the backend client adds."""
+    return backend_over(anonymous)
 
 
 @pytest.fixture
-def db(client: TestClient) -> Iterator[Connection]:
+def db(anonymous: TestClient) -> Iterator[Connection]:
     """The same database, to check what the backend stored."""
     with engine().connect() as conn:
         yield conn

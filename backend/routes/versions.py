@@ -4,7 +4,7 @@ changed, and the configuration an agent works with."""
 from fastapi import APIRouter
 
 from backend import diffs, rules
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db, SignInRequired
 from backend.routes.evaluations import round_scores
 from backend.store import versions
 from backend.version_models import (
@@ -24,19 +24,27 @@ def configuration_of(version: Version) -> Configuration:
     return Configuration(**version.model_dump(include=set(Configuration.model_fields)))
 
 
-@router.get("/configurations/current", operation_id="get_current_configuration")
+@router.get(
+    "/configurations/current",
+    operation_id="get_current_configuration",
+    dependencies=[AgentKey],
+)
 def get_current_configuration(conn: Db) -> Configuration:
     """Get the configuration the claim agent works with now."""
     return configuration_of(versions.current(conn))
 
 
-@router.get("/runs/{run_id}/configuration", operation_id="get_run_configuration")
+@router.get(
+    "/runs/{run_id}/configuration",
+    operation_id="get_run_configuration",
+    dependencies=[AgentKey],
+)
 def get_run_configuration(run_id: str, conn: Db) -> Configuration:
     """Get the configuration a run's claim agents work with."""
     return configuration_of(versions.run_version(conn, run_id))
 
 
-@router.get("/versions", operation_id="list_versions")
+@router.get("/versions", operation_id="list_versions", dependencies=[SignInRequired])
 def list_versions(conn: Db) -> list[VersionView]:
     """List every version of the configuration, newest first."""
     stored = versions.all_versions(conn)
@@ -53,7 +61,11 @@ def list_versions(conn: Db) -> list[VersionView]:
     ]
 
 
-@router.get("/versions/{version}/diff", operation_id="get_version_diff")
+@router.get(
+    "/versions/{version}/diff",
+    operation_id="get_version_diff",
+    dependencies=[SignInRequired],
+)
 def get_version_diff(version: int, conn: Db) -> VersionDiff:
     """Get what a version changed from the one it was proposed from."""
     new = versions.version(conn, version)
@@ -69,13 +81,17 @@ def get_version_diff(version: int, conn: Db) -> VersionDiff:
     )
 
 
-@router.get("/recipes", operation_id="list_recipes")
+@router.get("/recipes", operation_id="list_recipes", dependencies=[SignInRequired])
 def list_recipes(conn: Db) -> list[Recipe]:
     """List every version of the recipe, newest first."""
     return versions.all_recipes(conn)
 
 
-@router.get("/recipes/{version}/diff", operation_id="get_recipe_diff")
+@router.get(
+    "/recipes/{version}/diff",
+    operation_id="get_recipe_diff",
+    dependencies=[SignInRequired],
+)
 def get_recipe_diff(version: int, conn: Db) -> RecipeDiff:
     """Get what a version of the recipe changed from the one before."""
     new = versions.recipe(conn, version)

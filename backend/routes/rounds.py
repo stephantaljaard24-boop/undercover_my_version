@@ -15,7 +15,7 @@ from backend.round_models import (
     RoundStarted,
     RoundView,
 )
-from backend.routes.dependencies import Db, SignedIn
+from backend.routes.dependencies import Db, SignedIn, SignInRequired
 from backend.store import proposals, rounds, versions
 
 router = APIRouter()
@@ -61,13 +61,15 @@ def view(conn: Connection, round_: Round) -> RoundView:
     )
 
 
-@router.get("/rounds", operation_id="list_rounds")
+@router.get("/rounds", operation_id="list_rounds", dependencies=[SignInRequired])
 def list_rounds(conn: Db) -> list[RoundView]:
     """List the rounds of improvement, newest first."""
     return [view(conn, round_) for round_ in rounds.all_rounds(conn)]
 
 
-@router.get("/rounds/{round_id}", operation_id="get_round")
+@router.get(
+    "/rounds/{round_id}", operation_id="get_round", dependencies=[SignInRequired]
+)
 def get_round(round_id: str, conn: Db) -> RoundView:
     """Get one round, with its proposals and evaluations."""
     return view(conn, rounds.get(conn, round_id))

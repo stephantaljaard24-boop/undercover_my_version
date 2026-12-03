@@ -16,14 +16,14 @@ from backend.round_models import (
     Round,
     Verdict,
 )
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db
 from backend.routes.evaluations import round_scores, set_size
 from backend.routes.versions import configuration_of
 from backend.run_models import SetName
 from backend.store import proposals, rounds, versions
 from backend.version_models import Recipe, Version
 
-router = APIRouter()
+router = APIRouter(dependencies=[AgentKey])
 
 # The whole-set evaluations a version is scored by.
 SCORED_BY: tuple[SetName, ...] = ("evaluation", "held_out", "held_out")

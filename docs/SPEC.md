@@ -52,6 +52,10 @@ Every handler sees the settings, and a handler who can sign off over the limit c
 
 Only one dispatch, evaluation or stretch of the improver's work runs at a time, and a start or a decision refused for that says what is running. While a round waits for a handler, dispatches and evaluations can run.
 
+## Who may call the backend
+
+The agent's calls to the backend carry a key, a random value of at least 32 characters kept as `UNDERCOVER_API_KEY`. A request that only the agent's side makes, such as recording a decision, a payment, a step, a model call or a work time, or anything the agent's service records about a run or a round, is refused without the right key. A read that both the dashboard and the agent use takes either the key or a signed-in handler. Everything else the dashboard calls needs a signed-in handler, and the key never stands in for one: a sign-off, a dispatch, an evaluation, a round, a decision on a proposal and a change to a setting are refused with only the key, and the agent's service then records a round or a decision for the handler who asked, with the key. The health check is open. With no key set the backend still starts and serves handlers, and refuses everything that needs the key. The agent's service won't start without it.
+
 ## What the team needs to see
 
 Every page needs a signed-in handler, shows who is signed in and offers a way to sign out. When a handler may not do something, the page says what and why. The dashboard looks and works like the team's other business software, in light and dark mode on a laptop screen, with a confirmation before any change to the agent or a setting.
@@ -79,7 +83,7 @@ Everything is in `data/`, described in `data/README.md`: the claims queue, the p
 
 ## Not for now
 
-- No sign-up, and no sign-in for the agent's own calls until it has a key.
+- No sign-up.
 - No real payments.
 - No messages to customers.
 - Rejecting a held payout. A handler can only sign off for now.

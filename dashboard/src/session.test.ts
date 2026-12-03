@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { authAnswer, DANA, emailOf, PASSWORD } from "./auth-stand-in";
-import { post } from "./http";
+import { get, post, put } from "./http";
 import { accessToken, signIn, signOut } from "./session";
 
 const sources = import.meta.glob<string>(
@@ -37,6 +37,21 @@ it("sends the signed-in handler's token with each action", async () => {
   expect(sent.map(([, init]) => init?.headers)).toEqual([
     { Authorization: `Bearer ${token}` },
     { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  ]);
+});
+
+it("sends the signed-in handler's token with each read", async () => {
+  const fetchMock = stubServices();
+  await signIn(emailOf(DANA), PASSWORD);
+  await get("/api/claims");
+  await get("/api/me");
+  await put("/api/settings", { approval_limit: "1000.00" });
+  const sent = fetchMock.mock.calls.filter(([url]) => url.startsWith("/api/"));
+  const bearer = `Bearer token-of-${emailOf(DANA)}`;
+  expect(sent.map(([, init]) => init?.headers)).toEqual([
+    { Authorization: bearer },
+    { Authorization: bearer },
+    { Authorization: bearer, "Content-Type": "application/json" },
   ]);
 });
 

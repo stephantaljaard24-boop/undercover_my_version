@@ -32,11 +32,6 @@ async function asHandler(): Promise<Record<string, string>> {
 }
 
 export async function get<T>(path: string): Promise<T> {
-  return (await (await fetchOk(path)).json()) as T;
-}
-
-/** Read something that is the signed-in handler's own. */
-export async function getAsHandler<T>(path: string): Promise<T> {
   const response = await fetchOk(path, { headers: await asHandler() });
   return (await response.json()) as T;
 }

@@ -11,7 +11,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from agent.undercover.backend import Backend
-from agent.undercover.backend_connection import BackendConnection
+from agent.undercover.backend_connection import KEY_HEADER, BackendConnection
+from agent.undercover.improver_backend import ImproverBackend
 from agent.undercover.records import RunStart
 from backend.db import engine
 from backend.store import claims, handlers
@@ -161,3 +162,17 @@ def backend_over[B: BackendConnection](client, kind: type[B] = Backend) -> B:  #
     """A client of the backend that talks through a test client (which stands in for
     httpx's)."""
     return kind(cast(httpx.Client, client))
+
+
+def recording[B: (Backend, ImproverBackend)](kind: type[B]) -> tuple[B, list]:
+    """A client of a backend that answers nothing and keeps the key of each request."""
+    keys: list = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        keys.append(request.headers.get(KEY_HEADER))
+        return httpx.Response(200, json=[])
+
+    client = httpx.Client(
+        base_url="http://backend.test", transport=httpx.MockTransport(answer)
+    )
+    return kind(client), keys

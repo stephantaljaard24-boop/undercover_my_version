@@ -5,6 +5,7 @@ from backend import db
 from backend.main import app
 from backend.seed import seed
 from backend.store import claims
+from backend.tests.agents_key import AGENTS_HEADERS
 
 
 def test_queue_is_the_twenty_five_claims(client):
@@ -86,7 +87,7 @@ def test_seed_resets_the_database(client):
 
 def test_database_is_created_on_startup(tmp_path, monkeypatch):
     monkeypatch.setenv("UNDERCOVER_DB", str(tmp_path / "new.db"))
-    with TestClient(app) as started:
+    with TestClient(app, headers=AGENTS_HEADERS) as started:
         assert len(started.get("/api/claims").json()) == 25
 
 

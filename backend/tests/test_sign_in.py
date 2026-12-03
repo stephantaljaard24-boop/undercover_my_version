@@ -15,7 +15,7 @@ from backend.tests.stand_in_auth import bearer, token
 from backend.tests.stand_in_auth import signed_in as headers_of
 from backend.tests.test_sign_off import hold
 
-# What the agent's service does, which needs no sign-in until it has a key.
+# What the agent's service does, which carries the agent's key.
 AGENT_OPERATIONS = {
     "start_claim",
     "add_step",
@@ -116,13 +116,13 @@ def agent_asked(notified, started, evaluations_started, rounds_asked) -> list[li
 @pytest.mark.parametrize("sign_in_headers", BAD_SIGN_INS.values(), ids=BAD_SIGN_INS)
 @pytest.mark.parametrize("operation", HANDLER_REQUESTS)
 def test_a_handlers_action_needs_a_good_sign_in(
-    client, agent_asked, operation, sign_in_headers
+    client, key_only, agent_asked, operation, sign_in_headers
 ):
     hold(client)
     path, body = request_of(client, operation)
     before = everything_stored()
     method = writing_operations()[operation]
-    response = client.request(method, path, json=body, headers=sign_in_headers)
+    response = key_only.request(method, path, json=body, headers=sign_in_headers)
     assert response.status_code == 401
     assert everything_stored() == before
     assert agent_asked == [[], [], [], []]
@@ -141,7 +141,7 @@ def test_a_signed_in_stranger_is_refused(client, operation):
     assert everything_stored() == before
 
 
-def test_the_signed_in_handler_is_named(client):
+def test_the_signed_in_handler_is_named(client, key_only):
     me = client.get("/api/me", headers=headers_of("marcus.oyelaran")).json()
     assert me == {
         "handler_id": "HND-02",
@@ -149,7 +149,7 @@ def test_the_signed_in_handler_is_named(client):
         "role": "Claims Handler",
         "can_approve_over_limit": False,
     }
-    assert client.get("/api/me").status_code == 401
+    assert key_only.get("/api/me").status_code == 401
 
 
 def test_only_dana_whitfield_can_sign_off_over_the_limit(client):

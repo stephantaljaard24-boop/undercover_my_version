@@ -43,6 +43,7 @@ class JudgeServer(ThreadingHTTPServer):
         self.reset()
 
     def reset(self) -> None:
+        self.generation = getattr(self, "generation", 0) + 1
         self.asked: list[dict] = []
         self.delay = 0.0
         # What answers a request: a status and a body.
@@ -55,10 +56,11 @@ class Decisions(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         request = json.loads(self.rfile.read(length))
         judge.asked.append({"path": self.path, **request})
+        generation = judge.generation
         time.sleep(judge.delay)
-        status, body = (
-            judge.reply(request) if self.path == PATH else (404, {"error": {}})
-        )
+        # A slow answer to an earlier test is not for the test that is running now.
+        answering = self.path == PATH and generation == judge.generation
+        status, body = judge.reply(request) if answering else (404, {"error": {}})
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.end_headers()

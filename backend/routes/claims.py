@@ -14,26 +14,36 @@ from backend.models import (
     RecordedDecision,
     Step,
 )
-from backend.routes.dependencies import Db, SignedIn
+from backend.routes.dependencies import (
+    AgentKey,
+    Db,
+    KeyOrSignedIn,
+    SignedIn,
+    SignInRequired,
+)
 from backend.run_models import ModelCall, WorkTime
 from backend.store import claims, rounds, runs, settings
 
 router = APIRouter()
 
 
-@router.get("/claims", operation_id="list_claims")
+@router.get("/claims", operation_id="list_claims", dependencies=[KeyOrSignedIn])
 def list_claims(conn: Db) -> list[ClaimSummary]:
     """List every claim in the queue with its status and decision."""
     return claims.claim_summaries(conn)
 
 
-@router.get("/claims/{claim_id}", operation_id="get_claim")
+@router.get(
+    "/claims/{claim_id}", operation_id="get_claim", dependencies=[KeyOrSignedIn]
+)
 def get_claim(claim_id: str, conn: Db) -> ClaimDetail:
     """Get one claim in full, with its status, decision and payment."""
     return claims.claim_detail(conn, claim_id)
 
 
-@router.post("/claims/{claim_id}/start", operation_id="start_claim")
+@router.post(
+    "/claims/{claim_id}/start", operation_id="start_claim", dependencies=[AgentKey]
+)
 def start_claim(claim_id: str, conn: Db) -> ClaimDetail:
     """Move a waiting claim to in progress, on a new thread of work."""
     row = claims.claim_row(conn, claim_id)
@@ -47,14 +57,18 @@ def start_claim(claim_id: str, conn: Db) -> ClaimDetail:
     return claims.claim_detail(conn, claim_id)
 
 
-@router.get("/claims/{claim_id}/steps", operation_id="list_steps")
+@router.get(
+    "/claims/{claim_id}/steps", operation_id="list_steps", dependencies=[SignInRequired]
+)
 def list_steps(claim_id: str, conn: Db) -> list[Step]:
     """List what the agent has done on a claim, oldest first."""
     claims.claim_row(conn, claim_id)
     return claims.steps(conn, claim_id)
 
 
-@router.post("/claims/{claim_id}/steps", operation_id="add_step")
+@router.post(
+    "/claims/{claim_id}/steps", operation_id="add_step", dependencies=[AgentKey]
+)
 def add_step(claim_id: str, step: Step, conn: Db) -> Step:
     """Record one step the agent took on a claim."""
     claims.claim_row(conn, claim_id)
@@ -62,7 +76,11 @@ def add_step(claim_id: str, step: Step, conn: Db) -> Step:
     return step
 
 
-@router.post("/claims/{claim_id}/model-calls", operation_id="record_model_call")
+@router.post(
+    "/claims/{claim_id}/model-calls",
+    operation_id="record_model_call",
+    dependencies=[AgentKey],
+)
 def record_model_call(claim_id: str, call: ModelCall, conn: Db) -> ModelCall:
     """Record the tokens and cost of one model call made on a claim."""
     claims.claim_row(conn, claim_id)
@@ -70,7 +88,11 @@ def record_model_call(claim_id: str, call: ModelCall, conn: Db) -> ModelCall:
     return call
 
 
-@router.post("/claims/{claim_id}/work-time", operation_id="record_work_time")
+@router.post(
+    "/claims/{claim_id}/work-time",
+    operation_id="record_work_time",
+    dependencies=[AgentKey],
+)
 def record_work_time(claim_id: str, work: WorkTime, conn: Db) -> WorkTime:
     """Record the time spent on one stretch of work on a claim."""
     claims.claim_row(conn, claim_id)
@@ -78,7 +100,11 @@ def record_work_time(claim_id: str, work: WorkTime, conn: Db) -> WorkTime:
     return work
 
 
-@router.post("/claims/{claim_id}/payout-calculation", operation_id="calculate_payout")
+@router.post(
+    "/claims/{claim_id}/payout-calculation",
+    operation_id="calculate_payout",
+    dependencies=[AgentKey],
+)
 def calculate_payout(
     claim_id: str, request: PayoutRequest, conn: Db
 ) -> PayoutCalculation:
@@ -90,7 +116,11 @@ def calculate_payout(
     )
 
 
-@router.post("/claims/{claim_id}/decision", operation_id="record_decision")
+@router.post(
+    "/claims/{claim_id}/decision",
+    operation_id="record_decision",
+    dependencies=[AgentKey],
+)
 def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
     """Record the decision on a claim in progress, or accept the same one again."""
     claim = claims.claim_detail(conn, claim_id)
@@ -120,7 +150,9 @@ def sign_off_claim(
     return claims.claim_detail(conn, claim_id)
 
 
-@router.post("/claims/{claim_id}/payment", operation_id="pay_claim")
+@router.post(
+    "/claims/{claim_id}/payment", operation_id="pay_claim", dependencies=[AgentKey]
+)
 def pay_claim(claim_id: str, payment: Amount, conn: Db) -> ClaimDetail:
     """Pay an approved claim its payout, unless it needs a sign-off it lacks."""
     claim = claims.claim_detail(conn, claim_id)
@@ -129,7 +161,9 @@ def pay_claim(claim_id: str, payment: Amount, conn: Db) -> ClaimDetail:
     return claims.claim_detail(conn, claim_id)
 
 
-@router.post("/claims/{claim_id}/fail", operation_id="fail_claim")
+@router.post(
+    "/claims/{claim_id}/fail", operation_id="fail_claim", dependencies=[AgentKey]
+)
 def fail_claim(claim_id: str, failure: Failure, conn: Db) -> ClaimDetail:
     """Record a failed attempt on a claim in progress and send it back to waiting."""
     claim = claims.claim_detail(conn, claim_id)

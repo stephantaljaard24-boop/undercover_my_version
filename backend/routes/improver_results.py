@@ -17,14 +17,14 @@ from backend.result_models import (
     Reviewed,
 )
 from backend.round_models import Round
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db
 from backend.routes.evaluations import grade_of, round_scores
 from backend.routes.versions import configuration_of
 from backend.run_models import CopyNote, HandlerDecision, RunClaim
 from backend.store import claims, grades, proposals, rounds, runs, versions
 from backend.store.answers import evaluation_set
 
-router = APIRouter()
+router = APIRouter(dependencies=[AgentKey])
 
 # How many of the right answers the judge graded lowest the improver sees.
 LEAST_WELL = 5

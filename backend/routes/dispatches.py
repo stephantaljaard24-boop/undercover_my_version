@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from backend import agent_service, rules
-from backend.routes.dependencies import Db, SignedIn
+from backend.routes.dependencies import Db, SignedIn, SignInRequired
 from backend.run_models import Dispatch, DispatchStart
 from backend.store import runs
 from backend.summary import total_cost, total_milliseconds
@@ -18,7 +18,11 @@ def start_dispatch(start: DispatchStart, _: SignedIn) -> DispatchStart:
     return start
 
 
-@router.get("/dispatches/current", operation_id="get_current_dispatch")
+@router.get(
+    "/dispatches/current",
+    operation_id="get_current_dispatch",
+    dependencies=[SignInRequired],
+)
 def get_current_dispatch(conn: Db) -> Dispatch | None:
     """Get the latest dispatch with its claims, cost, time and summary."""
     run = runs.latest_run(conn, "dispatch")

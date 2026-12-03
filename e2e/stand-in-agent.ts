@@ -6,7 +6,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { text } from "node:stream/consumers";
-import { AGENT_PORT, API } from "./stand-ins.ts";
+import { AGENT_HEADERS, AGENT_PORT, API } from "./stand-ins.ts";
 
 const RESUME = /^\/api\/claims\/([^/]+)\/resume$/;
 const START = /^\/api\/(dispatches|evaluations)$/;
@@ -27,7 +27,7 @@ async function record(
 ): Promise<void> {
   const answer = await fetch(`${API}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   send(response, await answer.json(), answer.ok ? 202 : answer.status);

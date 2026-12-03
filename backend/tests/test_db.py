@@ -9,6 +9,7 @@ from sqlalchemy.pool import QueuePool
 
 from backend import db
 from backend.main import app
+from backend.tests.stand_in_auth import signed_in
 
 
 def test_without_a_database_url_the_engine_is_sqlite_on_the_given_file(
@@ -75,7 +76,10 @@ def test_a_crowd_of_requests_is_served_by_four_connections(client, monkeypatch):
     async def ask_at_once(count):
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         async with httpx.AsyncClient(transport=transport, base_url="http://t") as many:
-            asks = (many.get("/api/claims/CLM-1001") for _ in range(count))
+            asks = (
+                many.get("/api/claims/CLM-1001", headers=signed_in())
+                for _ in range(count)
+            )
             return await asyncio.gather(*asks)
 
     answers = asyncio.run(ask_at_once(120))

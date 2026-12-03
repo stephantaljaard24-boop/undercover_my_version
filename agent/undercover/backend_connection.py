@@ -11,6 +11,8 @@ from langchain_core.tools import ToolException
 
 # A request may wait its turn for a database connection behind many others.
 TIMEOUT = 90
+KEY_HEADER = "X-API-Key"
+KEY_VARIABLE = "UNDERCOVER_API_KEY"
 
 
 class Refused(ToolException):
@@ -66,8 +68,14 @@ class BackendConnection:
         return True
 
     def _send(self, method: str, path: str, body: object = None) -> httpx.Response:
-        """Send a request. A refusal raises Refused and any other failure raises."""
-        response = self.client.request(method, path, json=body)
+        """Send a request. A refusal raises Refused and any other failure raises.
+
+        The key is read as each request goes, since the command line loads `.env`
+        after it imports this.
+        """
+        key = os.getenv(KEY_VARIABLE)
+        headers = {KEY_HEADER: key} if key else None
+        response = self.client.request(method, path, json=body, headers=headers)
         if response.is_client_error:
             detail = response.json().get("detail", response.text)
             raise Refused(response.status_code, str(detail))

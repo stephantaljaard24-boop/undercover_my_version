@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { AUTH, DANA_SIGNED_IN, JUDGE } from "./e2e/stand-ins";
+import { AGENT_KEY, AUTH, DANA_SIGNED_IN, JUDGE } from "./e2e/stand-ins";
 
 // The tests run their own backend and dashboard, on their own database and
 // ports, so they never touch the data that `npm run dev` uses.
@@ -45,6 +45,7 @@ export default defineConfig({
         UNDERCOVER_DB: database,
         DATABASE_URL: "",
         UNDERCOVER_AGENT: "http://127.0.0.1:8003",
+        UNDERCOVER_API_KEY: AGENT_KEY,
         VITE_SUPABASE_URL: AUTH,
         JUDGE_URL: JUDGE,
         OPENROUTER_API_KEY: "an-e2e-key",

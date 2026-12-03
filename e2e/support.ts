@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { AGENT_PORT, API, AUTH, PASSWORD } from "./stand-ins";
+import { AGENT_HEADERS, AGENT_PORT, API, AUTH, PASSWORD } from "./stand-ins";
 
 function emailOf(name: string): string {
   return `${name}@undercover.example`;
@@ -29,7 +29,7 @@ async function asHandler(name: string): Promise<Record<string, string>> {
 async function post(path: string, body?: object): Promise<void> {
   const response = await fetch(`${API}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
@@ -37,7 +37,7 @@ async function post(path: string, body?: object): Promise<void> {
 
 /** How many claims are in each status, from the API. */
 export async function countByStatus(): Promise<Record<string, number>> {
-  const response = await fetch(`${API}/claims`);
+  const response = await fetch(`${API}/claims`, { headers: AGENT_HEADERS });
   const claims = (await response.json()) as { status: string }[];
   const counts: Record<string, number> = {};
   for (const { status } of claims) counts[status] = (counts[status] ?? 0) + 1;
@@ -76,7 +76,7 @@ export async function addRead(
 export async function createDispatch(agents: number): Promise<string> {
   const response = await fetch(`${API}/runs/dispatches`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: JSON.stringify({
       agents,
       version: 1,
@@ -100,7 +100,7 @@ export async function createEvaluation(
 ): Promise<{ runId: string; claimIds: string[] }> {
   const response = await fetch(`${API}/runs/evaluations`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: JSON.stringify({
       set_name: setName,
       tiny,
@@ -124,7 +124,7 @@ export async function setRunClaims(
 ): Promise<void> {
   const response = await fetch(`${API}/runs/${runId}/claims`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: JSON.stringify({ claim_ids: claimIds }),
   });
   if (!response.ok) throw new Error(`claims gave ${String(response.status)}`);
@@ -168,7 +168,7 @@ export async function decide(
 export async function pay(claimId: string, amount: string): Promise<number> {
   const response = await fetch(`${API}/claims/${claimId}/payment`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: JSON.stringify({ amount }),
   });
   return response.status;
@@ -208,7 +208,7 @@ export async function recordInRound(
 ): Promise<unknown> {
   const response = await fetch(`${API}/runs/rounds/${roundId}/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
@@ -216,7 +216,9 @@ export async function recordInRound(
 }
 
 export async function latestRound(): Promise<{ round_id: string }> {
-  const response = await fetch(`${API}/rounds`);
+  const response = await fetch(`${API}/rounds`, {
+    headers: await asHandler("dana.whitfield"),
+  });
   const latest = ((await response.json()) as { round_id: string }[]).at(0);
   if (!latest) throw new Error("There is no round");
   return latest;

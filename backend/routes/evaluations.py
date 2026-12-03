@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection
 
 from backend import agent_service, judge, round_rules, rules, scoring
-from backend.routes.dependencies import Db, SignedIn
+from backend.routes.dependencies import AgentKey, Db, SignedIn, SignInRequired
 from backend.run_models import (
     ClaimGrade,
     Evaluation,
@@ -26,7 +26,9 @@ from backend.store import answers, claims, grades, rounds, runs, versions
 router = APIRouter()
 
 
-@router.post("/runs/evaluations", operation_id="create_evaluation")
+@router.post(
+    "/runs/evaluations", operation_id="create_evaluation", dependencies=[AgentKey]
+)
 def create_evaluation(evaluation: NewEvaluation, conn: Db) -> NewEvaluationRun:
     """Record a new evaluation, running, with its own copies of a set's claims."""
     versions.version(conn, evaluation.version)
@@ -115,19 +117,29 @@ def round_scores(conn: Connection, version: int, set_name: SetName) -> Scores | 
     return scoring.average([measures for measures in measured if measures])
 
 
-@router.get("/evaluations", operation_id="list_evaluations")
+@router.get(
+    "/evaluations", operation_id="list_evaluations", dependencies=[SignInRequired]
+)
 def list_evaluations(conn: Db) -> list[Evaluation]:
     """List the evaluations, newest first, with their measures."""
     return [Evaluation(**dict(detail(conn, run))) for run in runs.evaluations(conn)]
 
 
-@router.get("/evaluations/{run_id}", operation_id="get_evaluation")
+@router.get(
+    "/evaluations/{run_id}",
+    operation_id="get_evaluation",
+    dependencies=[SignInRequired],
+)
 def get_evaluation(run_id: str, conn: Db) -> EvaluationDetail:
     """Get an evaluation with each claim's answer beside the handler's."""
     return detail(conn, runs.evaluation(conn, run_id))
 
 
-@router.get("/claims/{claim_id}/evaluation", operation_id="get_claim_evaluation")
+@router.get(
+    "/claims/{claim_id}/evaluation",
+    operation_id="get_claim_evaluation",
+    dependencies=[SignInRequired],
+)
 def get_claim_evaluation(claim_id: str, conn: Db) -> EvaluationRef | None:
     """Get the evaluation a claim is a copy for, or nothing for a claim of ours."""
     run_id = claims.claim_row(conn, claim_id)["evaluation_id"]

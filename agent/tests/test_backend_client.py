@@ -1,10 +1,16 @@
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 
-from agent.tests.stubs import START, backend_over
+from agent.harness.model import Usage
+from agent.tests.stubs import START, backend_over, recording
 from agent.undercover.backend import Backend, Refused
+from agent.undercover.backend_connection import KEY_VARIABLE
+from agent.undercover.improver_backend import ImproverBackend
 from backend.main import app
 from backend.store import claims, runs
+from backend.tests.agents_key import AGENT_KEY
 
 
 def test_it_asks_for_claims(backend):
@@ -88,3 +94,28 @@ def test_it_connects_to_the_address_in_the_environment(monkeypatch):
     with Backend.connect() as backend:
         assert str(backend.client.base_url).startswith("http://127.0.0.1:8000")
         assert backend.client.timeout.read == 90
+
+
+def test_the_backend_serves_the_agent_by_its_key_alone(anonymous):
+    assert len(backend_over(anonymous).queue()) == 25
+
+
+def test_every_request_of_both_clients_carries_the_key():
+    backend, claim_keys = recording(Backend)
+    improver, round_keys = recording(ImproverBackend)
+    backend.queue()
+    backend.stop_running_runs()
+    backend.is_up()
+    improver.stop_unfinished()
+    improver.record_improver_call("round-1", Usage(1, 2, Decimal("0.01")))
+    assert claim_keys == [AGENT_KEY] * 3
+    assert round_keys == [AGENT_KEY] * 2
+
+
+def test_a_key_set_after_the_client_was_built_is_sent(monkeypatch):
+    monkeypatch.delenv(KEY_VARIABLE)
+    backend, keys = recording(Backend)
+    backend.queue()
+    monkeypatch.setenv(KEY_VARIABLE, "a-key-from-a-late-dotenv")
+    backend.queue()
+    assert keys == [None, "a-key-from-a-late-dotenv"]

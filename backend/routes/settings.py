@@ -5,7 +5,7 @@ from sqlalchemy import Connection
 
 from backend import allowed_models, rules
 from backend.platform_settings import Settings
-from backend.routes.dependencies import Db, SignedIn
+from backend.routes.dependencies import Db, SignedIn, SignInRequired
 from backend.settings_models import SettingsView
 from backend.store import settings
 
@@ -21,7 +21,7 @@ def view(conn: Connection) -> SettingsView:
     )
 
 
-@router.get("/settings", operation_id="get_settings")
+@router.get("/settings", operation_id="get_settings", dependencies=[SignInRequired])
 def get_settings(conn: Db) -> SettingsView:
     """Get the settings, their changes and the models the claim agent may use."""
     return view(conn)

@@ -1,4 +1,4 @@
-import { get, getAsHandler, post } from "./http";
+import { get, post } from "./http";
 import { toCents } from "./money";
 
 /** Every status a claim can have, in the order the queue shows them. */
@@ -228,7 +228,7 @@ export async function fetchClaimView(claimId: string): Promise<ClaimView> {
 
 /** The handler who is signed in, and what they may do. */
 export async function fetchMe(): Promise<Handler> {
-  return getAsHandler<Handler>("/api/me");
+  return get<Handler>("/api/me");
 }
 
 /** Sign off the payout on a claim as the signed-in handler. */

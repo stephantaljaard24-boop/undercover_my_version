@@ -5,7 +5,7 @@ from fastapi.responses import PlainTextResponse
 
 from backend.documents import sections
 from backend.models import SectionRead, SectionRef
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db, SignInRequired
 from backend.store import claims
 
 router = APIRouter()
@@ -22,6 +22,7 @@ def section_of(document: str, number: str) -> tuple[str, str]:
 @router.get(
     "/documents/{document}/contents",
     operation_id="get_contents",
+    dependencies=[AgentKey],
     response_class=PlainTextResponse,
 )
 def get_contents(document: str) -> str:
@@ -36,6 +37,7 @@ def get_contents(document: str) -> str:
 @router.post(
     "/claims/{claim_id}/reads",
     operation_id="read_section",
+    dependencies=[AgentKey],
     response_class=PlainTextResponse,
 )
 def read_section(claim_id: str, ref: SectionRef, conn: Db) -> str:
@@ -46,7 +48,9 @@ def read_section(claim_id: str, ref: SectionRef, conn: Db) -> str:
     return text
 
 
-@router.get("/claims/{claim_id}/reads", operation_id="list_reads")
+@router.get(
+    "/claims/{claim_id}/reads", operation_id="list_reads", dependencies=[SignInRequired]
+)
 def list_reads(claim_id: str, conn: Db) -> list[SectionRead]:
     """List the sections read on a claim, in the order first read."""
     claims.claim_row(conn, claim_id)

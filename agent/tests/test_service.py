@@ -210,6 +210,15 @@ def test_starting_up_marks_old_runs_stopped_and_refuses_starts_until_then(
         assert start(started).status_code == 202
 
 
+def test_the_service_will_not_start_without_the_key(monkeypatch):
+    monkeypatch.delenv("UNDERCOVER_API_KEY")
+    with (
+        pytest.raises(RuntimeError, match="UNDERCOVER_API_KEY is missing"),
+        TestClient(service.app),
+    ):
+        pass
+
+
 def start_evaluation(service_client, **settings):
     path = service.app.url_path_for("start_evaluation")
     body = {"set_name": "held_out", "tiny": True, "agents": 5, **settings}

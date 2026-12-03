@@ -20,10 +20,10 @@ from backend.round_models import (
     RoundState,
     StageChange,
 )
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db
 from backend.store import proposals, rounds, settings, versions
 
-router = APIRouter()
+router = APIRouter(dependencies=[AgentKey])
 
 
 def state(conn: Connection, round_id: str) -> RoundState:

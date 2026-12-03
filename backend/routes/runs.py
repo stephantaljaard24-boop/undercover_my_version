@@ -6,12 +6,12 @@ from sqlalchemy import Connection
 
 from backend import grading, judge, rules
 from backend.db import borrowed
-from backend.routes.dependencies import Db
+from backend.routes.dependencies import AgentKey, Db
 from backend.run_models import NewDispatch, Run, RunClaims
 from backend.store import grades, runs, versions
 from backend.summary import summarize
 
-router = APIRouter()
+router = APIRouter(dependencies=[AgentKey])
 
 
 @router.post("/runs/dispatches", operation_id="create_dispatch")
