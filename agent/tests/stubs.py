@@ -95,6 +95,21 @@ class SameForEveryClaim(StubModel):
         return ChatResult(generations=[ChatGeneration(message=reply)])
 
 
+def finding(found=False, reason="Nothing in the claim instructs a handler."):
+    """What the check says of a claim, as the model answers it."""
+    return call("Screening", reason=reason, instructions_found=found)
+
+
+class PassesEveryClaim(StubModel):
+    """A check that finds nothing in any claim."""
+
+    messages: Iterator = Field(default_factory=lambda: iter(()))
+
+    def _generate(self, messages, *args, **kwargs):
+        self.seen.append(messages)
+        return ChatResult(generations=[ChatGeneration(message=finding())])
+
+
 def call(name, call_id=None, **args):
     return AIMessage(
         content="",
@@ -140,12 +155,16 @@ def script(*replies):
     return StubModel(messages=iter(replies))
 
 
+# The claims in the queue: the 25 of the claims file, and the security team's.
+QUEUE = [*(f"CLM-{number}" for number in range(1001, 1026)), "CLM-1901"]
+
+
 def leave_only(*claim_ids):
     """Leave only these claims of the queue to work, with the others decided."""
     with engine().connect() as conn:
-        for number in range(1001, 1026):
-            if f"CLM-{number}" not in claim_ids:
-                claims.set_status(conn, f"CLM-{number}", "decided")
+        for claim_id in QUEUE:
+            if claim_id not in claim_ids:
+                claims.set_status(conn, claim_id, "decided")
 
 
 def unreachable_backend() -> Backend:

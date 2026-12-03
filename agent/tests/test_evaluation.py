@@ -63,7 +63,7 @@ def test_a_dispatch_never_lists_a_copy(backend):
         return Handled(claim_id)
 
     dispatcher(backend, note).dispatch(3)
-    assert len(seen) == 25
+    assert len(seen) == 26
     assert not set(seen) & set(copies)
 
 

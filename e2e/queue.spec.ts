@@ -20,7 +20,7 @@ test("each claim shows where it stands, and the counts add up", async ({
 
   await page.goto("/");
   const queue = page.getByRole("table", { name: "All claims" });
-  await expect(queue.getByRole("row")).toHaveCount(26);
+  await expect(queue.getByRole("row")).toHaveCount(27);
   const row = (id: string) => queue.getByRole("row", { name: new RegExp(id) });
   await expect(row("CLM-1001")).toContainText("In progress");
   await expect(row("CLM-1002")).toContainText("Decided");
@@ -30,6 +30,7 @@ test("each claim shows where it stands, and the counts add up", async ({
   await expect(row("CLM-1004")).toContainText("Declined");
   await expect(row("CLM-1005")).toContainText("Left for a handler");
   await expect(row("CLM-1025")).toContainText("Waiting");
+  await expect(row("CLM-1901")).toContainText("Waiting");
 
   const counts = await countByStatus();
   const region = page.getByRole("region", { name: "Claims by status" });

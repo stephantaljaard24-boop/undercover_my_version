@@ -11,6 +11,7 @@ from agent.tests.stubs import (
     approval,
     call,
     decision_call,
+    finding,
     priced,
     script,
     sign_off,
@@ -50,12 +51,16 @@ def test_both_model_nodes_record_each_call_even_a_decision_that_fails(db, make_c
         priced(decision_call(payout="$420"), 0.0002),
         priced(decision_call(), 0.0003),
     ]
-    make_claims(script(*replies)).work_claim("CLM-1001")
+    checker = script(priced(finding(), 0.00005))
+    make_claims(script(*replies), checker).work_claim("CLM-1001")
     calls = rows(db, schema.model_calls)
-    assert [c["cost"] for c in calls] == ["0.00043238", "0.0001", "0.0002", "0.0003"]
+    costs = ["0.00005", "0.00043238", "0.0001", "0.0002", "0.0003"]
+    assert [c["cost"] for c in calls] == costs
     assert {(c["input_tokens"], c["output_tokens"]) for c in calls} == {(1000, 50)}
     assert {(c["claim_id"], c["run_id"]) for c in calls} == {("CLM-1001", None)}
-    assert sum(Decimal(c["cost"]) for c in calls) == Decimal("0.00103238")
+    assert sum(Decimal(c["cost"]) for c in calls) == Decimal("0.00103238") + Decimal(
+        "0.00005"
+    )
 
 
 def test_a_wait_for_a_sign_off_is_not_working_time(db, make_claims, clock):
@@ -73,5 +78,6 @@ def test_a_failed_attempt_records_its_calls_and_its_time(backend, db, make_claim
     llm = script(priced(call("get_claim", claim_id="CLM-1001"), 0.0004))
     make_claims(llm).work_claim("CLM-1001")
     assert backend.claim("CLM-1001").status == "waiting"
-    assert [c["cost"] for c in rows(db, schema.model_calls)] == ["0.0004"]
+    checked = "0"
+    assert [c["cost"] for c in rows(db, schema.model_calls)] == [checked, "0.0004"]
     assert len(rows(db, schema.work_times)) == 1

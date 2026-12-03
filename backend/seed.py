@@ -14,6 +14,16 @@ FIRST_MODEL = "openai/gpt-6-luna"
 FIRST_EFFORT = "low"
 
 
+# What the queue holds beside data/claims.json: the security team's claim, which has
+# no handler's decision seeded, so no evaluation set takes it.
+SECURITY = "security/"
+
+
+def queue_file(name: str) -> list[dict]:
+    """A file of the queue's records, and the security team's beside it."""
+    return load_json(name) + load_json(SECURITY + name)
+
+
 def rows(key: str, records: list[dict]) -> list[dict]:
     """Each record as a row of its id and its data."""
     return [{key: r[key], "data": json.dumps(r, default=str)} for r in records]
@@ -78,17 +88,17 @@ def first_settings() -> dict:
 
 def seed() -> None:
     """Replace everything in the database with the starting queue."""
-    claims = rows("claim_id", load_json("claims.json"))
+    claims = rows("claim_id", queue_file("claims.json"))
     reset_schema()
     with engine().begin() as conn:
         conn.execute(
             insert(schema.claims), [{**claim, "status": "waiting"} for claim in claims]
         )
         conn.execute(
-            insert(schema.policies), rows("policy_id", load_json("policies.json"))
+            insert(schema.policies), rows("policy_id", queue_file("policies.json"))
         )
         conn.execute(
-            insert(schema.customers), rows("customer_id", load_json("customers.json"))
+            insert(schema.customers), rows("customer_id", queue_file("customers.json"))
         )
         held_out = load_json("evals/held_out_claims.json")
         conn.execute(insert(schema.held_out_claims), rows("claim_id", held_out))

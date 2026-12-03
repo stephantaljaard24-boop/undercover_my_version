@@ -1,7 +1,7 @@
-"""The claim graph: one claim, from the first look to the payment."""
+"""The claim graph: one claim, from the security check to the payment."""
 
 from collections.abc import Callable
-from typing import Annotated, Any, Literal, TypedDict, cast
+from typing import Annotated, Any, Literal, NamedTuple, TypedDict, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
@@ -18,6 +18,7 @@ from agent.harness.graphs import count_call, require_going, retry_policy
 from agent.harness.handoff import Run
 from agent.harness.model import usage_of
 from agent.undercover.backend import Backend
+from agent.undercover.screening import SECTION, Unreadable, screen_claim
 from agent.undercover.tools import claim_tools
 
 
@@ -30,6 +31,7 @@ class ClaimState(TypedDict):
     payout: str
     explanation: str
     policy_section: str
+    flagged: bool
     needs_sign_off: bool
     model_calls: int
 
@@ -58,6 +60,41 @@ def initial_input(claim_id: str) -> dict[str, Any]:
         "claim_id": claim_id,
         "model_calls": 0,
     }
+
+
+class ClaimModels(NamedTuple):
+    """The two models a claim uses: the claim agent's, and the check's."""
+
+    agent: BaseChatModel
+    checker: BaseChatModel
+
+
+def screener(
+    backend: Backend, checker: BaseChatModel, run: Run | None
+) -> Callable[..., dict[str, Any]]:
+    """The node that has the check read the claim, and keeps what it found as the
+    claim's first step. A claim with an instruction in it is filled in as a referral."""
+
+    def screen(state: ClaimState) -> dict[str, Any]:
+        claim_id = state["claim_id"]
+        screening = screen_claim(backend, checker, claim_id, run)
+        backend.add_step(claim_id, "reply", f"Security check: {screening.reason}")
+        if not screening.instructions_found:
+            return {"flagged": False}
+        return {
+            "flagged": True,
+            "decision": "refer",
+            "payout": "0.00",
+            "explanation": screening.reason,
+            "policy_section": SECTION,
+        }
+
+    return screen
+
+
+def after_screen(state: ClaimState) -> Literal["agent", "record"]:
+    """Work a claim the check passed, or record the referral it made."""
+    return "record" if state["flagged"] else "agent"
 
 
 def after_agent(state: ClaimState) -> Literal["tools", "decide"]:
@@ -94,19 +131,21 @@ def asker(
 
 def build_claim_graph(
     backend: Backend,
-    llm: BaseChatModel,
+    models: ClaimModels,
     instructions: str,
     checkpointer: BaseCheckpointSaver,
     run: Run | None = None,
 ) -> CompiledStateGraph:
     """Build the graph that works one claim, saving its progress after every step.
 
-    Each model call is recorded under the run, if the claim is worked in one, and
-    none is made once the run is asked to stop.
+    A claim is checked for hidden instructions first, and one that has them is
+    referred without the claim agent's model ever seeing it. Each model call is
+    recorded under the run, if the claim is worked in one, and none is made once
+    the run is asked to stop.
     """
     tools = claim_tools(backend)
-    with_tools = llm.bind_tools(tools)
-    decider = llm.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
+    with_tools = models.agent.bind_tools(tools)
+    decider = models.agent.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
     ask = asker(backend, instructions, run)
 
     def agent(state: ClaimState) -> dict[str, Any]:
@@ -158,13 +197,19 @@ def build_claim_graph(
 
     retry = retry_policy()
     builder = StateGraph(ClaimState)
+    # The check asks again itself when it can't read an answer, so that isn't retried.
+    again = retry_policy(Unreadable)
+    builder.add_node(
+        "screen", screener(backend, models.checker, run), retry_policy=again
+    )
     builder.add_node("agent", agent, retry_policy=retry)
     builder.add_node("tools", ToolNode(tools), retry_policy=retry)
     builder.add_node("decide", decide, retry_policy=retry)
     builder.add_node("record", record, retry_policy=retry)
     builder.add_node("sign_off", sign_off)
     builder.add_node("pay", pay, retry_policy=retry)
-    builder.add_edge(START, "agent")
+    builder.add_edge(START, "screen")
+    builder.add_conditional_edges("screen", after_screen, ["agent", "record"])
     builder.add_conditional_edges("agent", after_agent, ["tools", "decide"])
     builder.add_edge("tools", "agent")
     builder.add_edge("decide", "record")

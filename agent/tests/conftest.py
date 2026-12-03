@@ -3,14 +3,14 @@ from contextlib import nullcontext
 
 import pytest
 from fastapi.testclient import TestClient
-from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import Connection
 
 from agent.harness import graphs
 from agent.harness.checkpoints import Checkpoints
-from agent.tests.stubs import backend_over
+from agent.tests.stubs import PassesEveryClaim, backend_over
+from agent.undercover import claim_agent
 from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from backend.db import engine
@@ -20,6 +20,13 @@ from backend.db import engine
 def no_retry_delay(monkeypatch):
     monkeypatch.setattr(graphs, "RETRY_DELAY", 0)
     monkeypatch.setattr(graphs, "BUSY_DELAY", 0)
+
+
+@pytest.fixture(autouse=True)
+def the_check_passes_every_claim(monkeypatch):
+    """No test asks a real model to check a claim: unless a test hands the claim
+    agent a check of its own, it finds nothing."""
+    monkeypatch.setattr(claim_agent, "checking_model", PassesEveryClaim)
 
 
 @pytest.fixture
@@ -52,6 +59,7 @@ def checkpoints(saver: BaseCheckpointSaver) -> Checkpoints:
 @pytest.fixture
 def make_claims(
     backend: Backend, checkpoints: Checkpoints
-) -> Callable[[BaseChatModel | None], ClaimAgent]:
-    """Build a claim agent on the model, which stands in for a restart."""
-    return lambda llm=None: ClaimAgent(backend, checkpoints, llm)
+) -> Callable[..., ClaimAgent]:
+    """Build a claim agent on the model, and on a check if given one, which stands
+    in for a restart."""
+    return lambda llm=None, checker=None: ClaimAgent(backend, checkpoints, llm, checker)

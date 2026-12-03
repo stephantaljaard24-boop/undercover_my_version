@@ -14,8 +14,9 @@ from agent.harness.model import BUSY, ModelChoice, chat_model, chosen_model
 from agent.harness.steps import run_graph
 from agent.harness.timing import timed
 from agent.undercover.backend import Backend, Refused
-from agent.undercover.claim_graph import build_claim_graph, initial_input
+from agent.undercover.claim_graph import ClaimModels, build_claim_graph, initial_input
 from agent.undercover.records import Claim
+from agent.undercover.screening import checking_model
 
 
 def describe(claim: Claim, problem: str | None) -> str:
@@ -51,10 +52,12 @@ class ClaimAgent:
         backend: Backend,
         checkpoints: Checkpoints,
         llm: BaseChatModel | None = None,
+        checker: BaseChatModel | None = None,
     ):
         self.backend = backend
         self.checkpoints = checkpoints
         self.llm = llm
+        self.checker = checker
 
     def work_claim(self, claim_id: str, run: Run | None = None) -> Handled:
         """Start a claim on a new thread and work it; say what happened."""
@@ -107,9 +110,14 @@ class ClaimAgent:
         configuration = backend.configuration(run_id)
         wanted = ModelChoice(configuration.model, configuration.effort)
         llm = self.llm or chat_model(chosen_model(wanted))
+        checker = self.checker or checking_model()
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                backend, llm, configuration.instructions, saver, run
+                backend,
+                ClaimModels(llm, checker),
+                configuration.instructions,
+                saver,
+                run,
             )
             config = RunnableConfig(configurable={"thread_id": thread_id})
             while True:

@@ -17,7 +17,7 @@ from agent.tests.stubs import (
 )
 from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
-from agent.undercover.claim_graph import build_claim_graph
+from agent.undercover.claim_graph import ClaimModels, build_claim_graph
 from agent.undercover.tools import claim_tools
 from backend import schema
 from backend.main import app
@@ -106,6 +106,7 @@ def test_approve_and_pay(backend, db, make_claims, saver):
     assert count(db, schema.decisions) == count(db, schema.payments) == 1
     steps = claims.steps(db, "CLM-1001")
     assert [s.kind for s in steps] == [
+        "reply",
         "tool_call",
         "tool_result",
         "reply",
@@ -113,10 +114,11 @@ def test_approve_and_pay(backend, db, make_claims, saver):
         "reply",
         "reply",
     ]
-    assert steps[0].text == 'get_claim {"claim_id": "CLM-1001"}'
-    assert steps[1].text.endswith("...")
-    assert steps[3].text.startswith("ClaimDecision {")
-    assert [s.text for s in steps[4:]] == ["Decision recorded.", "Paid $420.00."]
+    assert steps[0].text.startswith("Security check: ")
+    assert steps[1].text == 'get_claim {"claim_id": "CLM-1001"}'
+    assert steps[2].text.endswith("...")
+    assert steps[4].text.startswith("ClaimDecision {")
+    assert [s.text for s in steps[5:]] == ["Decision recorded.", "Paid $420.00."]
     saved = saver.get_tuple({"configurable": {"thread_id": claim.thread_id}})
     assert saved is not None
     assert saved.checkpoint["channel_values"]["decision"] == "approve"
@@ -184,7 +186,7 @@ def test_a_claim_stopped_partway_carries_on_from_its_last_step(
         work(make_claims, script(call("get_claim", claim_id="CLM-1001"), Killed()))
     stopped = backend.claim("CLM-1001")
     assert stopped.status == "in_progress"
-    assert kinds(db, "CLM-1001") == ["tool_call", "tool_result"]
+    assert kinds(db, "CLM-1001") == ["reply", "tool_call", "tool_result"]
 
     line = make_claims(script(COVERED, decision_call())).carry_on("CLM-1001").line
     assert line == "CLM-1001: approve $420.00, paid"
@@ -193,6 +195,7 @@ def test_a_claim_stopped_partway_carries_on_from_its_last_step(
     assert claims.claim_row(db, "CLM-1001")["attempts"] == 0
     assert count(db, schema.decisions) == 1
     assert kinds(db, "CLM-1001") == [
+        "reply",
         "tool_call",
         "tool_result",
         "reply",
@@ -234,7 +237,7 @@ def test_a_second_failure_leaves_the_claim_for_a_handler(backend, db, make_claim
         "CLM-1001: failed again (RuntimeError: model is down), left for a handler"
     )
     assert backend.claim("CLM-1001").status == "needs_handler"
-    assert kinds(db, "CLM-1001") == ["error", "error"]
+    assert kinds(db, "CLM-1001") == ["reply", "error", "reply", "error"]
     assert work(make_claims, script()).startswith("CLM-1001: not started")
 
 
@@ -274,7 +277,9 @@ def test_replaying_the_recording_and_the_payment_changes_nothing(
     thread = backend.claim("CLM-1001").thread_id
     config = RunnableConfig(configurable={"thread_id": thread})
     with checkpoints() as saver:
-        graph = build_claim_graph(backend, script(), "Instructions", saver)
+        graph = build_claim_graph(
+            backend, ClaimModels(script(), script()), "Instructions", saver
+        )
         history = list(graph.get_state_history(config))
         before_record = next(s for s in history if s.next == ("record",))
         graph.invoke(None, before_record.config)
@@ -346,7 +351,7 @@ def test_a_tool_that_fails_once_is_retried(client, backend, db, checkpoints):
     flaky = backend_over(FlakyOnce(app))
     agent = ClaimAgent(flaky, checkpoints, script(*approval()))
     assert agent.work_claim("CLM-1001").line == "CLM-1001: approve $420.00, paid"
-    assert "My flight home from Rome" in claims.steps(db, "CLM-1001")[1].text
+    assert "My flight home from Rome" in claims.steps(db, "CLM-1001")[2].text
 
 
 def test_a_runaway_loop_is_cut_off(backend, make_claims, monkeypatch):

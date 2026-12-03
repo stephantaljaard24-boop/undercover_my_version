@@ -32,16 +32,18 @@ def count_call(calls: int, limit: int | None = None) -> int:
     return calls + 1
 
 
-def retry_policy() -> RetryPolicy:
+def retry_policy(*not_again: type[Exception]) -> RetryPolicy:
     """Try a failing node again a few times, soon after.
 
-    Hitting the call limit, or being asked to stop, is not retried.
+    Hitting the call limit, being asked to stop, or a failure the node says it has
+    tried again itself is not retried.
     """
+    never = (CallLimitExceeded, Stopped, *not_again)
     return RetryPolicy(
         max_attempts=RETRIES + 1,
         initial_interval=RETRY_DELAY,
         jitter=bool(RETRY_DELAY),
-        retry_on=lambda error: not isinstance(error, (CallLimitExceeded, Stopped)),
+        retry_on=lambda error: not isinstance(error, never),
     )
 
 

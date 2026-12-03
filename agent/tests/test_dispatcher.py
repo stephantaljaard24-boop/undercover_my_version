@@ -17,6 +17,7 @@ from agent.harness.handoff import Handled, Run
 from agent.harness.locks import Locks
 from agent.tests.stubs import (
     COVERED,
+    QUEUE,
     ByClaimModel,
     approval,
     backend_over,
@@ -31,8 +32,6 @@ from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from backend import schema
 from backend.store import claims, runs
-
-ALL_CLAIMS = [f"CLM-{number}" for number in range(1001, 1026)]
 
 
 def decline():
@@ -118,7 +117,7 @@ def test_n_claims_are_worked_at_once_and_never_more(backend, agents):
         return Handled(claim_id)
 
     lines = dispatcher(backend, work).dispatch(agents)
-    assert sorted(lines) == ALL_CLAIMS
+    assert sorted(lines) == QUEUE
     assert most == agents
 
 
@@ -317,7 +316,9 @@ def test_cost_and_time_are_recorded_under_the_run_failed_tries_included(
     run_id = latest(db).run_id
     for table in (schema.model_calls, schema.work_times):
         assert set(db.execute(select(table.c.run_id)).scalars()) == {run_id}
-    assert count(db, schema.model_calls) == 3
+    # The claim starts again after its failure, so the check reads it twice, and
+    # the claim agent's model answered three times.
+    assert count(db, schema.model_calls) == 5
     assert count(db, schema.work_times) == 2
     [line] = runs.run_claims_of(db, run_id)
     assert str(line.cost) == "0.0007"

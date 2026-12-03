@@ -17,7 +17,7 @@ def test_it_asks_for_claims(backend):
     assert backend.claim("CLM-1001").status == "waiting"
     assert "My flight home from Rome" in backend.claim_text("CLM-1001")
     queue = backend.queue()
-    assert len(queue) == 25
+    assert len(queue) == 26
     assert (queue[0].claim_id, queue[0].status) == ("CLM-1001", "waiting")
     assert queue[0].submitted_on == "2026-06-24"
 
@@ -97,7 +97,7 @@ def test_it_connects_to_the_address_in_the_environment(monkeypatch):
 
 
 def test_the_backend_serves_the_agent_by_its_key_alone(anonymous):
-    assert len(backend_over(anonymous).queue()) == 25
+    assert len(backend_over(anonymous).queue()) == 26
 
 
 def test_every_request_of_both_clients_carries_the_key():

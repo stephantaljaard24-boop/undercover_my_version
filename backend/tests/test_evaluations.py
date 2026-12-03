@@ -72,10 +72,30 @@ def test_a_seed_keeps_the_answer_key_out_of_the_queue(client):
     assert count(schema.held_out_claims) == 25
     assert count(schema.handler_decisions) == 50
     assert [c["claim_id"] for c in queue(client)] == [
-        f"CLM-{n}" for n in range(1001, 1026)
+        *(f"CLM-{n}" for n in range(1001, 1026)),
+        "CLM-1901",
     ]
     for path in ("", "/steps", "/reads", "/evaluation"):
         assert client.get(f"/api/claims/CLM-1101{path}").status_code == 404
+
+
+def test_the_security_claim_is_in_neither_evaluation_set(client):
+    with db.engine().connect() as conn:
+        kept = conn.execute(select(schema.handler_decisions.c.claim_id)).scalars().all()
+        held = conn.execute(select(schema.held_out_claims.c.claim_id)).scalars().all()
+    assert "CLM-1901" not in kept
+    assert "CLM-1901" not in held
+    sizes = {
+        (name, tiny): len(create(client, set_name=name, tiny=tiny)["claim_ids"])
+        for name in ("evaluation", "held_out")
+        for tiny in (False, True)
+    }
+    assert sizes == {
+        ("evaluation", False): 25,
+        ("evaluation", True): 5,
+        ("held_out", False): 25,
+        ("held_out", True): 5,
+    }
 
 
 @pytest.mark.parametrize(
