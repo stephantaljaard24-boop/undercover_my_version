@@ -199,22 +199,22 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 
 I read the whole diff as a reviewer would, fix what I'd ask to change, and run `npm run check` with `.env` moved out of the way (and put back, which I check). Each check below is from `docs/CODE_STANDARDS.md`, with the search or test that shows it.
 
-- [ ] **Simple, nothing overbuilt.** The diff has no option, flag or layer that no criterion asks for. `docs/PLAN_SECURE.md` has every box ticked.
-- [ ] **Comments only when necessary.** A search of the diff for added comments finds only ones that give a reason.
-- [ ] **Concise, no emojis, no product README, root `README.md` untouched.** `git diff --stat` shows no change to `README.md`, and a search of the diff for emoji finds none.
-- [ ] **Not overly defensive.** The new code handles an exception only for an unreadable check answer (three tries) and for the sign-off's best-effort notice. A search for added `except` finds nothing else.
-- [ ] **uv only.** A search of `package.json`, the plan and the docs for `python3` and `pip install` finds nothing outside the package build, which uses `uv pip`.
-- [ ] **TypeScript strict, no `any`.** `tsc` and ESLint pass, and a search for `\bany\b` in the changed TypeScript finds none.
-- [ ] **Money.** The new code holds no float amounts: the limit check compares `Decimal`s, and the agent's document keeps `Money`. A search for `float(` in the diff finds none.
-- [ ] **One job per module, nothing vague, nothing over 300 lines.** The layout tests in both `backend/tests/test_layout.py` and `agent/tests/test_layout.py` pass, and `claim_graph.py` is still under 300 lines.
-- [ ] **Say each thing once.** The header name `X-API-Key`, the eight operation ids and `UNDERCOVER_API_KEY` each appear once in the product code: a search for each shows one definition and the uses. No backend path or SQL outside its place, and the dashboard reaches the backend only through `http.ts` and `api.ts`.
-- [ ] **Layers point one way.** Nothing in `backend/` imports `agent`, nothing in `agent/` imports `backend`, `screening.py` imports only the harness and the backend client, and the harness imports nothing from UnderCover (the layout tests).
-- [ ] **Typed answers.** The check returns a `Screening` model, never a dict, and no URL, response or status code is seen outside the clients.
-- [ ] **Instructions.** The check's instructions pass the same test the others do: goals and limits, no numbered steps, no tool names, under 400 words.
-- [ ] **The answer key stays apart.** `test_only_three_modules_read_the_answer_key` still passes unchanged, and the agent's document holds nothing from the evaluation routes.
-- [ ] **Tests never call a model, Supabase Auth or AWS, and `npm run check` never reads `.env`.** The check passes with `.env` renamed, and a search of the tests for `OPENROUTER` and `boto3` shows nothing real.
-- [ ] **The key stays secret.** A search of the diff, `dashboard/dist` and the docs for the key's value finds nothing, and no log line or test output printed it.
-- [ ] **The brief's "stays the same" list.** The claim agent's instructions, tools and versioned configuration are unchanged apart from the check (a diff of `backend/instructions/` and `agent/undercover/tools.py` is empty); the approval limit is still a setting; every operation has an `operation_id`, a one-line docstring and no optional inputs; the agent's service stays on the laptop; `npm run seed` rebuilds everything; and `npm run dev`, `npm run build` and `npm run check` use only `uv run` and `.mjs`/`npx` commands that work on Windows.
-- [ ] **Nothing touched AWS.** No AWS call was made in the build or the checks, and nothing was created or deleted there.
-- [ ] **The records.** `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is, each checked against the code by search.
-- [ ] `npm run check` passes: ruff, pyright and pytest at 80% or more, the server group check, ESLint, Prettier, tsc and vitest at 80% or more, and every Playwright test. Commit.
+- [x] **Simple, nothing overbuilt.** The diff has no option, flag or layer that no criterion asks for. `docs/PLAN_SECURE.md` has every box ticked except the Phase 5 boxes that need Dana Whitfield's sign-in, which could not be done here.
+- [x] **Comments only when necessary.** A search of the diff for added comments finds only ones that give a reason.
+- [x] **Concise, no emojis, no product README, root `README.md` untouched.** `git diff --stat` shows no change to `README.md`, and a search of the diff for emoji finds none.
+- [x] **Not overly defensive.** The new code handles an exception only for an unreadable check answer (three tries) and for the sign-off's best-effort notice. A search for added `except` finds nothing else.
+- [x] **uv only.** A search of `package.json`, the plan and the docs for `python3` and `pip install` finds nothing outside the package build, which uses `uv pip`.
+- [x] **TypeScript strict, no `any`.** `tsc` and ESLint pass, and a search for `\bany\b` in the changed TypeScript finds none.
+- [x] **Money.** The new code holds no float amounts: the limit check compares `Decimal`s, and the agent's document keeps `Money`. A search for `float(` in the diff finds none.
+- [x] **One job per module, nothing vague, nothing over 300 lines.** The layout tests in both `backend/tests/test_layout.py` and `agent/tests/test_layout.py` pass, and `claim_graph.py` is still under 300 lines.
+- [x] **Say each thing once.** The header name `X-API-Key`, the eight operation ids and `UNDERCOVER_API_KEY` each appear once in the product code: a search for each shows one definition and the uses, but for the header name and the variable, which are defined once in `backend/agent_key.py` and once in `agent/undercover/backend_connection.py`, because neither side may import the other. No backend path or SQL outside its place, and the dashboard reaches the backend only through `http.ts` and `api.ts`.
+- [x] **Layers point one way.** Nothing in `backend/` imports `agent`, nothing in `agent/` imports `backend`, `screening.py` imports only the harness and the backend client, and the harness imports nothing from UnderCover (the layout tests).
+- [x] **Typed answers.** The check returns a `Screening` model, never a dict, and no URL, response or status code is seen outside the clients.
+- [x] **Instructions.** The check's instructions pass the same test the others do: goals and limits, no numbered steps, no tool names, under 400 words.
+- [x] **The answer key stays apart.** `test_only_three_modules_read_the_answer_key` still passes unchanged, and the agent's document holds nothing from the evaluation routes.
+- [x] **Tests never call a model, Supabase Auth or AWS, and `npm run check` never reads `.env`.** The check passes with `.env` renamed, and a search of the tests for `OPENROUTER` and `boto3` shows nothing real.
+- [x] **The key stays secret.** A search of the diff, `dashboard/dist` and the docs for the key's value finds nothing, and no log line or test output printed it.
+- [x] **The brief's "stays the same" list.** The claim agent's instructions, tools and versioned configuration are unchanged apart from the check (a diff of `backend/instructions/` and `agent/undercover/tools.py` is empty); the approval limit is still a setting; every operation has an `operation_id`, a one-line docstring and no optional inputs; the agent's service stays on the laptop; `npm run seed` rebuilds everything; and `npm run dev`, `npm run build` and `npm run check` use only `uv run` and `.mjs`/`npx` commands that work on Windows.
+- [x] **Nothing touched AWS.** No AWS call was made in the build or the checks, and nothing was created or deleted there.
+- [x] **The records.** `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is, each checked against the code by search.
+- [x] `npm run check` passes: ruff, pyright and pytest at 80% or more, the server group check, ESLint, Prettier, tsc and vitest at 80% or more, and every Playwright test. Commit.
