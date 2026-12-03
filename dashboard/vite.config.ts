@@ -6,6 +6,15 @@ export default defineConfig(({ mode }) => ({
   // Only `npm run dev:dashboard` reads the .env at the repo's root, for the two
   // VITE_ settings of the sign-in. The tests set their own values.
   envDir: mode === "dotenv" ? ".." : false,
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: "libraries", test: /node_modules/ }],
+        },
+      },
+    },
+  },
   server: {
     proxy: { "/api": process.env.BACKEND_URL ?? "http://127.0.0.1:8000" },
   },

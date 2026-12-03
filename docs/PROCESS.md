@@ -1,12 +1,13 @@
 # Process
 
-`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard and the agent's service, with `.env` passed to the backend and the service; the dashboard reads only its `VITE_` settings. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one.
+`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard and the agent's service, with `.env` passed to the backend and the service; the dashboard reads only its `VITE_` settings. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one. `npm run build` builds the dashboard into `dashboard/dist`, which the backend then serves; it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the root `.env`, or from the environment where there is no `.env`.
 
 `npm run check` runs every check:
 
 - Python: ruff (lint and format), pyright, and pytest with 80% coverage
 - TypeScript: ESLint, Prettier, tsc, and vitest with 80% coverage
-- Playwright end-to-end tests
+- The server group: `npm run check:server` imports the backend in an environment with only the `server` group of `pyproject.toml`, which is what the Lambda package holds, so a package the backend needs that the group lacks fails there
+- Playwright end-to-end tests, which start their own backend with a key of their own for the agent's side (`UNDERCOVER_API_KEY`), whatever `.env` holds
 
 The checks need no `.env`: the Python tests run on SQLite and an in-memory saver, the end-to-end tests on their own backend, database and stand-ins for the agent's service, Supabase Auth and the judge, and none reaches Supabase, Langfuse or OpenRouter.
 

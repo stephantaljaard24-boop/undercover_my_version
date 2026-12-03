@@ -81,3 +81,19 @@ def test_the_agents_address_is_written_only_in_its_client():
         or "{address()}" in p.read_text(encoding="utf-8")
     ]
     assert named == ["agent_service.py"]
+
+
+def test_nothing_in_the_backend_imports_the_agent():
+    importers = sorted(
+        p.relative_to(BACKEND).as_posix()
+        for p in BACKEND.rglob("*.py")
+        if any(name.split(".")[0] == "agent" for name in imports(p))
+    )
+    assert importers == []
+
+
+def test_the_backend_writes_no_file():
+    """Lambda's disk is read-only but for /tmp, and nothing here needs it."""
+    writes = re.compile(r"write_text|write_bytes|mkdir|tempfile|\bopen\(")
+    found = [p.name for p in SOURCES if writes.search(p.read_text(encoding="utf-8"))]
+    assert found == []

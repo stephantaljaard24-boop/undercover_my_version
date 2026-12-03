@@ -4,7 +4,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from mangum import Mangum
 
+from backend.dashboard_files import serve_dashboard
 from backend.db import tables_exist
 from backend.routes import (
     agent_api,
@@ -57,3 +59,10 @@ for module in (
 def health() -> dict[str, str]:
     """Check that the backend is running."""
     return {"status": "ok"}
+
+
+serve_dashboard(app)
+
+# The entry point of AWS Lambda. Lambda doesn't run the app's startup, so the
+# database has to be seeded elsewhere.
+handler = Mangum(app, lifespan="off")

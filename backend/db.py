@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 from anyio import CapacityLimiter, to_thread
 from anyio.lowlevel import RunVar
@@ -32,24 +33,33 @@ def postgres_url(url: str) -> URL:
     return make_url(url).set(drivername="postgresql+psycopg")
 
 
+def postgres_settings() -> dict[str, Any]:
+    """The engine's settings for Postgres.
+
+    It has at most 4 connections, kept open, and a request that finds them all busy
+    waits for one. On AWS Lambda each request opens a connection of its own and
+    sends no prepared statements, which Supabase's transaction pooler needs.
+    """
+    options = f"-c search_path={SCHEMA}"
+    if os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        connect = {"options": options, "prepare_threshold": None}
+        return {"poolclass": NullPool, "connect_args": connect}
+    return {
+        "connect_args": {"options": options},
+        "pool_size": POOL_SIZE,
+        "max_overflow": 0,
+        "pool_timeout": POOL_WAIT,
+        "pool_pre_ping": True,
+    }
+
+
 @cache
 def make_engine(url: URL) -> Engine:
-    """Build the engine for a URL, once.
-
-    Postgres has at most 4 connections, kept open, and a request that finds them
-    all busy waits for one.
-    """
+    """Build the engine for a URL, once."""
     if url.drivername == "sqlite":
         wait = {"timeout": SQLITE_WAIT}
         return create_engine(url, poolclass=NullPool, connect_args=wait)
-    return create_engine(
-        url,
-        connect_args={"options": f"-c search_path={SCHEMA}"},
-        pool_size=POOL_SIZE,
-        max_overflow=0,
-        pool_timeout=POOL_WAIT,
-        pool_pre_ping=True,
-    )
+    return create_engine(url, **postgres_settings())
 
 
 def engine() -> Engine:

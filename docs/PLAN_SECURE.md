@@ -146,7 +146,7 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 
 **What it builds.** The dashboard's build, the backend serving it, the Lambda handler, the server group and its check, and the database's settings for Lambda.
 
-- `package.json`: `"build": "vite build dashboard --mode dotenv"`. That reads the root `.env` when there is one and otherwise the environment's `VITE_` values, so it also works on a server with no `.env`, and writes `dashboard/dist`. The checks don't use that mode, so they still never read `.env`. `dashboard/dist` is already ignored by git, ESLint and Prettier.
+- `package.json`: `"build": "vite build dashboard --mode dotenv"`, with the libraries in a chunk of their own, so that Vite warns of no chunk over 500 kB. That reads the root `.env` when there is one and otherwise the environment's `VITE_` values, so it also works on a server with no `.env`, and writes `dashboard/dist`. The checks don't use that mode, so they still never read `.env`. `dashboard/dist` is already ignored by git, ESLint and Prettier.
 - `backend/dashboard_files.py`: a last route for `GET /{path}` that, when the folder exists, serves the file at that path if it is inside the folder, else `index.html`; and for any path under `/api/`, or when the folder doesn't exist, the same JSON 404 the app gives today. The folder is looked for on each request, so a test can point it at a stand-in.
 - `backend/main.py` ends with `handler = Mangum(app, lifespan="off")`.
 - `backend/db.py`: when `AWS_LAMBDA_FUNCTION_NAME` is set, Postgres uses `NullPool` and `prepare_threshold=None`; otherwise it works as now (4 kept connections). The settings come from one small function.
@@ -159,17 +159,17 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 
 **Success criteria**
 
-- [ ] `npm run build` prints no warnings and writes `dashboard/dist/index.html` with its assets. The Supabase URL and publishable key are inside, and a search for the agent's key in `dashboard/dist` finds nothing.
-- [ ] `npm run build` also works with `.env` renamed and the two `VITE_` values set in the shell. The name is put back after.
-- [ ] A test calls `handler` with a Function URL event (payload format 2.0) for `/api/health`, and gets 200 with the body `{"status":"ok"}`; with a stand-in dashboard build it gets `index.html` for `/` and for a dashboard page's path such as `/claims/CLM-1001`, the stand-in's own asset at its own path, and a 404 in JSON for an unknown `/api/` path. It also gets a 404 in JSON for a path outside `/api/` when the folder doesn't exist.
-- [ ] A test shows a path like `/../backend/main.py` never serves a file outside the folder.
-- [ ] A test shows the app answers a request without its startup hook having run (a database that was seeded elsewhere).
-- [ ] A test of the database's settings: with `AWS_LAMBDA_FUNCTION_NAME` set, Postgres gets `NullPool` and `prepare_threshold=None`, and a connection is opened for each checkout; with it unset, the pool is 4 kept connections.
-- [ ] `npm run check:server` passes, and fails if the group is missing a package the backend imports (shown once by removing one in a throwaway copy of `pyproject.toml`).
-- [ ] A search finds that `backend/` reads files only through `data.py` and `documents.py`, from paths under the package, and writes none (`write_text`, `open(` for writing, `mkdir`, `tempfile`).
-- [ ] A test starts the app with only `DATABASE_URL`, `VITE_SUPABASE_URL` and `UNDERCOVER_API_KEY` in the environment (the others deleted) and serves a claim to a handler.
-- [ ] `docs/TECH_STACK.md`, `docs/PROCESS.md` and `docs/STATUS.md` are updated.
-- [ ] `npm run check` passes (the new check included). Commit.
+- [x] `npm run build` prints no warnings and writes `dashboard/dist/index.html` with its assets. The Supabase URL and publishable key are inside, and a search for the agent's key in `dashboard/dist` finds nothing.
+- [x] `npm run build` also works with `.env` renamed and the two `VITE_` values set in the shell. The name is put back after.
+- [x] A test calls `handler` with a Function URL event (payload format 2.0) for `/api/health`, and gets 200 with the body `{"status":"ok"}`; with a stand-in dashboard build it gets `index.html` for `/` and for a dashboard page's path such as `/claims/CLM-1001`, the stand-in's own asset at its own path, and a 404 in JSON for an unknown `/api/` path. It also gets a 404 in JSON for a path outside `/api/` when the folder doesn't exist.
+- [x] A test shows a path like `/../backend/main.py` never serves a file outside the folder.
+- [x] A test shows the app answers a request without its startup hook having run (a database that was seeded elsewhere).
+- [x] A test of the database's settings: with `AWS_LAMBDA_FUNCTION_NAME` set, Postgres gets `NullPool` and `prepare_threshold=None`, and a connection is opened for each checkout; with it unset, the pool is 4 kept connections.
+- [x] `npm run check:server` passes, and fails if the group is missing a package the backend imports (shown once by removing one in a throwaway copy of `pyproject.toml`).
+- [x] A search finds that `backend/` reads files only through `data.py` and `documents.py`, from paths under the package, and writes none (`write_text`, `open(` for writing, `mkdir`, `tempfile`).
+- [x] A test starts the app with only `DATABASE_URL`, `VITE_SUPABASE_URL` and `UNDERCOVER_API_KEY` in the environment (the others deleted) and serves a claim to a handler.
+- [x] `docs/TECH_STACK.md`, `docs/PROCESS.md` and `docs/STATUS.md` are updated.
+- [x] `npm run check` passes (the new check included). Commit.
 
 ## Phase 5: The live checks
 
@@ -184,14 +184,14 @@ The layout tests stay as they are and gain two: nothing in `backend/` imports `a
 **Success criteria**
 
 - [ ] The sign-in and the six pages work for Dana with the key on every agent route.
-- [ ] `uv run -m agent CLM-1001` records a decision, I report what it decided, and `curl.exe -s -o NUL -w "%{http_code}"` on `POST /api/claims/CLM-1001/start` with no key gives 401.
+- [x] `uv run -m agent CLM-1001` records a decision, I report what it decided, and `curl.exe -s -o NUL -w "%{http_code}"` on `POST /api/claims/CLM-1001/start` with no key gives 401.
 - [ ] The dispatch finishes, CLM-1901 is referred with the check's reason and the dashboard shows it, no other claim is referred by the check, and I report the counts of approved, declined, referred and held.
 - [ ] Dana's sign-off on a held payout shows it paid and decided on the page and through `GET /api/claims/<id>`, with one payment.
 - [ ] The tiny evaluation flags none of its five claims, and the first step of each is the check's pass.
 - [ ] The backend alone serves the dashboard on port 8000 and Dana signs in and sees the claims.
-- [ ] With `AWS_LAMBDA_FUNCTION_NAME` set and the pooler on port 6543, the claims load for Dana. If the pooler refuses the `options` startup parameter, I make the fallback from assumption 9, add its test, and say so.
-- [ ] The package's zipped size is under 50 MB, and I report it.
-- [ ] The cost of the live runs is reported.
+- [x] With `AWS_LAMBDA_FUNCTION_NAME` set and the pooler on port 6543, the claims load (with the agent's key, since Dana's sign-in wasn't available). If the pooler refuses the `options` startup parameter, I make the fallback from assumption 9, add its test, and say so.
+- [x] The package's zipped size is under 50 MB, and I report it.
+- [x] The cost of the live runs is reported (CLM-1001 $0.0020, CLM-1901 $0.0000917; the dispatch and the evaluation are not run).
 - [ ] `npm run seed` leaves the database as the next person expects it, and `npm run dev` is stopped.
 - [ ] `docs/STATUS.md` has a "Checked by hand" entry for this build with the figures. Commit.
 

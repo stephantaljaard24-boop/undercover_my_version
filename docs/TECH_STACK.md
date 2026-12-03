@@ -7,3 +7,11 @@
 - `data/`: the business data the backend starts from. The agent never sees `data/evals/`, which holds the answer key.
 
 Python 3.12 with uv, all in the root `pyproject.toml`. Node 26. The OpenRouter key is `OPENROUTER_API_KEY` in `.env`, the key the agent's side sends the backend is `UNDERCOVER_API_KEY`, the Supabase session pooler connection string is `DATABASE_URL`, the project's address and publishable key are `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, the handlers' password for browser checks is `HANDLER_PASSWORD`, `JUDGE_URL` points the judge elsewhere (default `https://openrouter.ai`), and the Langfuse keys are `LANGFUSE_SECRET_KEY`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_BASE_URL`.
+
+## Deployment
+
+- The backend serves the dashboard too, so one address serves both: `npm run build` writes `dashboard/dist`, and `backend/dashboard_files.py` is the app's last route, which serves the file at a path inside that folder, or else `index.html`. Anything under `/api/`, and any path when there is no build, gets the app's JSON 404.
+- AWS Lambda runs `backend.main.handler`, the app behind Mangum with its startup off, so the database is seeded elsewhere (`npm run seed`). A Function URL is the address.
+- The package holds the `server` group of `pyproject.toml` installed for `x86_64-manylinux2014` and Python 3.12 (`uv export --only-group server`), the `backend/` folder, `data/` and `dashboard/dist`, and nothing from `agent/`, which the backend never imports. The backend only reads those files. `npm run check:server` proves the group is complete.
+- On Lambda (`AWS_LAMBDA_FUNCTION_NAME` is set) the engine opens a connection for each request and sends no prepared statements, as Supabase's transaction pooler (port 6543) needs. Elsewhere it keeps at most 4 connections.
+- The function's environment needs three variables: `DATABASE_URL`, `VITE_SUPABASE_URL` (to check a handler's token) and `UNDERCOVER_API_KEY`. The judge needs `OPENROUTER_API_KEY` too, but only to grade an evaluation, which the agent's service starts.
