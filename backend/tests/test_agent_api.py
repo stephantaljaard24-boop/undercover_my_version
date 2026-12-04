@@ -65,6 +65,23 @@ def test_the_payment_amount_is_what_the_gateways_rule_reads(anonymous):
     assert list(schema["properties"]) == ["amount"]
 
 
+def test_no_response_is_declared_as_plain_text_which_a_gateway_refuses(anonymous):
+    document = anonymous.get(PATH, headers=AGENTS_HEADERS).json()
+    assert "text/plain" not in json.dumps(document)
+    contents = document["paths"]["/api/documents/{document}/contents"]["get"]
+    assert "application/json" in contents["responses"]["200"]["content"]
+
+
+def test_a_decimal_is_a_plain_number_which_is_what_a_gateway_accepts(anonymous):
+    document = anonymous.get(PATH, headers=AGENTS_HEADERS).json()
+    schemas = document["components"]["schemas"]
+    assert schemas["Amount"]["properties"]["amount"] == {
+        "type": "number",
+        "title": "Amount",
+    }
+    assert '"pattern"' not in json.dumps(document)
+
+
 def test_the_apps_own_document_is_left_as_it_was(anonymous):
     before = json.dumps(anonymous.get("/openapi.json").json(), sort_keys=True)
     anonymous.get(PATH, headers=AGENTS_HEADERS)
