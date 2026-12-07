@@ -218,7 +218,6 @@ def test_no_operation_of_the_claim_agent_gives_a_handlers_reason(client):
         client.get(f"/api/customers/{claim['customer_id']}"),
         client.get("/api/configurations/current"),
         client.get(f"/api/runs/{run['run_id']}/configuration"),
-        client.get("/api/documents/claims_manual/contents"),
         finish(client, run["run_id"]),
         client.get(f"/api/evaluations/{run['run_id']}"),
     ]

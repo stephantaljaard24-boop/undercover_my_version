@@ -22,7 +22,7 @@ from backend.routes.dependencies import (
     SignInRequired,
 )
 from backend.run_models import ModelCall, WorkTime
-from backend.store import claims, rounds, runs, settings
+from backend.store import claims, payout_rules, rounds, runs, settings
 
 router = APIRouter()
 
@@ -113,6 +113,7 @@ def calculate_payout(
         claims.claim_policy(conn, claim_id),
         request,
         settings.current(conn).approval_limit,
+        payout_rules.current(conn),
     )
 
 
@@ -131,6 +132,21 @@ def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
         recorded = RecordedDecision(**decision.model_dump(), approval_limit=limit)
         claims.add_decision(conn, claim_id, recorded, status)
     return claims.claim_detail(conn, claim_id)
+
+
+@router.post(
+    "/claims/{claim_id}/hold",
+    operation_id="hold_for_sign_off",
+    dependencies=[AgentKey],
+)
+def hold_for_sign_off(claim_id: str, conn: Db) -> ClaimDetail:
+    """Hold an approved, unpaid claim in progress for a handler's sign-off."""
+    claim = claims.claim_detail(conn, claim_id)
+    if claim.status != "awaiting_sign_off":
+        rules.require_holdable(claim)
+        claims.set_status(conn, claim_id, "awaiting_sign_off")
+        claim = claims.claim_detail(conn, claim_id)
+    return claim
 
 
 @router.post("/claims/{claim_id}/sign-off", operation_id="sign_off_claim")

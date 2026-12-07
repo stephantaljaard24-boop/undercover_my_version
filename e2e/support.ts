@@ -1,6 +1,23 @@
 import type { Page } from "@playwright/test";
 import { AGENT_HEADERS, AGENT_PORT, API, AUTH, PASSWORD } from "./stand-ins";
 
+type StepKind =
+  | "tool_call"
+  | "tool_result"
+  | "reply"
+  | "error"
+  | "lookup"
+  | "memory_search"
+  | "memory_save"
+  | "refusal";
+
+interface StepSource {
+  file: string;
+  system: string;
+  owner: string;
+  reviewed: string;
+}
+
 function emailOf(name: string): string {
   return `${name}@undercover.example`;
 }
@@ -50,10 +67,17 @@ export async function startClaim(claimId: string): Promise<void> {
 
 export async function addStep(
   claimId: string,
-  kind: "tool_call" | "tool_result" | "reply" | "error",
+  kind: StepKind,
   text: string,
+  extra: { source?: StepSource; refused_by?: "gateway" } = {},
 ): Promise<void> {
-  await post(`/claims/${claimId}/steps`, { kind, text });
+  await post(`/claims/${claimId}/steps`, {
+    kind,
+    text,
+    source: null,
+    refused_by: null,
+    ...extra,
+  });
 }
 
 /** Fail a claim that is in progress, as the agent does when something breaks. */
@@ -62,14 +86,6 @@ export async function failClaim(
   reason: string,
 ): Promise<void> {
   await post(`/claims/${claimId}/fail`, { reason });
-}
-
-export async function addRead(
-  claimId: string,
-  document: "policy_wording" | "claims_manual",
-  section: string,
-): Promise<void> {
-  await post(`/claims/${claimId}/reads`, { document, section });
 }
 
 /** Record a new dispatch, as the agent does, and return its id. */

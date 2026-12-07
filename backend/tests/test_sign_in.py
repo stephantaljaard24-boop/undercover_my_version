@@ -25,7 +25,7 @@ AGENT_OPERATIONS = {
     "record_decision",
     "pay_claim",
     "fail_claim",
-    "read_section",
+    "hold_for_sign_off",
     "create_dispatch",
     "set_run_claims",
     "finish_run",

@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import insert
 
-from backend import platform_settings, schema
+from backend import context_rows, platform_settings, schema
 from backend.data import instructions, load_json
 from backend.db import describe, engine, reset_schema
 
@@ -104,6 +104,9 @@ def seed() -> None:
         conn.execute(insert(schema.held_out_claims), rows("claim_id", held_out))
         conn.execute(insert(schema.handler_decisions), decision_rows())
         conn.execute(insert(schema.handlers), handler_rows())
+        conn.execute(insert(schema.documents), context_rows.document_rows())
+        rules = context_rows.payout_rules().model_dump_json()
+        conn.execute(insert(schema.payout_rules).values(id=1, data=rules))
         conn.execute(insert(schema.versions).values(first_version()))
         conn.execute(insert(schema.recipes).values(first_recipe()))
         conn.execute(insert(schema.settings).values(first_settings()))

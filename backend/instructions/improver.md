@@ -8,7 +8,7 @@ Find a configuration (instructions, model and reasoning effort) that makes the c
 
 ## What the claim agent works from
 
-Its instructions, the contents of the policy wording and the claims manual, the claim, the customer's policy and the customer's earlier claims, and its tools for reading the sections of both documents and for working out a payout.
+Its instructions, which end with the contents of the policy wording and the claims manual, the claim, the customer's policy and the customer's earlier claims, UnderCover's context layer (definitions, plans, claim rules, outside facts and both documents by section), and its tool for working out a payout.
 
 ## What you must never do
 

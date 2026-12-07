@@ -1,65 +1,30 @@
 """The claim graph: one claim, from the security check to the payment."""
 
 from collections.abc import Callable
-from typing import Annotated, Any, Literal, NamedTuple, TypedDict, cast
+from typing import Any, Literal, NamedTuple, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import Runnable
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
-from langgraph.types import interrupt
-from pydantic import BaseModel, Field
 
 from agent.harness.graphs import count_call, require_going, retry_policy
 from agent.harness.handoff import Run
 from agent.harness.model import usage_of
 from agent.undercover.backend import Backend
+from agent.undercover.claim_state import ClaimDecision, ClaimState
+from agent.undercover.decision_recording import (
+    paying,
+    recording,
+    waiting_for_sign_off,
+)
+from agent.undercover.records import Claim
 from agent.undercover.screening import SECTION, Unreadable, screen_claim
+from agent.undercover.tool_route import ToolRoute
 from agent.undercover.tools import claim_tools
-
-
-class ClaimState(TypedDict):
-    """What the graph keeps for one claim. The checkpointer saves it after each step."""
-
-    messages: Annotated[list[AnyMessage], add_messages]
-    claim_id: str
-    decision: str
-    payout: str
-    explanation: str
-    policy_section: str
-    flagged: bool
-    needs_sign_off: bool
-    model_calls: int
-
-
-class ClaimDecision(BaseModel):
-    """A claims handler's decision on one claim."""
-
-    explanation: str = Field(
-        description="2-3 sentences to explain the decision in plain business English"
-    )
-    policy_section: str = Field(
-        description='The section of the policy it relies on, such as "3. Trip Delay"'
-    )
-    decision: Literal["approve", "decline", "refer"]
-    payout: str = Field(
-        pattern=r"^\d+(\.\d{1,2})?$",
-        description='The amount to pay in US dollars, such as "420.00", or "0.00" for '
-        "a decline or a referral",
-    )
-
-
-def initial_input(claim_id: str) -> dict[str, Any]:
-    """The state a claim's thread starts with."""
-    return {
-        "messages": [HumanMessage(f"Decide claim {claim_id}.")],
-        "claim_id": claim_id,
-        "model_calls": 0,
-    }
 
 
 class ClaimModels(NamedTuple):
@@ -67,6 +32,15 @@ class ClaimModels(NamedTuple):
 
     agent: BaseChatModel
     checker: BaseChatModel
+
+
+class ClaimAccess(NamedTuple):
+    """What a graph reaches a claim through: the backend for its records, the route
+    for its tools and payment, and the claim itself."""
+
+    backend: Backend
+    route: ToolRoute
+    claim: Claim
 
 
 def screener(
@@ -110,6 +84,11 @@ def after_record(state: ClaimState) -> str:
     return "sign_off" if state["needs_sign_off"] else "pay"
 
 
+def after_pay(state: ClaimState) -> str:
+    """End, unless the payment was refused and now waits for a sign-off."""
+    return "sign_off" if state["needs_sign_off"] else END
+
+
 def asker(
     backend: Backend, instructions: str, run: Run | None
 ) -> Callable[[Runnable, str, list[AnyMessage]], AIMessage]:
@@ -130,7 +109,7 @@ def asker(
 
 
 def build_claim_graph(
-    backend: Backend,
+    access: ClaimAccess,
     models: ClaimModels,
     instructions: str,
     checkpointer: BaseCheckpointSaver,
@@ -143,7 +122,8 @@ def build_claim_graph(
     recorded under the run, if the claim is worked in one, and none is made once
     the run is asked to stop.
     """
-    tools = claim_tools(backend)
+    backend = access.backend
+    tools = claim_tools(access.route, access.claim)
     with_tools = models.agent.bind_tools(tools)
     decider = models.agent.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
     ask = asker(backend, instructions, run)
@@ -164,38 +144,6 @@ def build_claim_graph(
         decision = ClaimDecision(**reply.tool_calls[0]["args"])
         return {"messages": [reply], "model_calls": calls, **decision.model_dump()}
 
-    def record(state: ClaimState) -> dict[str, Any]:
-        """Record the decision, and ask the claims system if it needs a sign-off."""
-        claim = backend.record_decision(
-            state["claim_id"],
-            state["decision"],
-            state["payout"],
-            state["explanation"],
-            state["policy_section"],
-        )
-        needs = claim.status == "awaiting_sign_off"
-        text = "Decision recorded."
-        if needs:
-            text += " The payment is waiting for a handler's sign-off."
-        return {"messages": [AIMessage(text)], "needs_sign_off": needs}
-
-    def sign_off(state: ClaimState) -> dict[str, Any]:
-        """Wait for a handler to sign off the payout, which the backend then pays."""
-        signed = interrupt(
-            {
-                "claim_id": state["claim_id"],
-                "payout": state["payout"],
-                "explanation": state["explanation"],
-            }
-        )
-        text = f"Signed off by {signed['handler']}. Paid ${state['payout']}."
-        return {"messages": [AIMessage(text)]}
-
-    def pay(state: ClaimState) -> dict[str, Any]:
-        """Pay the approved payout, which the claims system does once."""
-        backend.pay(state["claim_id"], state["payout"])
-        return {"messages": [AIMessage(f"Paid ${state['payout']}.")]}
-
     retry = retry_policy()
     builder = StateGraph(ClaimState)
     # The check asks again itself when it can't read an answer, so that isn't retried.
@@ -206,9 +154,9 @@ def build_claim_graph(
     builder.add_node("agent", agent, retry_policy=retry)
     builder.add_node("tools", ToolNode(tools), retry_policy=retry)
     builder.add_node("decide", decide, retry_policy=retry)
-    builder.add_node("record", record, retry_policy=retry)
-    builder.add_node("sign_off", sign_off)
-    builder.add_node("pay", pay, retry_policy=retry)
+    builder.add_node("record", recording(backend), retry_policy=retry)
+    builder.add_node("sign_off", waiting_for_sign_off())
+    builder.add_node("pay", paying(backend, access.route), retry_policy=retry)
     builder.add_edge(START, "screen")
     builder.add_conditional_edges("screen", after_screen, ["agent", "record"])
     builder.add_conditional_edges("agent", after_agent, ["tools", "decide"])
@@ -216,5 +164,5 @@ def build_claim_graph(
     builder.add_edge("decide", "record")
     builder.add_conditional_edges("record", after_record, ["sign_off", "pay", END])
     builder.add_edge("sign_off", END)
-    builder.add_edge("pay", END)
+    builder.add_conditional_edges("pay", after_pay, ["sign_off", END])
     return builder.compile(checkpointer=checkpointer)

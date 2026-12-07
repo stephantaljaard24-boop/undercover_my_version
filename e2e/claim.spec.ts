@@ -1,12 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  addRead,
-  addStep,
-  decide,
-  failClaim,
-  pay,
-  startClaim,
-} from "./support";
+import { addStep, decide, failClaim, pay, startClaim } from "./support";
 
 test("a claim in progress shows its steps as the agent works", async ({
   page,
@@ -87,17 +80,38 @@ test("a payout over the limit shows its payment blocked", async ({ page }) => {
   await expect(page.getByText("Paid $")).toHaveCount(0);
 });
 
-test("the claim page shows the sections the agent read", async ({ page }) => {
-  await addRead("CLM-1015", "claims_manual", "9");
-  await addRead("CLM-1015", "policy_wording", "3");
+test("the claim page shows the context the agent used, each once", async ({
+  page,
+}) => {
+  const glossary = {
+    file: "glossary.yaml",
+    system: "The policy wording, version 2026.1",
+    owner: "Legal",
+    reviewed: "2026-09-01",
+  };
+  const manual = {
+    file: "claims_manual.md",
+    system: "Claims operations",
+    owner: "Head of claims operations",
+    reviewed: "2026-09-01",
+  };
+  await addStep("CLM-1015", "lookup", "the term Deductible", {
+    source: glossary,
+  });
+  await addStep("CLM-1015", "lookup", "the term Deductible", {
+    source: glossary,
+  });
+  await addStep("CLM-1015", "lookup", "section 9 of the claims_manual", {
+    source: manual,
+  });
   await page.goto("/#/claims/CLM-1015");
 
-  const reads = page.locator("section", { hasText: "What the agent read" });
+  const used = page.locator("section", { hasText: "Context used" });
+  await expect(used.getByText("glossary.yaml")).toBeVisible();
+  await expect(used.getByText("the term Deductible")).toHaveCount(1);
+  await expect(used.getByText("section 9 of the claims_manual")).toBeVisible();
   await expect(
-    reads.getByText("Claims manual, section 9: Repeat claims"),
-  ).toBeVisible();
-  await expect(
-    reads.getByText("Policy wording, section 3: Trip Delay"),
+    used.getByText(/Head of claims operations, reviewed/),
   ).toBeVisible();
 });
 

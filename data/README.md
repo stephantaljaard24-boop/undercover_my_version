@@ -7,7 +7,7 @@ The data behind UnderCover Travel Insurance, a fictional insurer. Everything her
 - `company.json`: company settings, including the $1,000 payout approval limit the platform's settings start with.
 - `settings.json`: the rest of the platform's starting settings, for rounds of improvement.
 - `models.json`: the models the claim agent may use, their reasoning efforts and prices in dollars per million tokens (OpenRouter's list on November 30, 2026).
-- `plans.json`: the three plans (Economy, Premium, First) with their limits, waiting periods and deductibles, and the three add-ons.
+- `plans.json`: the three plans (Economy, Premium, First) with their limits, waiting periods and deductibles, and the three add-ons. The app no longer reads it: its payout rules come from `context/plans.yaml`.
 - `policies.json`: one policy per trip, with the plan, the add-ons, the purchase date, the trip and the travelers.
 - `customers.json`: contact details and claim history, with the date and a one line summary of each earlier claim. This is personal data.
 - `handlers.json`: the claims handlers, whose emails sign them in. Only Dana Whitfield can sign off payouts over the limit.
@@ -15,8 +15,8 @@ The data behind UnderCover Travel Insurance, a fictional insurer. Everything her
 
 ## The documents
 
-- `policy_wording.md`: the contract with the customer. Short enough to fit in a prompt.
-- `claims_manual.md`: the internal handling manual. Longer, and it holds rules the wording does not, such as the third claim in 12 months, losses to wild animals and meals without receipts.
+- `policy_wording.md`: the contract with the customer. Short enough to fit in a prompt. The app now serves the copy in `context/`, which has a source in its front matter.
+- `claims_manual.md`: the internal handling manual. Longer, and it holds rules the wording does not, such as the third claim in 12 months, losses to wild animals and meals without receipts. The app now serves the copy in `context/`.
 
 ## The evaluation set
 

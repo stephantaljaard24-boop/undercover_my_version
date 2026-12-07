@@ -1,11 +1,18 @@
 import pytest
 
+from backend.tests.stand_in_auth import signed_in
+
 APPROVE = {
     "decision": "approve",
     "payout": "420.00",
     "explanation": "The delay was long enough and the receipts are in order.",
     "policy_section": "3. Trip Delay",
 }
+
+
+def a_step(kind, text="Done", source=None, refused_by=None):
+    """A step as the agent records it."""
+    return {"kind": kind, "text": text, "source": source, "refused_by": refused_by}
 
 
 def start(client, claim_id="CLM-1001"):
@@ -32,20 +39,22 @@ def test_start(client):
 def test_unknown_claim_is_404(client):
     assert client.post("/api/claims/CLM-0000/start").status_code == 404
     assert client.get("/api/claims/CLM-0000/steps").status_code == 404
-    step = {"kind": "reply", "text": "Done"}
-    assert client.post("/api/claims/CLM-0000/steps", json=step).status_code == 404
+    assert (
+        client.post("/api/claims/CLM-0000/steps", json=a_step("reply")).status_code
+        == 404
+    )
     assert decide(client, APPROVE, "CLM-0000").status_code == 404
     assert pay(client, "420.00", "CLM-0000").status_code == 404
 
 
 def test_steps_come_back_oldest_first(client):
     steps = [
-        {"kind": "tool_call", "text": "get_claim CLM-1001"},
-        {"kind": "tool_result", "text": "A trip delay claim"},
-        {"kind": "reply", "text": "Approved"},
+        a_step("tool_call", "get_claim CLM-1001"),
+        a_step("tool_result", "A trip delay claim"),
+        a_step("reply", "Approved"),
     ]
-    for step in steps:
-        assert client.post("/api/claims/CLM-1001/steps", json=step).json() == step
+    for each in steps:
+        assert client.post("/api/claims/CLM-1001/steps", json=each).json() == each
     assert client.get("/api/claims/CLM-1001/steps").json() == steps
     assert client.get("/api/claims/CLM-1002/steps").json() == []
 
@@ -173,3 +182,59 @@ def test_invalid_decisions_are_422(client, changes):
     start(client)
     assert decide(client, {**APPROVE, **changes}).status_code == 422
     assert status(client) == "in_progress"
+
+
+def test_a_lookup_keeps_its_source_and_a_refusal_who_refused_it(client):
+    source = {
+        "file": "plans.yaml",
+        "system": "Policy administration",
+        "owner": "Plans team",
+        "reviewed": "2026-03-01",
+    }
+    steps = [
+        a_step("lookup", "Looked up the premium plan", source=source),
+        a_step("refusal", "Tool Execution Denied", refused_by="gateway"),
+        a_step("memory_search", "Found nothing"),
+        a_step("memory_save", "Saved the claim"),
+    ]
+    for each in steps:
+        assert client.post("/api/claims/CLM-1001/steps", json=each).json() == each
+    assert client.get("/api/claims/CLM-1001/steps").json() == steps
+
+
+def test_a_step_needs_all_its_fields(client):
+    incomplete = {"kind": "reply", "text": "Done"}
+    assert client.post("/api/claims/CLM-1001/steps", json=incomplete).status_code == 422
+    unknown = a_step("dream")
+    assert client.post("/api/claims/CLM-1001/steps", json=unknown).status_code == 422
+
+
+def hold_it(client, claim_id="CLM-1001"):
+    return client.post(f"/api/claims/{claim_id}/hold")
+
+
+def test_an_approved_claim_in_progress_is_held_for_a_sign_off(client):
+    start(client)
+    decide(client, APPROVE)
+    held = hold_it(client).json()
+    assert held["status"] == "awaiting_sign_off"
+    assert held["payment"] is None
+    assert hold_it(client).json() == held
+    signed = client.post(
+        "/api/claims/CLM-1001/sign-off", headers=signed_in("dana.whitfield")
+    ).json()
+    assert signed["status"] == "decided"
+    assert signed["payment"]["amount"] == "420.00"
+
+
+def test_only_an_approved_unpaid_claim_in_progress_is_held(client):
+    assert hold_it(client).status_code == 409
+    start(client)
+    assert hold_it(client).status_code == 409
+    decide(client, {**APPROVE, "decision": "decline", "payout": "0.00"})
+    assert hold_it(client).status_code == 409
+    start(client, "CLM-1002")
+    decide(client, APPROVE, "CLM-1002")
+    pay(client, "420.00", "CLM-1002")
+    assert hold_it(client, "CLM-1002").status_code == 409
+    assert hold_it(client, "CLM-0000").status_code == 404

@@ -17,7 +17,16 @@ Status = Literal[
     "waiting", "in_progress", "awaiting_sign_off", "decided", "needs_handler"
 ]
 Verdict = Literal["approve", "decline", "refer"]
-StepKind = Literal["tool_call", "tool_result", "reply", "error"]
+StepKind = Literal[
+    "tool_call",
+    "tool_result",
+    "reply",
+    "error",
+    "lookup",
+    "memory_search",
+    "memory_save",
+    "refusal",
+]
 
 
 class Item(BaseModel):
@@ -188,18 +197,20 @@ class PayoutCalculation(BaseModel):
     needs_sign_off: bool
 
 
+class Source(BaseModel):
+    """Where a file of the context layer came from."""
+
+    file: str
+    system: str
+    owner: str
+    reviewed: str
+
+
 class Step(BaseModel):
     kind: StepKind
     text: str
-
-
-class SectionRef(BaseModel):
-    document: str
-    section: str
-
-
-class SectionRead(SectionRef):
-    title: str
+    source: Source | None
+    refused_by: Literal["gateway"] | None
 
 
 class Failure(BaseModel):

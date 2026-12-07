@@ -71,6 +71,13 @@ def status_after_decision(decision: Decision, limit: Decimal) -> Status:
     return "awaiting_sign_off" if decision.payout > limit else "in_progress"
 
 
+def require_holdable(claim: ClaimDetail) -> None:
+    """Raise a 409 unless the claim is an approved, unpaid one in progress."""
+    require_status(claim.claim_id, claim.status, "in_progress")
+    if claim.decision is None or claim.decision.decision != "approve":
+        raise HTTPException(409, f"Claim {claim.claim_id} has no approved payout")
+
+
 def status_after_failure(attempts: int) -> Status:
     """A claim goes back to waiting, until it has failed too often."""
     return "needs_handler" if attempts >= MAX_ATTEMPTS else "waiting"

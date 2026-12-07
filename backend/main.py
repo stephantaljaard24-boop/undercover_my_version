@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from importlib import import_module
 
 from fastapi import FastAPI
 from mangum import Mangum
@@ -12,7 +13,6 @@ from backend.routes import (
     agent_api,
     claims,
     dispatches,
-    documents,
     evaluations,
     handlers,
     improver_results,
@@ -24,13 +24,14 @@ from backend.routes import (
     settings,
     versions,
 )
-from backend.seed import seed
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if not tables_exist():
-        seed()
+        # Seeding reads context/, which the Lambda package leaves out, so it is
+        # loaded only when it runs.
+        import_module("backend.seed").seed()
     yield
 
 
@@ -40,7 +41,6 @@ for module in (
     agent_api,
     claims,
     records,
-    documents,
     runs,
     dispatches,
     evaluations,

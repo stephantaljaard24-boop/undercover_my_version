@@ -132,9 +132,9 @@ def decision_call(**changes):
 COVERED = AIMessage(content="The delay is covered.")
 
 
-def approval(claim_id="CLM-1001", **changes):
+def approval(**changes):
     """What the model says on a claim it approves: a look at it, a reply, a decision."""
-    return [call("get_claim", claim_id=claim_id), COVERED, decision_call(**changes)]
+    return [call("get_claim"), COVERED, decision_call(**changes)]
 
 
 def priced(reply: AIMessage, cost: float) -> AIMessage:

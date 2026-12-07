@@ -21,7 +21,7 @@ from agent.harness.model import (
     chosen_model,
     usage_of,
 )
-from agent.harness.steps import RESULT_LIMIT, steps_of
+from agent.harness.steps import RESULT_LIMIT, Taken, steps_of
 from agent.harness.tools import text_tool
 from agent.tests.stubs import call
 from agent.undercover.checkpoints import claim_checkpoints
@@ -30,12 +30,19 @@ DATABASE = "postgresql://user:secret@host:5432/postgres"
 
 
 def test_steps_of_each_kind_of_message():
-    assert steps_of(AIMessage(content="hi")) == [("reply", "hi")]
+    assert steps_of(AIMessage(content="hi")) == [Taken("reply", "hi")]
     asked = call("look", thing="cat")
-    assert steps_of(asked) == [("tool_call", 'look {"thing": "cat"}')]
+    assert steps_of(asked) == [Taken("tool_call", '{"thing": "cat"}', tool="look")]
     result = ToolMessage(content="x" * (RESULT_LIMIT + 5), tool_call_id="1")
-    assert steps_of(result) == [("tool_result", "x" * RESULT_LIMIT + "...")]
+    assert steps_of(result) == [Taken("tool_result", "x" * RESULT_LIMIT + "...")]
     assert steps_of(HumanMessage(content="hello")) == []
+
+
+def test_a_tool_that_refused_is_a_refusal_and_its_artifact_is_kept():
+    refused = ToolMessage(content="Not today.", tool_call_id="1", status="error")
+    assert steps_of(refused) == [Taken("refusal", "Not today.")]
+    found = ToolMessage(content="A cat.", tool_call_id="1", artifact={"file": "cats"})
+    assert steps_of(found) == [Taken("tool_result", "A cat.", {"file": "cats"})]
 
 
 def test_a_refusal_goes_back_to_the_model_as_text():

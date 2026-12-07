@@ -75,7 +75,7 @@ def test_a_seed_keeps_the_answer_key_out_of_the_queue(client):
         *(f"CLM-{n}" for n in range(1001, 1026)),
         "CLM-1901",
     ]
-    for path in ("", "/steps", "/reads", "/evaluation"):
+    for path in ("", "/steps", "/evaluation"):
         assert client.get(f"/api/claims/CLM-1101{path}").status_code == 404
 
 

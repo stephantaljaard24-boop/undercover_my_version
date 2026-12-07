@@ -14,9 +14,12 @@ from agent.harness.model import BUSY, ModelChoice, chat_model, chosen_model
 from agent.harness.steps import run_graph
 from agent.harness.timing import timed
 from agent.undercover.backend import Backend, Refused
-from agent.undercover.claim_graph import ClaimModels, build_claim_graph, initial_input
+from agent.undercover.claim_graph import ClaimAccess, ClaimModels, build_claim_graph
+from agent.undercover.claim_state import initial_input
 from agent.undercover.records import Claim
+from agent.undercover.route_choice import choose_route
 from agent.undercover.screening import checking_model
+from agent.undercover.step_recording import recorder
 
 
 def describe(claim: Claim, problem: str | None) -> str:
@@ -114,9 +117,10 @@ class ClaimAgent:
         wanted = ModelChoice(configuration.model, configuration.effort)
         llm = self.llm or chat_model(chosen_model(wanted))
         checker = self.checker or checking_model()
+        route = choose_route(backend)
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                backend,
+                ClaimAccess(backend, route, backend.claim(claim_id)),
                 ClaimModels(llm, checker),
                 configuration.instructions,
                 saver,
@@ -142,7 +146,7 @@ class ClaimAgent:
                     graph,
                     graph_input,
                     thread_id,
-                    on_step=lambda kind, text: backend.add_step(claim_id, kind, text),
+                    on_step=recorder(backend, route, claim_id),
                     tags=tags,
                 )
                 if not paused:

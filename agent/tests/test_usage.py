@@ -46,7 +46,7 @@ def clock(monkeypatch) -> Clock:
 
 def test_both_model_nodes_record_each_call_even_a_decision_that_fails(db, make_claims):
     replies = [
-        priced(call("get_claim", claim_id="CLM-1001"), 0.00043238),
+        priced(call("get_claim"), 0.00043238),
         priced(AIMessage(content="The delay is covered."), 0.0001),
         priced(decision_call(payout="$420"), 0.0002),
         priced(decision_call(), 0.0003),
@@ -64,7 +64,7 @@ def test_both_model_nodes_record_each_call_even_a_decision_that_fails(db, make_c
 
 
 def test_a_wait_for_a_sign_off_is_not_working_time(db, make_claims, clock):
-    agent = make_claims(script(*approval("CLM-1003", payout="1500.00")))
+    agent = make_claims(script(*approval(payout="1500.00")))
     agent.work_claim("CLM-1003")
     clock.now += 3600
     sign_off("CLM-1003")
@@ -75,7 +75,7 @@ def test_a_wait_for_a_sign_off_is_not_working_time(db, make_claims, clock):
 
 
 def test_a_failed_attempt_records_its_calls_and_its_time(backend, db, make_claims):
-    llm = script(priced(call("get_claim", claim_id="CLM-1001"), 0.0004))
+    llm = script(priced(call("get_claim"), 0.0004))
     make_claims(llm).work_claim("CLM-1001")
     assert backend.claim("CLM-1001").status == "waiting"
     checked = "0"

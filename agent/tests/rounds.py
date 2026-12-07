@@ -76,7 +76,8 @@ class Handlers(StubModel):
         claim_id = first[:-1].split()[-1]
         original, handler = handlers_answer(claim_id)
         self.instructed.append(system)
-        right = system == SECOND or int(original[-1]) % 2 == 0
+        # The contents of the documents end the instructions a claim is served.
+        right = system.startswith(SECOND) or int(original[-1]) % 2 == 0
         verdict, payout = handler.decision, f"{handler.payout:.2f}"
         if not right:
             verdict = "decline" if verdict == "refer" else "refer"

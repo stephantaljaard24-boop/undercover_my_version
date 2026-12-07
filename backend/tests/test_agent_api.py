@@ -18,10 +18,17 @@ def operation_ids(document) -> set[str]:
     }
 
 
-def test_the_document_holds_the_eight_operations_and_no_others(anonymous):
+def test_the_document_holds_the_six_operations_and_no_others(anonymous):
     document = anonymous.get(PATH, headers=AGENTS_HEADERS).json()
     assert operation_ids(document) == AGENT_OPERATIONS
-    assert len(AGENT_OPERATIONS) == 8
+    assert {
+        "get_claim",
+        "get_policy",
+        "get_customer",
+        "calculate_payout",
+        "record_decision",
+        "pay_claim",
+    } == AGENT_OPERATIONS
     assert document["openapi"].startswith("3.")
 
 
@@ -68,8 +75,6 @@ def test_the_payment_amount_is_what_the_gateways_rule_reads(anonymous):
 def test_no_response_is_declared_as_plain_text_which_a_gateway_refuses(anonymous):
     document = anonymous.get(PATH, headers=AGENTS_HEADERS).json()
     assert "text/plain" not in json.dumps(document)
-    contents = document["paths"]["/api/documents/{document}/contents"]["get"]
-    assert "application/json" in contents["responses"]["200"]["content"]
 
 
 def test_a_decimal_is_a_plain_number_which_is_what_a_gateway_accepts(anonymous):

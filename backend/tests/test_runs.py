@@ -56,7 +56,14 @@ def test_first_failure_sends_the_claim_back_with_an_error_step(client):
     start(client)
     assert fail(client).json()["status"] == "waiting"
     steps = client.get("/api/claims/CLM-1001/steps").json()
-    assert steps == [{"kind": "error", "text": "Attempt 1 failed: The model timed out"}]
+    assert steps == [
+        {
+            "kind": "error",
+            "text": "Attempt 1 failed: The model timed out",
+            "source": None,
+            "refused_by": None,
+        }
+    ]
 
 
 def test_second_failure_leaves_the_claim_for_a_handler(client):

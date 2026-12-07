@@ -52,6 +52,24 @@ def test_the_improvers_view_reaches_only_the_evaluation_sets_answers():
     assert reached == {answers, f"{answers}.evaluation_set"}
 
 
+def test_only_seeding_reads_the_context_layer_and_the_app_never_imports_seeding():
+    context = [
+        p.name
+        for p in SOURCES
+        if any(i == "context" or i.startswith("context.") for i in imports(p))
+    ]
+    assert context == ["context_rows.py"]
+    seeding = {"backend.seed", "backend.context_rows"}
+    wrong = [p.name for p in SOURCES if imports(p) & seeding and p.name != "seed.py"]
+    assert wrong == []
+
+
+def test_the_app_does_not_read_the_files_the_context_layer_serves():
+    served = re.compile(r"plans\.json|policy_wording\.md|claims_manual\.md")
+    named = [p.name for p in SOURCES if served.search(p.read_text(encoding="utf-8"))]
+    assert named == []
+
+
 def test_nothing_imports_the_entry_point():
     assert [p.name for p in SOURCES if "backend.main" in imports(p)] == []
 

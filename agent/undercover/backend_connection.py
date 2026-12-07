@@ -7,7 +7,8 @@ from typing import Self
 from urllib.parse import quote
 
 import httpx
-from langchain_core.tools import ToolException
+
+from agent.undercover.tool_route import ToolRefused
 
 # A request may wait its turn for a database connection behind many others.
 TIMEOUT = 90
@@ -15,7 +16,7 @@ KEY_HEADER = "X-API-Key"
 KEY_VARIABLE = "UNDERCOVER_API_KEY"
 
 
-class Refused(ToolException):
+class Refused(ToolRefused):
     """The backend turned a request down, and said why."""
 
     def __init__(self, status_code: int, reason: str):
@@ -43,9 +44,9 @@ class BackendConnection:
 
     @classmethod
     def connect(cls) -> Self:
-        """Connect to the backend at BACKEND_URL, or on this machine at port 8000."""
+        """Connect to the backend at UNDERCOVER_API, or on this machine at port 8000."""
         # Not "localhost", which Windows can take two seconds to connect to.
-        url = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+        url = os.getenv("UNDERCOVER_API", "http://127.0.0.1:8000")
         return cls(httpx.Client(base_url=url, timeout=TIMEOUT))
 
     def __enter__(self) -> Self:

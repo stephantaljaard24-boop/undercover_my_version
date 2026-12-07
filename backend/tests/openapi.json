@@ -3357,47 +3357,6 @@
         "title": "Scores",
         "type": "object"
       },
-      "SectionRead": {
-        "properties": {
-          "document": {
-            "title": "Document",
-            "type": "string"
-          },
-          "section": {
-            "title": "Section",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "document",
-          "section",
-          "title"
-        ],
-        "title": "SectionRead",
-        "type": "object"
-      },
-      "SectionRef": {
-        "properties": {
-          "document": {
-            "title": "Document",
-            "type": "string"
-          },
-          "section": {
-            "title": "Section",
-            "type": "string"
-          }
-        },
-        "required": [
-          "document",
-          "section"
-        ],
-        "title": "SectionRef",
-        "type": "object"
-      },
       "Settings-Input": {
         "description": "Every setting a handler can change.",
         "properties": {
@@ -3577,6 +3536,35 @@
         "title": "SignOff",
         "type": "object"
       },
+      "Source": {
+        "description": "Where a file of the context layer came from.",
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "system",
+          "owner",
+          "reviewed"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
       "StageChange": {
         "properties": {
           "stage": {
@@ -3598,10 +3586,36 @@
               "tool_call",
               "tool_result",
               "reply",
-              "error"
+              "error",
+              "lookup",
+              "memory_search",
+              "memory_save",
+              "refusal"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "refused_by": {
+            "anyOf": [
+              {
+                "const": "gateway",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused By"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "text": {
             "title": "Text",
@@ -3610,7 +3624,9 @@
         },
         "required": [
           "kind",
-          "text"
+          "text",
+          "source",
+          "refused_by"
         ],
         "title": "Step",
         "type": "object"
@@ -4088,7 +4104,7 @@
   "paths": {
     "/api/agent/openapi.json": {
       "get": {
-        "description": "Get the OpenAPI document of the claim agent's eight operations.",
+        "description": "Get the OpenAPI document of the claim agent's six operations.",
         "operationId": "get_agent_api",
         "responses": {
           "200": {
@@ -4338,6 +4354,46 @@
         "summary": "Fail Claim"
       }
     },
+    "/api/claims/{claim_id}/hold": {
+      "post": {
+        "description": "Hold an approved, unpaid claim in progress for a handler's sign-off.",
+        "operationId": "hold_for_sign_off",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hold For Sign Off"
+      }
+    },
     "/api/claims/{claim_id}/model-calls": {
       "post": {
         "description": "Record the tokens and cost of one model call made on a claim.",
@@ -4486,103 +4542,6 @@
           }
         },
         "summary": "Calculate Payout"
-      }
-    },
-    "/api/claims/{claim_id}/reads": {
-      "get": {
-        "description": "List the sections read on a claim, in the order first read.",
-        "operationId": "list_reads",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "claim_id",
-            "required": true,
-            "schema": {
-              "title": "Claim Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SectionRead"
-                  },
-                  "title": "Response List Reads",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Reads"
-      },
-      "post": {
-        "description": "Read one section of a document and record the read on the claim.",
-        "operationId": "read_section",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "claim_id",
-            "required": true,
-            "schema": {
-              "title": "Claim Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SectionRef"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Read Section"
       }
     },
     "/api/claims/{claim_id}/sign-off": {
@@ -4955,46 +4914,6 @@
           }
         ],
         "summary": "Get Current Dispatch"
-      }
-    },
-    "/api/documents/{document}/contents": {
-      "get": {
-        "description": "List the numbers and titles of a document's sections.",
-        "operationId": "get_contents",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "document",
-            "required": true,
-            "schema": {
-              "title": "Document",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Contents"
       }
     },
     "/api/evaluations": {

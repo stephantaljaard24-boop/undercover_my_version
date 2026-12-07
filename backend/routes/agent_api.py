@@ -1,4 +1,4 @@
-"""The claim agent's own API: the eight operations it works with, as an OpenAPI
+"""The claim agent's own API: the six operations it works with, as an OpenAPI
 document that an AgentCore Gateway can turn into tools."""
 
 import copy
@@ -15,8 +15,6 @@ AGENT_OPERATIONS = {
     "get_claim",
     "get_policy",
     "get_customer",
-    "get_contents",
-    "read_section",
     "calculate_payout",
     "record_decision",
     "pay_claim",
@@ -36,14 +34,6 @@ def used_schemas(paths: dict[str, Any], schemas: dict[str, Any]) -> dict[str, An
                 wanted.add(name)
                 pending.append(json.dumps(schemas[name]))
     return {name: schemas[name] for name in schemas if name in wanted}
-
-
-def declared_as_json(content: dict[str, Any]) -> None:
-    """Declare a plain text response as JSON, which is the nearest type that a
-    Gateway accepts. The routes themselves still answer in plain text."""
-    if "text/plain" in content:
-        content.setdefault("application/json", content["text/plain"])
-        del content["text/plain"]
 
 
 def decimals_as_numbers(node: Any) -> None:
@@ -81,8 +71,6 @@ def only_the_agents(document: dict[str, Any]) -> dict[str, Any]:
         }
         for operation in kept.values():
             operation.pop("security", None)
-            for response in operation.get("responses", {}).values():
-                declared_as_json(response.get("content", {}))
         if kept:
             paths[path] = kept
     schemas = copy.deepcopy(used_schemas(paths, document["components"]["schemas"]))
@@ -103,5 +91,5 @@ def only_the_agents(document: dict[str, Any]) -> dict[str, Any]:
     "/agent/openapi.json", operation_id="get_agent_api", dependencies=[KeyOrSignedIn]
 )
 def get_agent_api(request: Request) -> dict[str, Any]:
-    """Get the OpenAPI document of the claim agent's eight operations."""
+    """Get the OpenAPI document of the claim agent's six operations."""
     return only_the_agents(request.app.openapi())

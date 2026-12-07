@@ -40,14 +40,13 @@ def test_it_records_a_failure_and_a_step(backend, db):
     assert [s.kind for s in claims.steps(db, "CLM-1001")] == ["reply", "error"]
 
 
-def test_it_reads_documents_and_instructions(backend):
-    assert "9. Repeat claims" in backend.contents("claims_manual")
-    assert backend.read_section("CLM-1001", "claims_manual", "9").startswith("## 9.")
+def test_it_reads_the_policy_the_customer_and_the_configuration(backend):
     assert "premium" in backend.policy_text("POL-2001")
     assert "CLM-0412" in backend.customer_text("CUS-3001")
     current = backend.configuration(None)
     assert (current.version, current.effort) == (1, "low")
     assert "UnderCover Agent" in current.instructions
+    assert "9. Repeat claims" in current.instructions
 
 
 def test_it_records_a_run(backend, db):
@@ -87,10 +86,10 @@ def test_a_failure_of_the_backend_raises(client):
 
 
 def test_it_connects_to_the_address_in_the_environment(monkeypatch):
-    monkeypatch.setenv("BACKEND_URL", "http://example.test:9")
+    monkeypatch.setenv("UNDERCOVER_API", "http://example.test:9")
     with Backend.connect() as backend:
         assert str(backend.client.base_url).startswith("http://example.test:9")
-    monkeypatch.delenv("BACKEND_URL")
+    monkeypatch.delenv("UNDERCOVER_API")
     with Backend.connect() as backend:
         assert str(backend.client.base_url).startswith("http://127.0.0.1:8000")
         assert backend.client.timeout.read == 90

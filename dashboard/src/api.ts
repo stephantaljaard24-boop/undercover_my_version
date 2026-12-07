@@ -11,7 +11,23 @@ export const STATUSES = [
 ] as const;
 export type Status = (typeof STATUSES)[number];
 export type Verdict = "approve" | "decline" | "refer";
-export type StepKind = "tool_call" | "tool_result" | "reply" | "error";
+export type StepKind =
+  | "tool_call"
+  | "tool_result"
+  | "reply"
+  | "error"
+  | "lookup"
+  | "memory_search"
+  | "memory_save"
+  | "refusal";
+
+/** The file of the context layer a lookup came from, and where the file came from. */
+export interface StepSource {
+  file: string;
+  system: string;
+  owner: string;
+  reviewed: string;
+}
 
 /** Everything here shows amounts as whole cents. */
 export interface ClaimSummary {
@@ -118,12 +134,9 @@ export interface Step {
   id: number;
   kind: StepKind;
   text: string;
-}
-
-export interface SectionRead {
-  document: "policy_wording" | "claims_manual";
-  section: string;
-  title: string;
+  source: StepSource | null;
+  /** Who turned a call down, when it was the Gateway. */
+  refused_by: "gateway" | null;
 }
 
 export interface ClaimView {
@@ -131,7 +144,6 @@ export interface ClaimView {
   policy: Policy;
   customer: Customer;
   steps: Step[];
-  reads: SectionRead[];
 }
 
 /** The same shape as the API sends it, with each amount a dollar string. */
@@ -211,18 +223,16 @@ async function fetchCustomer(customerId: string): Promise<Customer> {
 /** Load a claim with its policy, its customer and the agent's steps. */
 export async function fetchClaimView(claimId: string): Promise<ClaimView> {
   const claim = await fetchClaim(claimId);
-  const [policy, customer, steps, reads] = await Promise.all([
+  const [policy, customer, steps] = await Promise.all([
     fetchPolicy(claim.policy_id),
     fetchCustomer(claim.customer_id),
     get<Omit<Step, "id">[]>(`/api/claims/${claimId}/steps`),
-    get<SectionRead[]>(`/api/claims/${claimId}/reads`),
   ]);
   return {
     claim,
     policy,
     customer,
     steps: steps.map((step, id) => ({ ...step, id })),
-    reads,
   };
 }
 

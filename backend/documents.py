@@ -1,22 +1,22 @@
-"""The policy wording and the claims manual, split into their numbered sections."""
+"""The documents the claim agent's instructions end with."""
 
-import re
+from pydantic import BaseModel
 
-from backend.data import DATA_DIR
-
-DOCUMENTS = {
-    "policy_wording": "policy_wording.md",
-    "claims_manual": "claims_manual.md",
-}
-HEADING = re.compile(r"^## (\d+)\. (.+)$", re.MULTILINE)
+TITLES = {"policy_wording": "policy wording", "claims_manual": "claims manual"}
 
 
-def sections(document: str) -> dict[str, tuple[str, str]]:
-    """Return a document's sections as number -> (title, text), in order."""
-    text = (DATA_DIR / DOCUMENTS[document]).read_text(encoding="utf-8")
-    headings = list(HEADING.finditer(text))
-    ends = [h.start() for h in headings[1:]] + [len(text)]
-    return {
-        h.group(1): (h.group(2), text[h.start() : end].strip())
-        for h, end in zip(headings, ends, strict=True)
-    }
+class StoredDocument(BaseModel):
+    """A document as it is kept: its name, its version and its numbered titles."""
+
+    name: str
+    version: str
+    contents: str
+
+
+def with_contents(instructions: str, documents: list[StoredDocument]) -> str:
+    """The instructions ending with the contents of each document."""
+    parts = [instructions.rstrip()]
+    for document in documents:
+        title = f"Contents of the {TITLES[document.name]}, version {document.version}"
+        parts.append(f"## {title}\n\n{document.contents}")
+    return "\n\n".join(parts) + "\n"

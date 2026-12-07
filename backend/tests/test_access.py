@@ -21,8 +21,7 @@ KEY_ONLY = {
     "record_decision",
     "pay_claim",
     "fail_claim",
-    "get_contents",
-    "read_section",
+    "hold_for_sign_off",
     "get_current_configuration",
     "get_run_configuration",
     "get_improver_instructions",
@@ -57,7 +56,6 @@ KEY_OR_HANDLER = {
 HANDLER_ONLY = {
     "get_me",
     "list_steps",
-    "list_reads",
     "sign_off_claim",
     "start_dispatch",
     "get_current_dispatch",
@@ -140,7 +138,12 @@ def test_who_may_call_what(anonymous):
 
 def test_an_agent_route_answers_by_the_key(anonymous):
     path = "/api/claims/CLM-1001/steps"
-    step = {"kind": "reply", "text": "Looking at it."}
+    step = {
+        "kind": "reply",
+        "text": "Looking at it.",
+        "source": None,
+        "refused_by": None,
+    }
     refusal = anonymous.post(path, json=step)
     assert (refusal.status_code, refusal.json()) == (
         401,

@@ -9,8 +9,10 @@ from sqlalchemy import Connection
 
 from agent.harness import graphs
 from agent.harness.checkpoints import Checkpoints
+from agent.tests import context_server, stand_in_gateway
+from agent.tests.routes import AWS
 from agent.tests.stubs import PassesEveryClaim, backend_over
-from agent.undercover import claim_agent
+from agent.undercover import claim_agent, route_choice
 from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from backend.db import engine
@@ -27,6 +29,31 @@ def the_check_passes_every_claim(monkeypatch):
     """No test asks a real model to check a claim: unless a test hands the claim
     agent a check of its own, it finds nothing."""
     monkeypatch.setattr(claim_agent, "checking_model", PassesEveryClaim)
+
+
+@pytest.fixture(scope="session")
+def context_url() -> Iterator[str]:
+    """The real context layer on a local port, served once for the whole run."""
+    with context_server.serving() as url:
+        yield url
+
+
+@pytest.fixture
+def context_layer(context_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    """The agent set to use that context layer, as it would use its own."""
+    monkeypatch.setenv(route_choice.CONTEXT_VARIABLE, context_url)
+    return context_url
+
+
+@pytest.fixture
+def gateway(key_only, monkeypatch):
+    """A stand-in Gateway in front of the app under test, which the agent is set to
+    use as it would use its own."""
+    for name, value in AWS.items():
+        monkeypatch.setenv(name, value)
+    with stand_in_gateway.serving(key_only) as server:
+        monkeypatch.setenv(route_choice.GATEWAY_VARIABLE, server.url)
+        yield server
 
 
 @pytest.fixture

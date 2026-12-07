@@ -60,15 +60,24 @@ steps = Table(
     Column("claim_id", Text, nullable=False),
     Column("kind", Text, nullable=False),
     Column("text", Text, nullable=False),
+    # The file a lookup came from, as JSON, and who refused a call that was refused.
+    Column("source", Text),
+    Column("refused_by", Text),
 )
-reads = Table(
-    "reads",
+documents = Table(
+    "documents",
     metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("claim_id", Text, nullable=False),
-    Column("document", Text, nullable=False),
-    Column("section", Text, nullable=False),
-    UniqueConstraint("claim_id", "document", "section"),
+    Column("name", Text, primary_key=True),
+    Column("version", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    # The numbered titles, one to a line.
+    Column("contents", Text, nullable=False),
+)
+payout_rules = Table(
+    "payout_rules",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("data", Text, nullable=False),
 )
 runs = Table(
     "runs",

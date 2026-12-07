@@ -8,9 +8,7 @@ from sqlalchemy import (
     Executable,
     RowMapping,
     Select,
-    exists,
     insert,
-    literal,
     select,
     update,
 )
@@ -26,7 +24,6 @@ from backend.models import (
     Payment,
     Policy,
     RecordedDecision,
-    SectionRef,
     SignOff,
     Status,
     Step,
@@ -167,13 +164,23 @@ def customer(conn: Connection, customer_id: str) -> Customer:
 def steps(conn: Connection, claim_id: str) -> list[Step]:
     """The steps taken on a claim, oldest first."""
     query = of_claim(schema.steps, claim_id).order_by(schema.steps.c.id)
-    return [Step(**row) for row in conn.execute(query).mappings()]
+    return [
+        Step(
+            kind=row["kind"],
+            text=row["text"],
+            source=json.loads(row["source"]) if row["source"] else None,
+            refused_by=row["refused_by"],
+        )
+        for row in conn.execute(query).mappings()
+    ]
 
 
 def add_step(conn: Connection, claim_id: str, step: Step) -> None:
+    source = step.source.model_dump_json() if step.source else None
+    values = {"kind": step.kind, "text": step.text, "refused_by": step.refused_by}
     write(
         conn,
-        insert(schema.steps).values(claim_id=claim_id, **step.model_dump()),
+        insert(schema.steps).values(claim_id=claim_id, source=source, **values),
     )
 
 
@@ -229,23 +236,3 @@ def record_failure(
         claim_status(claim_id, status=status, attempts=attempts),
         insert(schema.steps).values(claim_id=claim_id, kind="error", text=error),
     )
-
-
-def add_read(conn: Connection, claim_id: str, ref: SectionRef) -> None:
-    """Record that a section was read on a claim, once."""
-    reads = schema.reads
-    already = exists().where(
-        reads.c.claim_id == claim_id,
-        reads.c.document == ref.document,
-        reads.c.section == ref.section,
-    )
-    new = select(literal(claim_id), literal(ref.document), literal(ref.section)).where(
-        ~already
-    )
-    write(conn, insert(reads).from_select(["claim_id", "document", "section"], new))
-
-
-def reads(conn: Connection, claim_id: str) -> list[SectionRef]:
-    """The sections read on a claim, in the order first read."""
-    query = of_claim(schema.reads, claim_id).order_by(schema.reads.c.id)
-    return [SectionRef(**row) for row in conn.execute(query).mappings()]

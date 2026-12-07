@@ -2,11 +2,13 @@
 changed, and the configuration an agent works with."""
 
 from fastapi import APIRouter
+from sqlalchemy import Connection
 
 from backend import diffs, rules
+from backend.documents import with_contents
 from backend.routes.dependencies import AgentKey, Db, SignInRequired
 from backend.routes.evaluations import round_scores
-from backend.store import versions
+from backend.store import documents, versions
 from backend.version_models import (
     Configuration,
     Recipe,
@@ -24,6 +26,13 @@ def configuration_of(version: Version) -> Configuration:
     return Configuration(**version.model_dump(include=set(Configuration.model_fields)))
 
 
+def served_configuration(version: Version, conn: Connection) -> Configuration:
+    """The configuration as a claim agent is served it: its instructions end with the
+    contents of both documents, which no version keeps."""
+    instructions = with_contents(version.instructions, documents.all_documents(conn))
+    return configuration_of(version).model_copy(update={"instructions": instructions})
+
+
 @router.get(
     "/configurations/current",
     operation_id="get_current_configuration",
@@ -31,7 +40,7 @@ def configuration_of(version: Version) -> Configuration:
 )
 def get_current_configuration(conn: Db) -> Configuration:
     """Get the configuration the claim agent works with now."""
-    return configuration_of(versions.current(conn))
+    return served_configuration(versions.current(conn), conn)
 
 
 @router.get(
@@ -41,7 +50,7 @@ def get_current_configuration(conn: Db) -> Configuration:
 )
 def get_run_configuration(run_id: str, conn: Db) -> Configuration:
     """Get the configuration a run's claim agents work with."""
-    return configuration_of(versions.run_version(conn, run_id))
+    return served_configuration(versions.run_version(conn, run_id), conn)
 
 
 @router.get("/versions", operation_id="list_versions", dependencies=[SignInRequired])

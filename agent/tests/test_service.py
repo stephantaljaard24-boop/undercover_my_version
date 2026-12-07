@@ -67,7 +67,7 @@ def service_client(agent_with) -> TestClient:
 
 def hold(make_claims, claim_id="CLM-1003"):
     """Work a claim that is over the limit, so it waits for a handler."""
-    make_claims(script(*approval(claim_id, payout="1500.00"))).work_claim(claim_id)
+    make_claims(script(*approval(payout="1500.00"))).work_claim(claim_id)
 
 
 def resume(service_client, claim_id="CLM-1003"):
@@ -115,9 +115,7 @@ def test_a_claim_the_command_line_is_working_is_left_alone(
     service_client, backend, db, make_claims
 ):
     with pytest.raises(Killed):
-        make_claims(
-            script(call("get_claim", claim_id="CLM-1001"), Killed())
-        ).work_claim("CLM-1001")
+        make_claims(script(call("get_claim"), Killed())).work_claim("CLM-1001")
     assert resume(service_client, "CLM-1001").status_code == 202
     assert backend.claim("CLM-1001").status == "in_progress"
     assert claims.claim_row(db, "CLM-1001")["attempts"] == 0

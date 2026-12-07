@@ -1,4 +1,4 @@
-import type { SectionRead, Status, Verdict } from "./api";
+import type { Status, Verdict } from "./api";
 import { formatCents } from "./money";
 import type { Stage } from "./rounds";
 import type { Evaluation, Measures, RunStatus, SetName } from "./runs";
@@ -110,11 +110,6 @@ export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   running: "Running",
   finished: "Finished",
   stopped: "Stopped",
-};
-
-export const DOCUMENT_LABELS: Record<SectionRead["document"], string> = {
-  policy_wording: "Policy wording",
-  claims_manual: "Claims manual",
 };
 
 export const VERDICT_LABELS: Record<Verdict, string> = {

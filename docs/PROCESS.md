@@ -1,6 +1,6 @@
 # Process
 
-`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard and the agent's service, with `.env` passed to the backend and the service; the dashboard reads only its `VITE_` settings. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one. `npm run build` builds the dashboard into `dashboard/dist`, which the backend then serves; it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the root `.env`, or from the environment where there is no `.env`.
+`uv sync` and `npm install` at the repo root install everything, including a git pre-commit hook. `npm run dev` starts the backend, the dashboard, the agent's service and the context layer (`http://127.0.0.1:8006/mcp`), with `.env` passed to the backend and the service; the dashboard reads only its `VITE_` settings. `npm run seed` resets the Supabase database to the starting queue, and `uv run -m backend.seed` resets the SQLite one. `npm run build` builds the dashboard into `dashboard/dist`, which the backend then serves; it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the root `.env`, or from the environment where there is no `.env`.
 
 `npm run check` runs every check:
 

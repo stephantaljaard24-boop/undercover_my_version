@@ -68,7 +68,8 @@ def test_a_run_uses_the_current_version(backend, db, make_claims, built, kind):
     assert (run.version, run.model, run.effort) == (2, GEMINI, "minimal")
     assert {choice for choice, _ in built} == {ModelChoice(GEMINI, "minimal")}
     system = [messages[0].content for _, stub in built for messages in stub.seen]
-    assert set(system) == {SECOND}
+    assert all(text.startswith(SECOND) for text in system)
+    assert len(set(system)) == 1
 
 
 def test_the_claim_agent_is_told_what_the_version_says(backend, make_claims, built):
@@ -97,4 +98,4 @@ def test_a_claim_outside_a_run_uses_the_current_version(
 ):
     make_claims().pick_up("CLM-1001")
     assert built[0][0] == ModelChoice(GEMINI, "minimal")
-    assert built[0][1].seen[0][0].content == SECOND
+    assert built[0][1].seen[0][0].content.startswith(SECOND)

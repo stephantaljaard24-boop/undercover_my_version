@@ -210,8 +210,12 @@ nav a[aria-current="page"] {
   list-style: none;
 }
 
-.reads {
+.context-used {
   padding-left: 20px;
+}
+
+.context-file {
+  margin: 12px 0 0;
 }
 
 dl {

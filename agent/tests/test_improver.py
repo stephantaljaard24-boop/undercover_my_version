@@ -77,7 +77,7 @@ def test_a_round_from_the_first_evaluations_to_a_new_recipe(client, saver, monke
     waiting = view(client, round_id)
     assert waiting["stage"] == "change_waiting"
     assert [e["version"] for e in waiting["evaluations"]] == [1, 1, 1]
-    assert SECOND not in claims_model.instructed
+    assert not any(text.startswith(SECOND) for text in claims_model.instructed)
     assert versions(client) == {1: "current"}
 
     # A service that has restarted carries the waiting round on from its saver.
@@ -93,7 +93,8 @@ def test_a_round_from_the_first_evaluations_to_a_new_recipe(client, saver, monke
         "held_out",
         "held_out",
     ]
-    assert claims_model.instructed.count(SECOND) == 75
+    second = [t for t in claims_model.instructed if t.startswith(SECOND)]
+    assert len(second) == 75
     assert versions(client) == {1: "kept", 2: "current"}
 
     restarted.record(round_id, 2, APPROVED)

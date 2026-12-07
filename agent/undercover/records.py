@@ -22,11 +22,22 @@ class Claim(BaseModel):
     """A claim as the agent works it: where it stands, and what has happened."""
 
     claim_id: str
+    policy_id: str
+    customer_id: str
     status: str
     thread_id: str | None = None
     decision: Decision | None = None
     sign_off: SignOff | None = None
     payment: Payment | None = None
+
+
+class Source(BaseModel):
+    """The file of the context layer that a lookup came from."""
+
+    file: str
+    system: str
+    owner: str
+    reviewed: str
 
 
 class Configuration(BaseModel):

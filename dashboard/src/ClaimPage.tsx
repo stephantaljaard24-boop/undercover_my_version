@@ -1,21 +1,9 @@
 import { useCallback } from "react";
 import { fetchClaimView } from "./api";
-import type {
-  ClaimDetail,
-  ClaimView,
-  Customer,
-  Policy,
-  SectionRead,
-  Step,
-} from "./api";
+import type { ClaimDetail, ClaimView, Customer, Policy, Step } from "./api";
+import { ContextUsed } from "./ContextUsed";
 import { DecisionPanel } from "./DecisionPanel";
-import {
-  DOCUMENT_LABELS,
-  formatDate,
-  formatType,
-  STATUS_LABELS,
-  STATUS_TONES,
-} from "./labels";
+import { formatDate, formatType, STATUS_LABELS, STATUS_TONES } from "./labels";
 import { LoadState } from "./LoadState";
 import { formatCents } from "./money";
 import { PageHeader } from "./PageHeader";
@@ -31,6 +19,10 @@ const STEP_LABELS: Record<Step["kind"], string> = {
   tool_result: "Tool result",
   reply: "Reply",
   error: "Error",
+  lookup: "Lookup",
+  memory_search: "Memory search",
+  memory_save: "Memory save",
+  refusal: "Refused",
 };
 
 /** A claim's page, with the evaluation it is a copy for, if it is one. */
@@ -154,26 +146,6 @@ function StepsPanel({ steps }: Readonly<{ steps: Step[] }>) {
   );
 }
 
-function ReadsPanel({ reads }: Readonly<{ reads: SectionRead[] }>) {
-  return (
-    <section className="panel card">
-      <h2>What the agent read</h2>
-      {reads.length === 0 ? (
-        <p className="muted">Nothing read yet.</p>
-      ) : (
-        <ul className="reads">
-          {reads.map((read) => (
-            <li key={`${read.document}-${read.section}`}>
-              {DOCUMENT_LABELS[read.document]}, section {read.section}:{" "}
-              {read.title}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function ClaimPanel({ claim }: Readonly<{ claim: ClaimDetail }>) {
   return (
     <section className="panel card">
@@ -225,7 +197,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
 
   if (!data) return <LoadState what="the claim" problem={problem} />;
 
-  const { claim, policy, customer, steps, reads, evaluationId } = data;
+  const { claim, policy, customer, steps, evaluationId } = data;
   return (
     <>
       <BackLink evaluationId={evaluationId} />
@@ -248,7 +220,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
             copy={evaluationId !== null}
             onSignedOff={reload}
           />
-          <ReadsPanel reads={reads} />
+          <ContextUsed steps={steps} />
         </div>
       </div>
       <div className="columns">

@@ -10,7 +10,7 @@ UnderCover sells travel insurance on three plans: Economy, Premium and First. Ou
 
 We want an AI agent, the UnderCover Agent, to work the queue the way a handler does. For each claim it should:
 
-- read the claim, the customer's policy and claim history, and the sections of the policy wording and the claims manual it needs
+- read the claim, the customer's policy and claim history, and look up what it needs in UnderCover's context layer: what the fields of a claim, a policy and an earlier claim mean, the terms the policy wording defines, the plans, the claim rules, outside facts such as storms, strikes and product prices, and the sections of the policy wording and the claims manual
 - approve, decline or refer the claim
 - work out the payout when it approves
 - explain the decision in two or three sentences, along with the relevant section of the policy
@@ -74,14 +74,14 @@ Every page needs a signed-in handler, shows who is signed in and offers a way to
 
 ## Rules
 
-- A payout over the approval limit needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay: a payment through the agent's own payment operation is refused for any amount over the approval limit, whatever the claim, and only a sign-off pays a payout over it. The claim agent's eight operations are also published as an OpenAPI document of their own, for a Gateway to turn into tools.
+- A payout over the approval limit needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay: a payment through the agent's own payment operation is refused for any amount over the approval limit, whatever the claim, and only a sign-off pays a payout over it. The claim agent's six operations are also published as an OpenAPI document of their own, for a Gateway to turn into tools.
 - Decisions follow the policy wording and the claims manual. The wording comes first, and the manual covers what the wording leaves open.
 - Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The claim agent must never see them. The improver reads those on the evaluation set, with their reasons, and nothing in the agent reads the held-out set's. The dashboard shows both sets' decisions.
 - Amounts are in US dollars.
 
 ## Our records
 
-Everything is in `data/`, described in `data/README.md`: the claims queue, the policies, the customers, the plans, the handlers, the policy wording and the claims manual. The held-out claims in `data/evals/` are for checking the agent later and stay out of the queue.
+Everything is in `data/`, described in `data/README.md`: the claims queue, the policies, the customers, the plans, the handlers, the policy wording and the claims manual. UnderCover's context layer serves the data governance team's seven files in `context/` (the data dictionary, the glossary, the plans, the claim rules, the reference data, the policy wording and the claims manual); the app takes its payout rules and the two documents from them when it is seeded. The held-out claims in `data/evals/` are for checking the agent later and stay out of the queue.
 
 ## Not for now
 

@@ -127,7 +127,7 @@ def test_n_claims_are_worked_at_once_and_never_more(backend, agents):
 def test_a_busy_model_that_clears_is_the_same_attempt(backend, db, make_claims, busy):
     leave_only("CLM-1001")
     # The graph's three quick tries all find the model busy, then it clears.
-    replies = [call("get_claim", claim_id="CLM-1001"), busy, busy, busy]
+    replies = [call("get_claim"), busy, busy, busy]
     llm = ByClaimModel(scripts={"CLM-1001": [*replies, COVERED, decision_call()]})
     agent = make_claims(llm)
     threads = []
@@ -253,7 +253,7 @@ def test_a_sign_off_during_a_claims_work_waits_its_turn(
 
     leave_only("CLM-1003")
     quick = backend_over(client, SignsOffDuringTheWork)
-    llm = script(*approval("CLM-1003", payout="1500.00"))
+    llm = script(*approval(payout="1500.00"))
     agent = ClaimAgent(quick, checkpoints, llm)
     monkeypatch.setattr(service, "open_claims", lambda: nullcontext(agent))
     lines = dispatcher(quick, agent.pick_up, service.claim_locks).dispatch(1)
@@ -286,7 +286,7 @@ def test_a_dispatched_claim_stands_alone_and_is_tagged_with_its_run(
     monkeypatch.setattr(tracing, "CallbackHandler", lambda: starts)
     monkeypatch.setattr(tracing, "flush", lambda: None)
     leave_only("CLM-1003")
-    llm = script(*approval("CLM-1003", payout="1500.00"))
+    llm = script(*approval(payout="1500.00"))
     dispatcher(backend, make_claims(llm).pick_up).dispatch(1)
     claim = backend.claim("CLM-1003")
     [(parent, metadata)] = starts.graphs
@@ -306,7 +306,7 @@ def test_cost_and_time_are_recorded_under_the_run_failed_tries_included(
     leave_only("CLM-1001")
     broken = [RuntimeError("boom")] * 3
     replies = [
-        priced(call("get_claim", claim_id="CLM-1001"), 0.0004),
+        priced(call("get_claim"), 0.0004),
         *broken,
         priced(COVERED, 0.0001),
         priced(decision_call(), 0.0002),

@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Handler } from "./api";
@@ -83,18 +84,21 @@ const signOff = {
   signed_off_at: "2026-11-20T14:03:00Z",
 };
 
+/** A step as the API sends it. */
+function step(kind: string, text: string, extra: object = {}) {
+  return { kind, text, source: null, refused_by: null, ...extra };
+}
+
 function backend(
   overrides: object,
   steps: object[] = [],
   earlier = true,
-  reads: object[] = [],
   evaluation: object | null = null,
 ) {
   return vi.fn((url: string) => {
     let body: unknown = { ...claim, ...overrides };
     if (url.endsWith("/evaluation")) body = evaluation;
     else if (url.endsWith("/steps")) body = steps;
-    else if (url.endsWith("/reads")) body = reads;
     else if (url.startsWith("/api/policies/")) body = policy;
     else if (url.startsWith("/api/customers/"))
       body = earlier ? customer : { ...customer, previous_claims: [] };
@@ -143,13 +147,13 @@ it("shows a waiting claim in full", async () => {
   ).toBeDefined();
   expect(screen.getByText("No decision yet.")).toBeDefined();
   expect(screen.getByText("Nothing yet.")).toBeDefined();
-  expect(screen.getByText("Nothing read yet.")).toBeDefined();
+  expect(screen.getByText("Nothing looked up yet.")).toBeDefined();
 });
 
 it("shows the steps of a claim in progress and keeps watching it", async () => {
   const fetchMock = backend({ status: "in_progress" }, [
-    { kind: "tool_call", text: 'get_claim {"claim_id": "CLM-1001"}' },
-    { kind: "tool_result", text: "A trip delay claim" },
+    step("tool_call", 'get_claim {"claim_id": "CLM-1001"}'),
+    step("tool_result", "A trip delay claim"),
   ]);
   await show(fetchMock);
   expect(screen.getByText("In progress")).toBeDefined();
@@ -171,7 +175,7 @@ it("shows a decided and paid claim, and stops watching it", async () => {
       decision,
       payment: { amount: "340.50", signed_off_by: null, signed_off_at: null },
     },
-    [{ kind: "reply", text: "Approved." }],
+    [step("reply", "Approved.")],
     false,
   );
   await show(fetchMock);
@@ -212,7 +216,7 @@ it("shows a held copy with no sign-off form and a link back", async () => {
     status: "awaiting_sign_off",
     decision: { ...decision, payout: "1500.00" },
   };
-  const fetchMock = backend(held, [], true, [], {
+  const fetchMock = backend(held, [], true, {
     run_id: "evaluation-1a2b3c4d",
   });
   await show(fetchMock);
@@ -367,20 +371,34 @@ it("says so when the claim cannot be loaded", async () => {
   expect(screen.getByText("The claim could not be loaded.")).toBeDefined();
 });
 
-it("shows the sections the agent read", async () => {
+it("shows what the agent looked up in each file, each once, with its source", async () => {
+  const glossary = {
+    file: "glossary.yaml",
+    system: "The policy wording, version 2026.1",
+    owner: "Legal",
+    reviewed: "2026-09-01",
+  };
+  const manual = {
+    file: "claims_manual.md",
+    system: "Claims operations",
+    owner: "Head of claims operations",
+    reviewed: "2026-09-01",
+  };
   await show(
-    backend({}, [], true, [
-      { document: "claims_manual", section: "9", title: "Repeat claims" },
-      { document: "policy_wording", section: "3", title: "Trip Delay" },
+    backend({}, [
+      step("lookup", "the term Deductible", { source: glossary }),
+      step("lookup", "the term Deductible", { source: glossary }),
+      step("lookup", "section 9 of the claims_manual", { source: manual }),
+      step("lookup", "the documents for zzzz"),
     ]),
   );
-  expect(screen.getByText("What the agent read")).toBeDefined();
+  const used = within(screen.getByRole("region", { name: "Context used" }));
+  expect(used.getAllByText("the term Deductible")).toHaveLength(1);
+  expect(used.getByText("glossary.yaml")).toBeDefined();
   expect(
-    screen.getByText("Claims manual, section 9: Repeat claims"),
+    used.getByText(/Head of claims operations, reviewed Sep 1, 2026/),
   ).toBeDefined();
-  expect(
-    screen.getByText("Policy wording, section 3: Trip Delay"),
-  ).toBeDefined();
+  expect(screen.queryByText("What the agent read")).toBeNull();
 });
 
 it("shows a failed attempt and stops watching a claim left for a handler", async () => {
@@ -395,4 +413,30 @@ it("shows a failed attempt and stops watching a claim left for a handler", async
   const calls = fetchMock.mock.calls.length;
   await act(() => vi.advanceTimersByTimeAsync(10000));
   expect(fetchMock.mock.calls).toHaveLength(calls);
+});
+
+it("labels each kind of step", async () => {
+  const source = {
+    file: "plans.yaml",
+    system: "Policy administration",
+    owner: "Plans team",
+    reviewed: "2026-03-01",
+  };
+  await show(
+    backend({ status: "in_progress" }, [
+      step("lookup", "Looked up the premium plan", { source }),
+      step("memory_search", "Found nothing"),
+      step("memory_save", "Saved the claim"),
+      step("refusal", "Tool Execution Denied", { refused_by: "gateway" }),
+      step("error", "Attempt 1 failed"),
+    ]),
+  );
+  for (const label of [
+    "Lookup",
+    "Memory search",
+    "Memory save",
+    "Refused",
+    "Error",
+  ])
+    expect(screen.getByText(label)).toBeDefined();
 });

@@ -131,9 +131,50 @@ def test_the_backend_is_named_only_in_its_client():
     named = [
         p.name for p in FILES if BACKEND_PATH.search(p.read_text(encoding="utf-8"))
     ]
-    assert sorted(named) == ["backend.py", "improver_backend.py", "service.py"]
+    # The stand-in Gateway and its test name them too: the stand-in forwards the
+    # app's tools to the app, as the real Gateway does.
+    assert sorted(named) == [
+        "backend.py",
+        "improver_backend.py",
+        "service.py",
+        "stand_in_gateway.py",
+        "test_gateway_route.py",
+    ]
     uses_httpx = [p.name for p in FILES if "httpx" in p.read_text(encoding="utf-8")]
-    assert sorted(uses_httpx) == ["backend_connection.py", "stubs.py"]
+    assert sorted(uses_httpx) == [
+        "backend_connection.py",
+        "gateway_route.py",
+        "mcp_calls.py",
+        "signing.py",
+        "stubs.py",
+        "test_context_tools.py",
+        "test_gateway_route.py",
+    ]
+
+
+def test_each_route_is_one_module_and_its_settings_are_read_in_one_place():
+    text = {p.name: p.read_text(encoding="utf-8") for p in SOURCES}
+    for variable in ("UNDERCOVER_GATEWAY_URL", "UNDERCOVER_CONTEXT", "UNDERCOVER_API"):
+        named = [name for name, source in text.items() if variable in source]
+        assert named == [
+            "backend_connection.py"
+            if variable == "UNDERCOVER_API"
+            else "route_choice.py"
+        ], variable
+    assert sorted(importing(UNDERCOVER, "agent.undercover.mcp_calls")) == [
+        "direct_route.py",
+        "gateway_route.py",
+    ]
+    assert importing(UNDERCOVER, "agent.undercover.signing") == ["route_choice.py"]
+    assert importing(UNDERCOVER, "agent.undercover.gateway_route") == [
+        "route_choice.py"
+    ]
+    assert importing(UNDERCOVER, "agent.undercover.direct_route") == ["route_choice.py"]
+
+
+def test_an_amount_is_made_a_float_in_one_place_only():
+    floats = [p.name for p in SOURCES if "float(" in p.read_text(encoding="utf-8")]
+    assert floats == ["gateway_route.py"]
 
 
 def test_nothing_in_the_agent_reads_an_evaluation():

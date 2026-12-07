@@ -1,13 +1,11 @@
 """UnderCover's payout rules for an approved claim.
 
-The rules come from section 10 of the policy wording, the plan limits in
-data/plans.json and sections 6, 7 and 10 of the claims manual.
+The rules come from section 10 of the policy wording, the plan limits that seeding
+loaded from the context layer and sections 6, 7 and 10 of the claims manual.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
-from functools import cache
 from math import ceil
-from typing import Any
 
 from backend.data import load_json
 from backend.models import (
@@ -19,6 +17,7 @@ from backend.models import (
     PayoutRequest,
     Policy,
 )
+from backend.payout_models import PayoutRules, PlanLimits
 
 CASH_LIMIT = Decimal(100)
 HOTEL_NIGHT_LIMIT = Decimal(350)
@@ -34,15 +33,9 @@ BENEFIT_MAXIMUM: dict[Benefit, str] = {
 }
 
 
-@cache
-def plan_data() -> dict[str, Any]:
-    """The plans, the add-ons and the benefits the deductible applies to."""
-    return load_json("plans.json")
-
-
-def plan_of(policy: Policy) -> dict[str, Any]:
+def plan_of(policy: Policy, rules: PayoutRules) -> PlanLimits:
     """Return the limits of the policy's plan."""
-    return next(p for p in plan_data()["plans"] if p["plan"] == policy.plan)
+    return next(p for p in rules.plans if p.plan == policy.plan)
 
 
 def meal_allowance() -> Decimal:
@@ -50,22 +43,21 @@ def meal_allowance() -> Decimal:
     return load_json("company.json")["meal_allowance_without_receipts"]["amount"]
 
 
-def electronics_limit(policy: Policy) -> Decimal:
+def electronics_limit(policy: Policy, rules: PayoutRules) -> Decimal:
     """Return the most paid for one electronic item under the policy."""
     if "electronics_plus" in policy.add_ons:
-        add_ons = {a["add_on"]: a for a in plan_data()["add_ons"]}
-        return add_ons["electronics_plus"]["electronics_per_item_limit"]
-    return plan_of(policy)["per_item_limit"]
+        return rules.electronics_per_item_limit
+    return plan_of(policy, rules).per_item_limit
 
 
-def limit_for(line: PayoutLine, policy: Policy) -> Decimal | None:
+def limit_for(line: PayoutLine, policy: Policy, rules: PayoutRules) -> Decimal | None:
     """Return the most paid for one line, or None when the line has no limit."""
     travelers = len(policy.travelers)
     match line.kind:
         case "item":
-            return plan_of(policy)["per_item_limit"] * line.quantity
+            return plan_of(policy, rules).per_item_limit * line.quantity
         case "electronics":
-            return electronics_limit(policy) * line.quantity
+            return electronics_limit(policy, rules) * line.quantity
         case "hotel":
             return HOTEL_NIGHT_LIMIT * ceil(travelers / 2) * line.nights
         case "meals_without_receipts":
@@ -74,9 +66,9 @@ def limit_for(line: PayoutLine, policy: Policy) -> Decimal | None:
             return None
 
 
-def eligible_amount(line: PayoutLine, policy: Policy) -> CalcStep:
+def eligible_amount(line: PayoutLine, policy: Policy, rules: PayoutRules) -> CalcStep:
     """Return a line's step: the amount claimed, or its limit if that is lower."""
-    limit = limit_for(line, policy)
+    limit = limit_for(line, policy, rules)
     if limit is not None and line.amount > limit:
         return CalcStep(
             step=f"{line.description}, limited to ${limit:,.2f}", amount=limit
@@ -84,19 +76,19 @@ def eligible_amount(line: PayoutLine, policy: Policy) -> CalcStep:
     return CalcStep(step=line.description, amount=line.amount)
 
 
-def benefit_maximum(policy: Policy, benefit: Benefit) -> Decimal:
+def benefit_maximum(policy: Policy, benefit: Benefit, rules: PayoutRules) -> Decimal:
     """Return the most the plan pays for a benefit.
 
     Trip cancellation and interruption are also capped at the trip cost.
     """
-    maximum = plan_of(policy)[BENEFIT_MAXIMUM[benefit]]
+    maximum = getattr(plan_of(policy, rules), BENEFIT_MAXIMUM[benefit])
     if benefit in ("trip_cancellation", "trip_interruption"):
         return min(maximum, policy.trip.trip_cost)
     return maximum
 
 
 def work_out_payout(
-    policy: Policy, request: PayoutRequest, limit: Decimal
+    policy: Policy, request: PayoutRequest, limit: Decimal, rules: PayoutRules
 ) -> PayoutCalculation:
     """Work out the payout on an approved claim, following section 10 of the wording.
 
@@ -105,7 +97,7 @@ def work_out_payout(
     benefit, lines = request.benefit, request.lines
     paid_by_others = request.paid_by_others
     calculation = [
-        eligible_amount(line, policy) for line in lines if line.kind != "cash"
+        eligible_amount(line, policy, rules) for line in lines if line.kind != "cash"
     ]
     cash = sum((line.amount for line in lines if line.kind == "cash"), Decimal(0))
     if cash:
@@ -121,13 +113,13 @@ def work_out_payout(
         )
         total -= paid_by_others
 
-    if benefit in plan_data()["deductible_applies_to"] and total > 0:
-        deductible = min(plan_of(policy)["deductible"], total)
+    if benefit in rules.deductible_applies_to and total > 0:
+        deductible = min(plan_of(policy, rules).deductible, total)
         if deductible:
             calculation.append(CalcStep(step="Less the deductible", amount=-deductible))
             total -= deductible
 
-    maximum = benefit_maximum(policy, benefit)
+    maximum = benefit_maximum(policy, benefit, rules)
     if total > maximum:
         label = f"Less the amount over the maximum of ${maximum:,.0f}"
         calculation.append(CalcStep(step=label, amount=maximum - total))
