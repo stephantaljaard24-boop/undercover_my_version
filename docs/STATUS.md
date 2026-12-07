@@ -64,6 +64,14 @@ The claims pilot from `docs/SPEC.md` is built (`docs/PLAN.md`), and so are the a
 
 ## Checked by hand
 
+The context build was run on December 7, 2026 on Supabase, after one `npm run seed` (26 claims), on `openai/gpt-6-luna` at the default settings, with `MODEL_NAME` and `UNDERCOVER_MEMORY_ID` unset and `UNDERCOVER_GATEWAY_URL` unset, so on the direct route with the context layer on port 8006. Nothing was created on AWS. The handlers' password in `.env` could not be read here, so a dispatch and an evaluation were started at the agent's service (`POST /api/dispatches` and `/api/evaluations`, which the dashboard's buttons call through the backend) and the checks that need Dana Whitfield's sign-in in the browser are listed last. The agent, the service and the backend were a second set of processes, on ports 8012 and 8010, beside the `npm run dev` ones, which were still running the code of an earlier phase.
+
+- `uv run -m agent CLM-1001` approved $420.00 and paid it (20 tool calls and 15 lookups, and no memory tool). `CLM-1005` approved $243.00 and `CLM-1006` approved $425.00, each paid. The three cost $0.0095 in 22 model calls.
+- A dispatch of 25 worked the other 23 claims in 80 seconds (1,493 seconds of the claims' own time): 20 decided and 3 held for a sign-off, none failed, none paid twice, and no step was an error or a refusal. Across the 26 claims the agent approved 18, declined 4 and referred 4, and it cost $0.0642 in 169 model calls.
+- An evaluation of the evaluation set's five `tiny` claims at 5 finished in 33 seconds with all five copies decided, at $0.0139 in 36 model calls. Its scores were not read, because they are on the Scoreboard page.
+- Together the model calls came to $0.0876 (the judge's call for the evaluation is not in it).
+- Not yet checked by hand, because it needs Dana's sign-in in the Playwright MCP browser: the claim pages of CLM-1005 and CLM-1006 in light and dark mode at 1366 by 768 (the tool calls, the lookups with their files, the Context used panel and the decision with its calculation), and the Scoreboard's and the queue's start buttons. The memory steps, the Gateway's names and its refusals are covered by the tests and were not run live.
+
 The secure build was run on Supabase after one `npm run seed` (26 claims), on `openai/gpt-6-luna` at the default settings, with `MODEL_NAME` unset. Without a handler's password (the one in `.env` could not be read here), what ran is what needs only the agent's key, and the checks that need Dana Whitfield's sign-in are still to do (see the list at the end of this paragraph).
 
 - `uv run -m agent CLM-1001` approved $420.00 under section 3, Trip Delay, and paid it. Its 8 model calls cost $0.0020, of which the check's call (692 input and 49 output tokens) cost $0.0000937. `curl.exe` to `POST /api/claims/CLM-1001/start` gave 401 with no key and with a wrong one.

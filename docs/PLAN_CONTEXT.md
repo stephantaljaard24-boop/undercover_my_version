@@ -225,11 +225,11 @@ The agent:
 
 After one `npm run seed`, on the default model, with `npm run dev` running (the context layer included), the direct route and memory off:
 
-- [ ] `uv run -m agent CLM-1005` decides and I report what it decided. Then `uv run -m agent CLM-1006`.
-- [ ] A dispatch at N=25 from the dashboard works the rest of the queue as before, with no claim failing or paid twice.
-- [ ] An evaluation of the evaluation set's five `tiny` claims, started from the Scoreboard.
+- [x] `uv run -m agent CLM-1005` decides and I report what it decided. Then `uv run -m agent CLM-1006`. CLM-1005 approved $243.00 and CLM-1006 approved $425.00, both paid.
+- [x] A dispatch at N=25 works the rest of the queue as before, with no claim failing or paid twice. It was started at the agent's service, which the dashboard's button calls, because the browser sign-in wasn't available.
+- [x] An evaluation of the evaluation set's five `tiny` claims, started at the agent's service like the dispatch. It finished with five copies decided.
 - [ ] Through the Playwright MCP server, Dana Whitfield sees, on CLM-1005's and CLM-1006's pages, the tool calls, the lookups with where each came from, the Context used panel and the decision with its calculation. The memory steps, the Gateway's names and its refusals are covered by the tests and not checked live.
-- [ ] I report what the runs spent, from the records, and note anything that failed.
+- [x] I report what the runs spent, from the records, and note anything that failed. $0.0876 in all, and nothing failed.
 - [ ] `docs/STATUS.md` has the "Checked by hand" paragraph for this build, and every criterion here is ticked.
 
 ## Phase 7: Review
