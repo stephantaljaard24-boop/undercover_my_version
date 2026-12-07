@@ -122,7 +122,7 @@ class ClaimAgent:
             graph = build_claim_graph(
                 ClaimAccess(backend, route, backend.claim(claim_id)),
                 ClaimModels(llm, checker),
-                configuration.instructions,
+                configuration,
                 saver,
                 run,
             )

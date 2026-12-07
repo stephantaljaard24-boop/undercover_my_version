@@ -189,6 +189,8 @@ def add_decision(
 ) -> None:
     """Store a decision and move the claim to the status that follows it."""
     values = {**decision.model_dump(mode="json"), "claim_id": claim_id}
+    if decision.calculation:
+        values["calculation"] = decision.calculation.model_dump_json()
     write(
         conn, insert(decisions).values(**values), claim_status(claim_id, status=status)
     )

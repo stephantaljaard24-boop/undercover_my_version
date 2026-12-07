@@ -1,10 +1,13 @@
 """The claims in the queue, and the steps that take one from waiting to decided."""
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, BackgroundTasks
 
-from backend import agent_service, payout, round_rules, rules
+from backend import agent_service, payout, record_rules, round_rules, rules
 from backend.models import (
     Amount,
+    Calculation,
     ClaimDetail,
     ClaimSummary,
     Decision,
@@ -22,7 +25,15 @@ from backend.routes.dependencies import (
     SignInRequired,
 )
 from backend.run_models import ModelCall, WorkTime
-from backend.store import claims, payout_rules, rounds, runs, settings
+from backend.store import (
+    calculations,
+    claims,
+    documents,
+    payout_rules,
+    rounds,
+    runs,
+    settings,
+)
 
 router = APIRouter()
 
@@ -109,12 +120,18 @@ def calculate_payout(
     claim_id: str, request: PayoutRequest, conn: Db
 ) -> PayoutCalculation:
     """Work out the payout on an approved claim with UnderCover's payout rules."""
-    return payout.work_out_payout(
+    worked = payout.work_out_payout(
         claims.claim_policy(conn, claim_id),
         request,
         settings.current(conn).approval_limit,
         payout_rules.current(conn),
     )
+    thread_id = claims.claim_row(conn, claim_id)["thread_id"]
+    if thread_id:
+        # Kept as the attempt's latest, which an approval's record must match.
+        calculation = Calculation(lines=worked.calculation, payout=worked.payout)
+        calculations.save(conn, claim_id, thread_id, calculation)
+    return worked
 
 
 @router.post(
@@ -127,9 +144,17 @@ def record_decision(claim_id: str, decision: Decision, conn: Db) -> ClaimDetail:
     claim = claims.claim_detail(conn, claim_id)
     if not rules.is_repeat_decision(claim, decision):
         rules.require_status(claim_id, claim.status, "in_progress")
+        calculation = calculations.latest(conn, claim_id, claim.thread_id)
+        record_rules.require_calculation(decision, calculation)
         limit = settings.current(conn).approval_limit
         status = rules.status_after_decision(decision, limit)
-        recorded = RecordedDecision(**decision.model_dump(), approval_limit=limit)
+        recorded = RecordedDecision(
+            **decision.model_dump(),
+            approval_limit=limit,
+            calculation=calculation if decision.decision == "approve" else None,
+            decided_at=datetime.now(UTC),
+            manual_version=documents.version_of(conn, "claims_manual"),
+        )
         claims.add_decision(conn, claim_id, recorded, status)
     return claims.claim_detail(conn, claim_id)
 

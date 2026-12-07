@@ -1,5 +1,6 @@
 import pytest
 
+from backend.tests.recording import MAKER, put_calculation
 from backend.tests.stand_in_auth import signed_in
 
 APPROVE = {
@@ -7,6 +8,7 @@ APPROVE = {
     "payout": "420.00",
     "explanation": "The delay was long enough and the receipts are in order.",
     "policy_section": "3. Trip Delay",
+    "decided_by": MAKER,
 }
 
 
@@ -20,6 +22,9 @@ def start(client, claim_id="CLM-1001"):
 
 
 def decide(client, body, claim_id="CLM-1001"):
+    """Record a decision, with the calculation of an approval's payout on file."""
+    if body["decision"] == "approve":
+        put_calculation(claim_id, body["payout"])
     return client.post(f"/api/claims/{claim_id}/decision", json=body)
 
 
@@ -175,6 +180,7 @@ def test_a_claim_gets_a_new_thread_each_time_it_is_started(client):
         {"payout": "-5.00"},
         {"explanation": ""},
         {"policy_section": ""},
+        {"decided_by": ""},
         {"decision": "pay"},
     ],
 )

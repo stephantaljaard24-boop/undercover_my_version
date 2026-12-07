@@ -1,10 +1,18 @@
 """The shapes of what the API takes and returns. Amounts are exact dollars."""
 
+import json
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, PlainSerializer, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    PlainSerializer,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 CENT = Decimal("0.01")
 
@@ -56,26 +64,65 @@ class Claim(BaseModel):
     documents: list[Document]
 
 
+class CalcStep(BaseModel):
+    step: str
+    amount: Money
+
+
+SECTION_14 = "Claims manual section 14: a decision record needs"
+NEEDS = {
+    "explanation": "a reason in plain language",
+    "policy_section": "the section relied on",
+    "decided_by": "who or what made the decision",
+}
+
+
+class Calculation(BaseModel):
+    """How a payout was worked out: the lines of the calculation and the payout."""
+
+    lines: list[CalcStep]
+    payout: Money
+
+
 class Decision(BaseModel):
     decision: Verdict
     payout: Money
-    explanation: Annotated[str, Field(min_length=1)]
-    policy_section: Annotated[str, Field(min_length=1)]
+    explanation: str
+    policy_section: str
+    # Who or what made the decision, such as the agent with its version.
+    decided_by: str
+
+    @field_validator("explanation", "policy_section", "decided_by")
+    @classmethod
+    def check_given(cls, value: str, info: ValidationInfo) -> str:
+        if not value.strip():
+            raise ValueError(f"{SECTION_14} {NEEDS[str(info.field_name)]}")
+        return value
 
     @model_validator(mode="after")
     def check_payout(self) -> Self:
         self.payout = self.payout.quantize(CENT, rounding=ROUND_HALF_UP)
         if self.decision == "approve" and self.payout <= 0:
-            raise ValueError("An approval needs a payout above zero")
+            raise ValueError(f"{SECTION_14} a payout above zero for an approval")
         if self.decision != "approve" and self.payout != 0:
-            raise ValueError("A decline or a referral has a payout of zero")
+            raise ValueError(f"{SECTION_14} a payout of zero for a decline or referral")
         return self
 
 
 class RecordedDecision(Decision):
-    """A decision as stored, with the approval limit it was recorded under."""
+    """A decision as stored: its calculation (none for a decline or a referral), when
+    it was made, the manual's version and the approval limit it was recorded under."""
 
     approval_limit: Money
+    calculation: Calculation | None
+    decided_at: datetime
+    manual_version: str
+
+    @field_validator("calculation", mode="before")
+    @classmethod
+    def read_calculation(cls, value: object) -> object:
+        """The calculation is kept as JSON text."""
+        return json.loads(value) if isinstance(value, str) else value
 
 
 class Amount(BaseModel):
@@ -184,11 +231,6 @@ class PayoutRequest(BaseModel):
     benefit: Benefit
     lines: list[PayoutLine]
     paid_by_others: Money
-
-
-class CalcStep(BaseModel):
-    step: str
-    amount: Money
 
 
 class PayoutCalculation(BaseModel):

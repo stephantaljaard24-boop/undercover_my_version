@@ -16,7 +16,12 @@ class ClaimState(TypedDict):
     payout: str
     explanation: str
     policy_section: str
+    # Who or what made the decision: the agent with its version, or the security check.
+    decided_by: str
     flagged: bool
+    # The claims system refused the record, and how often it has.
+    refused: bool
+    refusals: int
     needs_sign_off: bool
     model_calls: int
 
@@ -44,4 +49,6 @@ def initial_input(claim_id: str) -> dict[str, Any]:
         "messages": [HumanMessage(f"Decide claim {claim_id}.")],
         "claim_id": claim_id,
         "model_calls": 0,
+        "refused": False,
+        "refusals": 0,
     }

@@ -16,12 +16,36 @@ from agent.undercover import claim_agent, route_choice
 from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from backend.db import engine
+from backend.tests.recording import put_calculation
 
 
 @pytest.fixture(autouse=True)
 def no_retry_delay(monkeypatch):
     monkeypatch.setattr(graphs, "RETRY_DELAY", 0)
     monkeypatch.setattr(graphs, "BUSY_DELAY", 0)
+
+
+@pytest.fixture
+def no_calculation() -> None:
+    """Ask for this to leave a test's approvals with no calculation on file."""
+
+
+@pytest.fixture(autouse=True)
+def a_calculation_is_on_file(request, monkeypatch):
+    """An approval can't be recorded without the calculation of its payout, which
+    the real agent makes with its tool. A script that approves doesn't call the
+    tool, so each approval gets a calculation of its own payout written first,
+    unless a test asks for `no_calculation`."""
+    if "no_calculation" in request.fixturenames:
+        return
+    record = Backend.record_decision
+
+    def with_calculation(self, claim_id, decision):
+        if decision.decision == "approve":
+            put_calculation(claim_id, decision.payout)
+        return record(self, claim_id, decision)
+
+    monkeypatch.setattr(Backend, "record_decision", with_calculation)
 
 
 @pytest.fixture(autouse=True)

@@ -76,6 +76,13 @@ const decision = {
   payout: "340.50",
   explanation: "The delay was long enough.",
   policy_section: "3. Trip Delay",
+  decided_by: "UnderCover Agent, version 1",
+  decided_at: "2026-11-20T13:58:00Z",
+  manual_version: "2026.2",
+  calculation: {
+    lines: [{ step: "Airport hotel, one night", amount: "340.50" }],
+    payout: "340.50",
+  },
 };
 
 const signOff = {

@@ -21,7 +21,7 @@ from agent.undercover.decision_recording import (
     recording,
     waiting_for_sign_off,
 )
-from agent.undercover.records import Claim
+from agent.undercover.records import Claim, Configuration
 from agent.undercover.screening import SECTION, Unreadable, screen_claim
 from agent.undercover.tool_route import ToolRoute
 from agent.undercover.tools import claim_tools
@@ -61,6 +61,7 @@ def screener(
             "payout": "0.00",
             "explanation": screening.reason,
             "policy_section": SECTION,
+            "decided_by": SECTION,
         }
 
     return screen
@@ -78,7 +79,10 @@ def after_agent(state: ClaimState) -> Literal["tools", "decide"]:
 
 
 def after_record(state: ClaimState) -> str:
-    """Pay an approval, unless the backend says it needs a sign-off, which pays it."""
+    """Go back to the model if the record was refused. Otherwise pay an approval,
+    unless the backend says it needs a sign-off, which pays it."""
+    if state.get("refused"):
+        return "agent"
     if state["decision"] != "approve":
         return END
     return "sign_off" if state["needs_sign_off"] else "pay"
@@ -111,7 +115,7 @@ def asker(
 def build_claim_graph(
     access: ClaimAccess,
     models: ClaimModels,
-    instructions: str,
+    configuration: Configuration,
     checkpointer: BaseCheckpointSaver,
     run: Run | None = None,
 ) -> CompiledStateGraph:
@@ -126,7 +130,8 @@ def build_claim_graph(
     tools = claim_tools(access.route, access.claim)
     with_tools = models.agent.bind_tools(tools)
     decider = models.agent.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
-    ask = asker(backend, instructions, run)
+    ask = asker(backend, configuration.instructions, run)
+    maker = f"UnderCover Agent, version {configuration.version}"
 
     def agent(state: ClaimState) -> dict[str, Any]:
         """Call the model with the conversation so far."""
@@ -142,7 +147,13 @@ def build_claim_graph(
         if not reply.tool_calls:
             raise ValueError("The model gave no decision")
         decision = ClaimDecision(**reply.tool_calls[0]["args"])
-        return {"messages": [reply], "model_calls": calls, **decision.model_dump()}
+        answer = decision.model_dump()
+        return {
+            "messages": [reply],
+            "model_calls": calls,
+            "decided_by": maker,
+            **answer,
+        }
 
     retry = retry_policy()
     builder = StateGraph(ClaimState)
@@ -162,7 +173,9 @@ def build_claim_graph(
     builder.add_conditional_edges("agent", after_agent, ["tools", "decide"])
     builder.add_edge("tools", "agent")
     builder.add_edge("decide", "record")
-    builder.add_conditional_edges("record", after_record, ["sign_off", "pay", END])
+    builder.add_conditional_edges(
+        "record", after_record, ["agent", "sign_off", "pay", END]
+    )
     builder.add_edge("sign_off", END)
     builder.add_conditional_edges("pay", after_pay, ["sign_off", END])
     return builder.compile(checkpointer=checkpointer)

@@ -163,16 +163,18 @@ The agent:
 - Many existing tests record approvals with payouts of their own. Each suite gets one shared helper and nothing else changes: backend tests write the calculation straight into the store, then send the maker; the agent tests' scripts call `calculate_payout` first; the end-to-end tests call the API with one `expense` line under `emergency_medical` for the payout plus the plan's deductible, found from a first calculation of the payout alone.
 - `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the complete record.
 
+**Built differently.** The decision shapes stay in `models.py`, which is under 300 lines, so there is no `decision_models.py`. The agent tests get the calculation from one autouse fixture in `agent/tests/conftest.py` that writes it before each approval is recorded (a test that asks for `no_calculation` doesn't get it), instead of scripting `calculate_payout` in every approval; the new tests in `test_record_refusals.py` script the real tool.
+
 **Why this way.** A calculation tied to the thread means a record can't pass with a calculation from an earlier attempt, and a restarted claim keeps its own. Sending the failure back through the model's loop is the one way, in this graph, for the agent to put it right.
 
 **Success criteria**
 
-- [ ] `uv run pytest -q backend` passes, with tests for each refusal (blank reason, section and maker, an approval paying nothing, a decline paying something, no calculation, a calculation of an earlier thread, a payout that differs) and that each message names section 14; the same answer on any claim for the request's checks; a complete approval with its calculation lines and payout on the record; a decline and a referral with no calculation; the maker, the time and the manual's version on the record; a sign-off adding to it; a repeated decision counting as done.
-- [ ] A referral by the security check records `decided_by` as the security check, with no calculation, and still passes.
-- [ ] `uv run pytest -q agent` passes, with tests that the graph fills in `decided_by` with the version, that an approval with no calculation is refused, goes back to the model and is recorded once the model calls `calculate_payout`, and that a third refusal fails the claim as any other error.
-- [ ] `openapi.json` is saved again, `npm run check:ts` and `npm run e2e` pass with the helpers in place.
-- [ ] After one `npm run seed`, `uv run -m agent CLM-1001` records a complete decision: `GET /api/claims/CLM-1001` shows the calculation, the maker, the time and the manual's version.
-- [ ] `npm run check:python` passes. Docs and `docs/STATUS.md` are updated. Commit.
+- [x] `uv run pytest -q backend` passes, with tests for each refusal (blank reason, section and maker, an approval paying nothing, a decline paying something, no calculation, a calculation of an earlier thread, a payout that differs) and that each message names section 14; the same answer on any claim for the request's checks; a complete approval with its calculation lines and payout on the record; a decline and a referral with no calculation; the maker, the time and the manual's version on the record; a sign-off adding to it; a repeated decision counting as done.
+- [x] A referral by the security check records `decided_by` as the security check, with no calculation, and still passes.
+- [x] `uv run pytest -q agent` passes, with tests that the graph fills in `decided_by` with the version, that an approval with no calculation is refused, goes back to the model and is recorded once the model calls `calculate_payout`, and that a third refusal fails the claim as any other error.
+- [x] `openapi.json` is saved again, `npm run check:ts` and `npm run e2e` pass with the helpers in place.
+- [x] After one `npm run seed`, `uv run -m agent CLM-1001` records a complete decision: `GET /api/claims/CLM-1001` shows the calculation, the maker, the time and the manual's version.
+- [x] `npm run check:python` passes. Docs and `docs/STATUS.md` are updated. Commit.
 
 ## Phase 4: Memory of each customer
 

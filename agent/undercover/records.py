@@ -10,6 +10,16 @@ class Decision(BaseModel):
     payout: str
 
 
+class NewDecision(BaseModel):
+    """A decision to record, with who made it."""
+
+    decision: str
+    payout: str
+    explanation: str
+    policy_section: str
+    decided_by: str
+
+
 class Payment(BaseModel):
     amount: str
 

@@ -8,6 +8,7 @@ from agent.tests.stubs import START, backend_over, recording
 from agent.undercover.backend import Backend, Refused
 from agent.undercover.backend_connection import KEY_VARIABLE
 from agent.undercover.improver_backend import ImproverBackend
+from agent.undercover.records import NewDecision
 from backend.main import app
 from backend.store import claims, runs
 from backend.tests.agents_key import AGENT_KEY
@@ -24,13 +25,37 @@ def test_it_asks_for_claims(backend):
 
 def test_it_records_a_decision_and_a_payment(backend):
     backend.start_claim("CLM-1001")
-    claim = backend.record_decision("CLM-1001", "approve", "420.00", "Covered.", "3.")
+    decision = NewDecision(
+        decision="approve",
+        payout="420.00",
+        explanation="Covered.",
+        policy_section="3.",
+        decided_by="UnderCover Agent, version 1",
+    )
+    claim = backend.record_decision("CLM-1001", decision)
     assert claim.status == "in_progress"
     assert claim.decision is not None
     assert claim.decision.payout == "420.00"
     paid = backend.pay("CLM-1001", "420.00")
     assert paid.payment is not None
     assert paid.status == "decided"
+
+
+def test_a_record_the_backend_refuses_is_read_as_plain_text(backend):
+    backend.start_claim("CLM-1001")
+    decision = NewDecision(
+        decision="decline",
+        payout="0.00",
+        explanation=" ",
+        policy_section="3.",
+        decided_by="UnderCover Agent, version 1",
+    )
+    with pytest.raises(Refused) as refused:
+        backend.record_decision("CLM-1001", decision)
+    assert refused.value.status_code == 422
+    assert refused.value.reason == (
+        "Claims manual section 14: a decision record needs a reason in plain language"
+    )
 
 
 def test_it_records_a_failure_and_a_step(backend, db):

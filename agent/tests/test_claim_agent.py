@@ -20,6 +20,7 @@ from agent.undercover.backend import Backend
 from agent.undercover.claim_agent import ClaimAgent
 from agent.undercover.claim_graph import ClaimAccess, ClaimModels, build_claim_graph
 from agent.undercover.direct_route import DirectRoute
+from agent.undercover.records import Configuration
 from agent.undercover.tools import claim_tools
 from backend import schema
 from backend.main import app
@@ -152,12 +153,8 @@ def test_the_service_only_carries_on_a_signed_off_claim(client, backend, make_cl
 
 def test_a_sign_off_before_the_graph_pauses_is_not_missed(client, checkpoints):
     class SignsOffAtOnce(Backend):
-        def record_decision(
-            self, claim_id, decision, payout, explanation, policy_section
-        ):
-            claim = super().record_decision(
-                claim_id, decision, payout, explanation, policy_section
-            )
+        def record_decision(self, claim_id, decision):
+            claim = super().record_decision(claim_id, decision)
             sign_off(claim_id)
             return claim
 
@@ -269,7 +266,12 @@ def test_replaying_the_recording_and_the_payment_changes_nothing(
             backend, DirectRoute(backend, NO_CONTEXT), backend.claim("CLM-1001")
         )
         graph = build_claim_graph(
-            access, ClaimModels(script(), script()), "Instructions", saver
+            access,
+            ClaimModels(script(), script()),
+            Configuration(
+                version=1, instructions="Instructions", model="m", effort="low"
+            ),
+            saver,
         )
         history = list(graph.get_state_history(config))
         before_record = next(s for s in history if s.next == ("record",))

@@ -54,11 +54,29 @@ export interface Document {
   content: string;
 }
 
+export interface CalculationStep {
+  step: string;
+  amount: number;
+}
+
+/** How a payout was worked out, with each amount in whole cents. */
+export interface Calculation {
+  lines: CalculationStep[];
+  payout: number;
+}
+
 export interface Decision {
   decision: Verdict;
   payout: number;
   explanation: string;
   policy_section: string;
+  /** Who or what made it, such as "UnderCover Agent, version 1". */
+  decided_by: string;
+  decided_at: string;
+  /** The claims manual's version when it was made. */
+  manual_version: string;
+  /** None for a decline or a referral. */
+  calculation: Calculation | null;
 }
 
 export interface SignOff {
@@ -160,7 +178,15 @@ type ClaimDetailWire = Omit<
 > & {
   amount_claimed: string;
   items: Wire<Item, "amount">[];
-  decision: Wire<Decision, "payout"> | null;
+  decision:
+    | (Omit<Decision, "payout" | "calculation"> & {
+        payout: string;
+        calculation: {
+          lines: Wire<CalculationStep, "amount">[];
+          payout: string;
+        } | null;
+      })
+    | null;
   payment: Wire<Payment, "amount"> | null;
 };
 
@@ -193,6 +219,13 @@ async function fetchClaim(claimId: string): Promise<ClaimDetail> {
     decision: claim.decision && {
       ...claim.decision,
       payout: toCents(claim.decision.payout),
+      calculation: claim.decision.calculation && {
+        payout: toCents(claim.decision.calculation.payout),
+        lines: claim.decision.calculation.lines.map((line) => ({
+          ...line,
+          amount: toCents(line.amount),
+        })),
+      },
     },
     payment: claim.payment && {
       ...claim.payment,

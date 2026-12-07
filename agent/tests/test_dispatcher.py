@@ -239,12 +239,8 @@ def test_a_sign_off_during_a_claims_work_waits_its_turn(
     waited: list[bool] = []
 
     class SignsOffDuringTheWork(Backend):
-        def record_decision(
-            self, claim_id, decision, payout, explanation, policy_section
-        ):
-            claim = super().record_decision(
-                claim_id, decision, payout, explanation, policy_section
-            )
+        def record_decision(self, claim_id, decision):
+            claim = super().record_decision(claim_id, decision)
             sign_off(claim_id)
             resumed.start()
             resumed.join(timeout=0.3)

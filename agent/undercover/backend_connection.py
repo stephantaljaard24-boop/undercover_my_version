@@ -25,6 +25,15 @@ class Refused(ToolRefused):
         self.reason = reason
 
 
+def reason_of(detail: object) -> str:
+    """The reason in a refusal's detail: plain text, or the messages of a list of
+    validation errors."""
+    if isinstance(detail, list):
+        messages = (str(item.get("msg", item)) for item in detail)
+        return "; ".join(m.removeprefix("Value error, ") for m in messages)
+    return str(detail)
+
+
 def part(value: str) -> str:
     """An id as one part of a path, so that no id can reach another address.
 
@@ -79,6 +88,6 @@ class BackendConnection:
         response = self.client.request(method, path, json=body, headers=headers)
         if response.is_client_error:
             detail = response.json().get("detail", response.text)
-            raise Refused(response.status_code, str(detail))
+            raise Refused(response.status_code, reason_of(detail))
         response.raise_for_status()
         return response

@@ -3,33 +3,63 @@
 from collections.abc import Callable
 from typing import Any
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.types import interrupt
 
 from agent.undercover.backend import Backend
+from agent.undercover.backend_connection import Refused
 from agent.undercover.claim_state import ClaimState
+from agent.undercover.records import NewDecision
 from agent.undercover.tool_route import GatewayRefused, ToolRoute, gateway_name
 
 Node = Callable[..., dict[str, Any]]
 
+UNPROCESSABLE = 422
+SECTION_14 = "Claims manual section 14"
+# How many times the model may be sent back to put a record right.
+MAX_REFUSALS = 2
+
+
+def section_14_refusal(refused: Refused) -> bool:
+    """True if the claims system refused a record for what claims manual section 14
+    asks of it, which the agent can put right."""
+    return refused.status_code == UNPROCESSABLE and SECTION_14 in refused.reason
+
 
 def recording(backend: Backend) -> Node:
     """The node that records the decision, and asks the claims system if it needs a
-    sign-off."""
+    sign-off. A record the system refuses under claims manual section 14 goes back to
+    the model with the reason, to be put right, up to MAX_REFUSALS times."""
 
     def record(state: ClaimState) -> dict[str, Any]:
-        claim = backend.record_decision(
-            state["claim_id"],
-            state["decision"],
-            state["payout"],
-            state["explanation"],
-            state["policy_section"],
-        )
+        try:
+            decision = NewDecision(
+                decision=state["decision"],
+                payout=state["payout"],
+                explanation=state["explanation"],
+                policy_section=state["policy_section"],
+                decided_by=state["decided_by"],
+            )
+            claim = backend.record_decision(state["claim_id"], decision)
+        except Refused as refused:
+            refusals = state.get("refusals", 0) + 1
+            calls = getattr(state["messages"][-1], "tool_calls", None)
+            if not section_14_refusal(refused) or refusals > MAX_REFUSALS or not calls:
+                raise
+            # The decision was the model's tool call, so the refusal is its answer.
+            answer = ToolMessage(
+                refused.reason, tool_call_id=calls[0]["id"], status="error"
+            )
+            return {"messages": [answer], "refused": True, "refusals": refusals}
         needs = claim.status == "awaiting_sign_off"
         text = "Decision recorded."
         if needs:
             text += " The payment is waiting for a handler's sign-off."
-        return {"messages": [AIMessage(text)], "needs_sign_off": needs}
+        return {
+            "messages": [AIMessage(text)],
+            "needs_sign_off": needs,
+            "refused": False,
+        }
 
     return record
 

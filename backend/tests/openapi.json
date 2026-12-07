@@ -133,6 +133,28 @@
         "title": "CalcStep",
         "type": "object"
       },
+      "Calculation": {
+        "description": "How a payout was worked out: the lines of the calculation and the payout.",
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CalcStep"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "payout"
+        ],
+        "title": "Calculation",
+        "type": "object"
+      },
       "ClaimDetail": {
         "properties": {
           "amount_claimed": {
@@ -444,6 +466,10 @@
       },
       "Decision": {
         "properties": {
+          "decided_by": {
+            "title": "Decided By",
+            "type": "string"
+          },
           "decision": {
             "enum": [
               "approve",
@@ -454,7 +480,6 @@
             "type": "string"
           },
           "explanation": {
-            "minLength": 1,
             "title": "Explanation",
             "type": "string"
           },
@@ -471,7 +496,6 @@
             "title": "Payout"
           },
           "policy_section": {
-            "minLength": 1,
             "title": "Policy Section",
             "type": "string"
           }
@@ -480,7 +504,8 @@
           "decision",
           "payout",
           "explanation",
-          "policy_section"
+          "policy_section",
+          "decided_by"
         ],
         "title": "Decision",
         "type": "object"
@@ -2601,10 +2626,29 @@
         "type": "object"
       },
       "RecordedDecision": {
-        "description": "A decision as stored, with the approval limit it was recorded under.",
+        "description": "A decision as stored: its calculation (none for a decline or a referral), when\nit was made, the manual's version and the approval limit it was recorded under.",
         "properties": {
           "approval_limit": {
             "title": "Approval Limit",
+            "type": "string"
+          },
+          "calculation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Calculation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decided_by": {
+            "title": "Decided By",
             "type": "string"
           },
           "decision": {
@@ -2617,8 +2661,11 @@
             "type": "string"
           },
           "explanation": {
-            "minLength": 1,
             "title": "Explanation",
+            "type": "string"
+          },
+          "manual_version": {
+            "title": "Manual Version",
             "type": "string"
           },
           "payout": {
@@ -2626,7 +2673,6 @@
             "type": "string"
           },
           "policy_section": {
-            "minLength": 1,
             "title": "Policy Section",
             "type": "string"
           }
@@ -2636,7 +2682,11 @@
           "payout",
           "explanation",
           "policy_section",
-          "approval_limit"
+          "decided_by",
+          "approval_limit",
+          "calculation",
+          "decided_at",
+          "manual_version"
         ],
         "title": "RecordedDecision",
         "type": "object"

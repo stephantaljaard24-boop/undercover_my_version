@@ -29,6 +29,7 @@ def decided(client, *rationales: str | None, tiny: bool = True) -> dict:
             "payout": "0.00",
             "explanation": rationale,
             "policy_section": "3. Trip Delay",
+            "decided_by": "UnderCover Agent, version 1",
         }
         assert client.post(f"/api/claims/{claim_id}/decision", json=body).is_success
     return run

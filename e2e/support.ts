@@ -43,13 +43,18 @@ async function asHandler(name: string): Promise<Record<string, string>> {
   return { Authorization: `Bearer ${session.access_token}` };
 }
 
-async function post(path: string, body?: object): Promise<void> {
+async function send(path: string, body?: object): Promise<Response> {
   const response = await fetch(`${API}${path}`, {
     method: "POST",
     headers: { ...AGENT_HEADERS, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`${path} gave ${String(response.status)}`);
+  return response;
+}
+
+async function post(path: string, body?: object): Promise<void> {
+  await send(path, body);
 }
 
 /** How many claims are in each status, from the API. */
@@ -166,17 +171,48 @@ export async function recordUsage(
   await post(`/claims/${claimId}/work-time`, { run_id: runId, milliseconds });
 }
 
+/** The payout an expense of this amount under emergency medical gives. */
+async function calculated(claimId: string, amount: string): Promise<string> {
+  const line = {
+    description: "A made-up expense",
+    amount,
+    kind: "expense",
+    quantity: 1,
+    nights: 0,
+    hours: 0,
+  };
+  const response = await send(`/claims/${claimId}/payout-calculation`, {
+    benefit: "emergency_medical",
+    lines: [line],
+    paid_by_others: "0.00",
+  });
+  return ((await response.json()) as { payout: string }).payout;
+}
+
+/**
+ * Work out a payout of this amount on a started claim, so that an approval of it
+ * can be recorded: the expense is the payout plus the plan's deductible, which a
+ * first calculation of the payout alone shows.
+ */
+async function calculate(claimId: string, payout: string): Promise<void> {
+  const after = await calculated(claimId, payout);
+  const deductible = (Number(payout) * 100 - Number(after) * 100) / 100;
+  await calculated(claimId, (Number(payout) + deductible).toFixed(2));
+}
+
 /** Record a made-up decision, which is not one of the handlers' answers. */
 export async function decide(
   claimId: string,
   decision: "approve" | "decline" | "refer",
   payout: string,
 ): Promise<void> {
+  if (decision === "approve") await calculate(claimId, payout);
   await post(`/claims/${claimId}/decision`, {
     decision,
     payout,
     explanation: "A made-up decision for a test.",
     policy_section: "3. Trip Delay",
+    decided_by: "UnderCover Agent, version 1",
   });
 }
 

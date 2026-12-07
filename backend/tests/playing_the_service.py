@@ -75,6 +75,9 @@ def work(client, run: dict, right: int, cost: str = "0.001", millis: int = 1000)
                 "explanation": f"Made-up reason for {answer['claim_id']}.",
                 "policy_section": "3. Trip Delay",
                 "approval_limit": "1000.00",
+                "decided_by": "UnderCover Agent, version 1",
+                "decided_at": started,
+                "manual_version": "2026.2",
             }
             for answer in worked
         ]

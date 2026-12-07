@@ -46,6 +46,20 @@ decisions = Table(
     Column("policy_section", Text, nullable=False),
     # The approval limit as it stood, which the payment rule keeps to.
     Column("approval_limit", Text, nullable=False),
+    # Who or what decided, when, and the manual's version, as claims manual
+    # section 14 asks, and the payout's calculation as JSON (none unless approved).
+    Column("decided_by", Text, nullable=False),
+    Column("decided_at", Text, nullable=False),
+    Column("manual_version", Text, nullable=False),
+    Column("calculation", Text),
+)
+# The latest payout calculation of each claim's attempt, which an approval must match.
+calculations = Table(
+    "calculations",
+    metadata,
+    Column("claim_id", Text, primary_key=True),
+    Column("thread_id", Text, primary_key=True),
+    Column("data", Text, nullable=False),
 )
 payments = Table(
     "payments",

@@ -7,6 +7,7 @@ from agent.undercover.records import (
     Benefit,
     Claim,
     Configuration,
+    NewDecision,
     NewEvaluation,
     PayoutCalculation,
     PayoutLine,
@@ -51,21 +52,9 @@ class Backend(BackendConnection):
             **self._send("POST", f"/api/claims/{part(claim_id)}/fail", body).json()
         )
 
-    def record_decision(
-        self,
-        claim_id: str,
-        decision: str,
-        payout: str,
-        explanation: str,
-        policy_section: str,
-    ) -> Claim:
-        body = {
-            "decision": decision,
-            "payout": payout,
-            "explanation": explanation,
-            "policy_section": policy_section,
-        }
-        response = self._send("POST", f"/api/claims/{part(claim_id)}/decision", body)
+    def record_decision(self, claim_id: str, decision: NewDecision) -> Claim:
+        path = f"/api/claims/{part(claim_id)}/decision"
+        response = self._send("POST", path, decision.model_dump())
         return Claim(**response.json())
 
     def calculate_payout(
