@@ -236,17 +236,19 @@ After one `npm run seed`, on the default model, with `npm run dev` running (the 
 
 I read the whole diff as a reviewer would and fix what I'd ask to change. Then I run `npm run check` with `.env` moved out of the way and report the results. The criteria are the checks in `docs/CODE_STANDARDS.md`, each with the search or test that shows it:
 
-- [ ] Keep it simple, no emojis, no comments beyond what's needed, no `README`, the root `README.md` untouched: `git diff --stat` and a search for added comments and files.
-- [ ] No overly defensive code: each `except` added is read, and kept only where the brief asks for it (the memory's warning, the refusals).
-- [ ] Only `uv run` in scripts and docs: `grep -rn "python3" package.json docs`.
-- [ ] No `any` in TypeScript: `tsc` in strict mode, and `grep -rn ": any" dashboard/src e2e`.
-- [ ] No floats for money except the one Gateway conversion: a search for `float(` in `backend/`, `agent/` and `context/`, and the YAML loader's test of a `Decimal`.
-- [ ] One job per module and no file over 300 lines, no vague names: `test_layout.py` in `backend/`, `agent/` and `context/`.
-- [ ] Each thing once: the Gateway's variable names, the route modules, the `context/` path and the section split each in one place, shown by layout tests; and a search for each new path, constant and SQL statement.
-- [ ] Layers point one way, and nothing in `agent/` imports `backend`, `context/` imports neither, and `backend` imports `context` only in `context_rows.py`: the layout tests.
-- [ ] Callers get typed answers: no response object, URL or status code outside the clients and routes, and the new answers are models: `test_layout.py`, and a read of the routes.
-- [ ] The instructions are goals and limits, no numbered steps, no tool names and under 400 words each: `test_instructions.py`, with its updated list of tool names.
-- [ ] The answer key stays apart: `grep -rn "handler_decisions\|held_out" backend agent context` shows the same three readers as before.
-- [ ] `npm run check` is green with `.env` moved out of the way, on Windows too, and the pre-commit hook passed on every commit (no `--no-verify`).
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/CODE_STANDARDS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is.
-- [ ] Nothing in this change created anything on AWS, and nothing was pushed.
+- [x] Keep it simple, no emojis, no comments beyond what's needed, no `README`, the root `README.md` untouched: `git diff --stat` and a search for added comments and files.
+- [x] No overly defensive code: each `except` added is read, and kept only where the brief asks for it (the memory's warning, the refusals).
+- [x] Only `uv run` in scripts and docs: `grep -rn "python3" package.json docs`.
+- [x] No `any` in TypeScript: `tsc` in strict mode, and `grep -rn ": any" dashboard/src e2e`.
+- [x] No floats for money except the one Gateway conversion: a search for `float(` in `backend/`, `agent/` and `context/`, and the YAML loader's test of a `Decimal`.
+- [x] One job per module and no file over 300 lines, no vague names: `test_layout.py` in `backend/`, `agent/` and `context/`.
+- [x] Each thing once: the Gateway's variable names, the route modules, the `context/` path and the section split each in one place, shown by layout tests; and a search for each new path, constant and SQL statement.
+- [x] Layers point one way, and nothing in `agent/` imports `backend`, `context/` imports neither, and `backend` imports `context` only in `context_rows.py`: the layout tests.
+- [x] Callers get typed answers: no response object, URL or status code outside the clients and routes, and the new answers are models: `test_layout.py`, and a read of the routes.
+- [x] The instructions are goals and limits, no numbered steps, no tool names and under 400 words each: `test_instructions.py`, with its updated list of tool names.
+- [x] The answer key stays apart: `grep -rn "handler_decisions\|held_out" backend agent context` shows the same three readers as before.
+- [x] `npm run check` is green with `.env` moved out of the way, on Windows too, and the pre-commit hook passed on every commit (no `--no-verify`).
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/PROCESS.md`, `docs/CODE_STANDARDS.md`, `docs/STATUS.md` and `data/README.md` describe the product as it now is.
+- [x] Nothing in this change created anything on AWS, and nothing was pushed.
+
+Reviewed on December 7, 2026: the added `except`s are the memory's warning and refusal, the section 14 and Gateway refusals, the Gateway's `McpError`, and `as_text`'s fallback for an answer that isn't JSON. The code standards were added to once, for `customer_memory.py`. `npm run check` was green with `.env` moved aside: 614 Python tests at 99.11% coverage, ruff and pyright clean, the server and context checks, 123 dashboard tests, and 32 end-to-end tests.
