@@ -187,20 +187,22 @@ The agent:
 - `backend/instructions/claim.md` also names the memory of the customer, as a goal. The claim history in the records still counts for repeat claims (claims manual section 9).
 - `docs/SPEC.md`, `docs/TECH_STACK.md` (the agent's settings: `UNDERCOVER_GATEWAY_URL`, `UNDERCOVER_CONTEXT`, `UNDERCOVER_MEMORY_ID`, and the AWS credentials and region whenever the first or last is set) and `docs/STATUS.md` describe it.
 
+**Built differently.** The store is not given to `compile`: `CustomerMemory` holds it, and the `remember` node and the `search_memory` tool both use that one object, which keeps a single way in. Without memory the graph keeps a no-op `remember` node, so the edges are the same. `Run`'s flag is called `evaluation`. The memory's search leaves out the claim's own summary by the namespace the record reports (`/customers/<customer>/claims/<claim>/`, the one the lab's Summary strategy makes), as assumption 16 expected; the Semantic strategy's facts are under `/facts/` and always come back. The saving, the search and the choice are in `customer_memory.py`, as planned.
+
 **Why this way.** A node of its own after the record, rather than a tool the model might skip, makes the save certain and single. Tying the search to the claim's customer in code, not in a prompt, keeps one customer's memories out of another's claim (claims manual section 11).
 
 **Success criteria**
 
-- [ ] `uv run pytest -q agent` passes, with a stand-in store (the same `put` and `search`, nothing else) and tests that:
-  - [ ] After a decision, exactly two events are saved, with the customer as actor and the claim as session, the first the claim's summary, benefit, date, place and items, the second the decision, payout, section and reason, and neither holds the story or a document's text.
-  - [ ] Nothing is saved for a claim the check referred, nor for an evaluation's copy, nor twice when the work is carried on.
-  - [ ] A search is made under the claim's own customer only, a second customer's memories never come back, and the claim's own summary is left out.
-  - [ ] With memory off, or in an evaluation, the model has no `search_memory`.
-  - [ ] A store that fails: saving logs a warning and the decision stands, searching gives the model a refusal.
-  - [ ] The memory steps are recorded.
-- [ ] `uv run pytest -q backend` and `npm run check:ts` pass.
-- [ ] With `npm run dev` running and no `UNDERCOVER_MEMORY_ID`, `uv run -m agent CLM-1001` works as before and `steps` show no memory tool.
-- [ ] `npm run check:python` passes. `uv.lock` is updated. Docs and `docs/STATUS.md` are updated. Commit.
+- [x] `uv run pytest -q agent` passes, with a stand-in store (the same `put` and `search`, nothing else) and tests that:
+  - [x] After a decision, exactly two events are saved, with the customer as actor and the claim as session, the first the claim's summary, benefit, date, place and items, the second the decision, payout, section and reason, and neither holds the story or a document's text.
+  - [x] Nothing is saved for a claim the check referred, nor for an evaluation's copy, nor twice when the work is carried on.
+  - [x] A search is made under the claim's own customer only, a second customer's memories never come back, and the claim's own summary is left out.
+  - [x] With memory off, or in an evaluation, the model has no `search_memory`.
+  - [x] A store that fails: saving logs a warning and the decision stands, searching gives the model a refusal.
+  - [x] The memory steps are recorded.
+- [x] `uv run pytest -q backend` and `npm run check:ts` pass.
+- [ ] With `npm run dev` running and no `UNDERCOVER_MEMORY_ID`, `uv run -m agent CLM-1001` works as before and `steps` show no memory tool. **Not yet checked:** the Supabase pooler (port 5432) was unreachable from this machine when I tried, so this is run with phase 6's reseed.
+- [x] `npm run check:python` passes. `uv.lock` is updated. Docs and `docs/STATUS.md` are updated. Commit.
 
 ## Phase 5: Every step on the claim page
 

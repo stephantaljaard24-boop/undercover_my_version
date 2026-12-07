@@ -91,7 +91,7 @@ class Dispatcher:
         current = self.backend.configuration(None)
         start = self.start_on(current, agents)
         evaluation = self.backend.create_evaluation(set_name, tiny, start)
-        run = Run(evaluation.run_id, keep_paused=False)
+        run = Run(evaluation.run_id, keep_paused=False, evaluation=True)
         return self.run(run, lambda: evaluation.claim_ids, agents)
 
     def evaluate_in_round(self, test: RoundEvaluation) -> list[str]:
@@ -103,6 +103,7 @@ class Dispatcher:
         run = Run(
             evaluation.run_id,
             keep_paused=False,
+            evaluation=True,
             tags=(test.round_id,),
             stopped=test.stopped,
         )

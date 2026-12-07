@@ -172,6 +172,12 @@ def test_each_route_is_one_module_and_its_settings_are_read_in_one_place():
     assert importing(UNDERCOVER, "agent.undercover.direct_route") == ["route_choice.py"]
 
 
+def test_the_memory_is_chosen_and_reached_in_one_module():
+    named = [p.name for p in SOURCES if "UNDERCOVER_MEMORY_ID" in p.read_text("utf-8")]
+    assert named == ["customer_memory.py"]
+    assert importing(SOURCES, "langgraph_checkpoint_aws") == ["customer_memory.py"]
+
+
 def test_an_amount_is_made_a_float_in_one_place_only():
     floats = [p.name for p in SOURCES if "float(" in p.read_text(encoding="utf-8")]
     assert floats == ["gateway_route.py"]

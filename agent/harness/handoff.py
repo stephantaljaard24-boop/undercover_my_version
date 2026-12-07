@@ -12,13 +12,15 @@ def never() -> bool:
 @dataclass(frozen=True)
 class Run:
     """The run an item is worked in, whether it keeps work that pauses, to be
-    resumed later, the other tags its traces carry, and whether to stop."""
+    resumed later, the other tags its traces carry, whether to stop, and whether it
+    is an evaluation, whose work leaves nothing behind."""
 
     run_id: str
     keep_paused: bool = True
     tags: tuple[str, ...] = ()
     # Asked before each model call.
     stopped: Callable[[], bool] = never
+    evaluation: bool = False
 
 
 @dataclass(frozen=True)

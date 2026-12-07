@@ -54,6 +54,22 @@ def recording(seen: list[str]):
     return work
 
 
+def test_an_evaluation_is_told_it_is_one_and_a_dispatch_is_not(backend):
+    seen: list[bool] = []
+
+    def work(claim_id: str, run: Run) -> Handled:
+        seen.append(run.evaluation)
+        return Handled(f"{claim_id}: done")
+
+    dispatcher(backend, work).evaluate("evaluation", True, 1)
+    assert seen
+    assert all(seen)
+    seen.clear()
+    dispatcher(backend, work).dispatch(1)
+    assert seen
+    assert not any(seen)
+
+
 def count(db, table) -> int:
     return db.execute(select(func.count()).select_from(table)).scalar_one()
 

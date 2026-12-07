@@ -16,6 +16,7 @@ from agent.harness.handoff import Run
 from agent.harness.model import usage_of
 from agent.undercover.backend import Backend
 from agent.undercover.claim_state import ClaimDecision, ClaimState
+from agent.undercover.customer_memory import CustomerMemory, remembering
 from agent.undercover.decision_recording import (
     paying,
     recording,
@@ -36,11 +37,13 @@ class ClaimModels(NamedTuple):
 
 class ClaimAccess(NamedTuple):
     """What a graph reaches a claim through: the backend for its records, the route
-    for its tools and payment, and the claim itself."""
+    for its tools and payment, the claim itself, and the memory of its customer."""
 
     backend: Backend
     route: ToolRoute
     claim: Claim
+    # None when memory is off, or the claim is an evaluation's.
+    memory: CustomerMemory | None = None
 
 
 def screener(
@@ -78,14 +81,22 @@ def after_agent(state: ClaimState) -> Literal["tools", "decide"]:
     return "tools" if isinstance(last, AIMessage) and last.tool_calls else "decide"
 
 
-def after_record(state: ClaimState) -> str:
-    """Go back to the model if the record was refused. Otherwise pay an approval,
-    unless the backend says it needs a sign-off, which pays it."""
-    if state.get("refused"):
-        return "agent"
+def nothing_to_remember(state: ClaimState) -> dict[str, Any]:
+    """The place a claim passes with memory off."""
+    return {}
+
+
+def after_remember(state: ClaimState) -> str:
+    """End, or pay an approval, unless the backend says it needs a sign-off, which
+    pays it."""
     if state["decision"] != "approve":
         return END
     return "sign_off" if state["needs_sign_off"] else "pay"
+
+
+def after_record(state: ClaimState) -> str:
+    """Go back to the model if the record was refused, and on otherwise."""
+    return "agent" if state.get("refused") else "remember"
 
 
 def after_pay(state: ClaimState) -> str:
@@ -127,7 +138,7 @@ def build_claim_graph(
     the run is asked to stop.
     """
     backend = access.backend
-    tools = claim_tools(access.route, access.claim)
+    tools = claim_tools(access.route, access.claim, access.memory)
     with_tools = models.agent.bind_tools(tools)
     decider = models.agent.bind_tools([ClaimDecision], tool_choice="ClaimDecision")
     ask = asker(backend, configuration.instructions, run)
@@ -166,6 +177,11 @@ def build_claim_graph(
     builder.add_node("tools", ToolNode(tools), retry_policy=retry)
     builder.add_node("decide", decide, retry_policy=retry)
     builder.add_node("record", recording(backend), retry_policy=retry)
+    if access.memory:
+        remember = remembering(backend, access.memory, access.claim.customer_id)
+        builder.add_node("remember", remember, retry_policy=retry)
+    else:
+        builder.add_node("remember", nothing_to_remember)
     builder.add_node("sign_off", waiting_for_sign_off())
     builder.add_node("pay", paying(backend, access.route), retry_policy=retry)
     builder.add_edge(START, "screen")
@@ -173,9 +189,8 @@ def build_claim_graph(
     builder.add_conditional_edges("agent", after_agent, ["tools", "decide"])
     builder.add_edge("tools", "agent")
     builder.add_edge("decide", "record")
-    builder.add_conditional_edges(
-        "record", after_record, ["agent", "sign_off", "pay", END]
-    )
+    builder.add_conditional_edges("record", after_record, ["agent", "remember"])
+    builder.add_conditional_edges("remember", after_remember, ["sign_off", "pay", END])
     builder.add_edge("sign_off", END)
     builder.add_conditional_edges("pay", after_pay, ["sign_off", END])
     return builder.compile(checkpointer=checkpointer)

@@ -20,6 +20,11 @@ def recorder(
         if step.kind == "tool_call":
             text = f"{route.name_of(step.tool)} {text}"
         if step.kind == "tool_result" and isinstance(step.artifact, dict):
+            if "found" in step.artifact:
+                notes = "\n".join(step.artifact["found"]) or "Nothing found."
+                text = f"Searched the memory for {step.artifact['searched']}:\n{notes}"
+                backend.add_step(claim_id, "memory_search", text)
+                return
             # A search that found nothing came from no file, and is still a lookup.
             sources = [Source(**s) for s in step.artifact["sources"]] or [None]
             for source in sources:

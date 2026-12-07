@@ -41,6 +41,23 @@ class Claim(BaseModel):
     payment: Payment | None = None
 
 
+class ClaimedItem(BaseModel):
+    description: str
+    amount: str
+
+
+class ClaimFacts(BaseModel):
+    """What a claim says in short, which is all that is kept in the agent's memory:
+    not the story, and not the documents."""
+
+    claim_id: str
+    summary: str
+    claim_type: str
+    incident_date: str
+    incident_location: str
+    items: list[ClaimedItem]
+
+
 class Source(BaseModel):
     """The file of the context layer that a lookup came from."""
 

@@ -16,6 +16,7 @@ from agent.harness.timing import timed
 from agent.undercover.backend import Backend, Refused
 from agent.undercover.claim_graph import ClaimAccess, ClaimModels, build_claim_graph
 from agent.undercover.claim_state import initial_input
+from agent.undercover.customer_memory import choose_memory
 from agent.undercover.records import Claim
 from agent.undercover.route_choice import choose_route
 from agent.undercover.screening import checking_model
@@ -118,9 +119,11 @@ class ClaimAgent:
         llm = self.llm or chat_model(chosen_model(wanted))
         checker = self.checker or checking_model()
         route = choose_route(backend)
+        # An evaluation's copy of a claim leaves nothing in the customer's memory.
+        memory = None if run and run.evaluation else choose_memory()
         with self.checkpoints() as saver:
             graph = build_claim_graph(
-                ClaimAccess(backend, route, backend.claim(claim_id)),
+                ClaimAccess(backend, route, backend.claim(claim_id), memory),
                 ClaimModels(llm, checker),
                 configuration,
                 saver,

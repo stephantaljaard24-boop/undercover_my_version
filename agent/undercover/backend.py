@@ -6,6 +6,7 @@ from agent.undercover.backend_connection import BackendConnection, Refused, part
 from agent.undercover.records import (
     Benefit,
     Claim,
+    ClaimFacts,
     Configuration,
     NewDecision,
     NewEvaluation,
@@ -26,6 +27,9 @@ class Backend(BackendConnection):
 
     def claim(self, claim_id: str) -> Claim:
         return Claim.model_validate_json(self.claim_text(claim_id))
+
+    def claim_facts(self, claim_id: str) -> ClaimFacts:
+        return ClaimFacts.model_validate_json(self.claim_text(claim_id))
 
     def claim_text(self, claim_id: str) -> str:
         """The claim in full, laid out as every route gives it."""

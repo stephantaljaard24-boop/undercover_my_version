@@ -6,12 +6,16 @@ from langchain_core.tools import BaseTool
 
 from agent.harness.tools import text_tool
 from agent.undercover.context_tools import context_tools
+from agent.undercover.customer_memory import CustomerMemory, search_memory_tool
 from agent.undercover.records import Benefit, Claim, PayoutLine
 from agent.undercover.tool_route import ToolRoute, gateway_name
 
 
-def claim_tools(route: ToolRoute, claim: Claim) -> list[BaseTool]:
-    """Build the claim helper's tools for a claim, on a route."""
+def claim_tools(
+    route: ToolRoute, claim: Claim, memory: CustomerMemory | None = None
+) -> list[BaseTool]:
+    """Build the claim helper's tools for a claim, on a route. The search of the
+    customer's memory is one of them only when there is a memory."""
 
     def ask(operation: str, **arguments: object) -> str:
         return route.call(gateway_name(operation), arguments)
@@ -49,10 +53,16 @@ def claim_tools(route: ToolRoute, claim: Claim) -> list[BaseTool]:
             paid_by_others=paid_by_others,
         )
 
+    searching = (
+        [search_memory_tool(memory, claim.customer_id, claim.claim_id)]
+        if memory
+        else []
+    )
     return [
         get_claim,
         get_policy,
         get_customer,
         calculate_payout,
         *context_tools(route),
+        *searching,
     ]
