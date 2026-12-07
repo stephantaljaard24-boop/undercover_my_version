@@ -218,7 +218,7 @@ The agent:
 
 - [x] `npm run check:ts` passes with 80% coverage, with tests for each kind of step (tool call by each route's name, lookup, memory search, memory save, a section 14 refusal followed by the next attempt, a Gateway refusal labeled), the Context used panel (grouped by file, each lookup once, with the source), and the decision panel with a calculation, a decline and a referral, and the held payment saying who refused it.
 - [x] `npm run e2e` passes, with an end-to-end test that puts one claim in each state through the API, with made-up lookups and refusals, and sees them in the page.
-- [ ] Through the Playwright MCP server on `npm run dev` with a signed-in Dana Whitfield, CLM-1001's page shows its tool calls, lookups and the decision with its calculation, in light and dark mode at 1366 by 768. Screenshots checked for contrast and overflow. **Not yet checked:** the MCP browser opens on the sign-in page, and reading `HANDLER_PASSWORD` from `.env` was refused, so I'll ask for a sign-in as Dana Whitfield in that browser, with phase 6's checks.
+- [x] Through the Playwright MCP server on `npm run dev` with a signed-in Dana Whitfield, CLM-1001's page shows its tool calls, lookups and the decision with its calculation, in light and dark mode at 1366 by 768. Screenshots checked for contrast and overflow. Checked with Dana Whitfield signed in by hand in the MCP browser (reading `HANDLER_PASSWORD` was refused): CLM-1005's and CLM-1006's pages in light and dark mode, with no overflow, and the decision record's payment line given a margin.
 - [x] `npm run check` is green except what the live runs below add. Docs and `docs/STATUS.md` are updated. Commit.
 
 ## Phase 6: The live checks
@@ -228,9 +228,9 @@ After one `npm run seed`, on the default model, with `npm run dev` running (the 
 - [x] `uv run -m agent CLM-1005` decides and I report what it decided. Then `uv run -m agent CLM-1006`. CLM-1005 approved $243.00 and CLM-1006 approved $425.00, both paid.
 - [x] A dispatch at N=25 works the rest of the queue as before, with no claim failing or paid twice. It was started at the agent's service, which the dashboard's button calls, because the browser sign-in wasn't available.
 - [x] An evaluation of the evaluation set's five `tiny` claims, started at the agent's service like the dispatch. It finished with five copies decided.
-- [ ] Through the Playwright MCP server, Dana Whitfield sees, on CLM-1005's and CLM-1006's pages, the tool calls, the lookups with where each came from, the Context used panel and the decision with its calculation. The memory steps, the Gateway's names and its refusals are covered by the tests and not checked live.
+- [x] Through the Playwright MCP server, Dana Whitfield sees, on CLM-1005's and CLM-1006's pages, the tool calls, the lookups with where each came from, the Context used panel and the decision with its calculation. The memory steps, the Gateway's names and its refusals are covered by the tests and not checked live.
 - [x] I report what the runs spent, from the records, and note anything that failed. $0.0876 in all, and nothing failed.
-- [ ] `docs/STATUS.md` has the "Checked by hand" paragraph for this build, and every criterion here is ticked.
+- [x] `docs/STATUS.md` has the "Checked by hand" paragraph for this build, and every criterion here is ticked.
 
 ## Phase 7: Review
 
