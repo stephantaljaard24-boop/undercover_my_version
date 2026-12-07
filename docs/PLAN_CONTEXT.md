@@ -201,7 +201,7 @@ The agent:
   - [x] A store that fails: saving logs a warning and the decision stands, searching gives the model a refusal.
   - [x] The memory steps are recorded.
 - [x] `uv run pytest -q backend` and `npm run check:ts` pass.
-- [ ] With `npm run dev` running and no `UNDERCOVER_MEMORY_ID`, `uv run -m agent CLM-1001` works as before and `steps` show no memory tool. **Not yet checked:** the Supabase pooler (port 5432) was unreachable from this machine when I tried, so this is run with phase 6's reseed.
+- [x] With `npm run dev` running and no `UNDERCOVER_MEMORY_ID`, `uv run -m agent CLM-1001` works as before and `steps` show no memory tool. Checked after the pooler came back: after a reseed, CLM-1001 was approved at $420.00 and paid, with 20 tool calls and 15 lookups and no memory tool.
 - [x] `npm run check:python` passes. `uv.lock` is updated. Docs and `docs/STATUS.md` are updated. Commit.
 
 ## Phase 5: Every step on the claim page
@@ -216,10 +216,10 @@ The agent:
 
 **Success criteria**
 
-- [ ] `npm run check:ts` passes with 80% coverage, with tests for each kind of step (tool call by each route's name, lookup, memory search, memory save, a section 14 refusal followed by the next attempt, a Gateway refusal labeled), the Context used panel (grouped by file, each lookup once, with the source), and the decision panel with a calculation, a decline and a referral, and the held payment saying who refused it.
-- [ ] `npm run e2e` passes, with an end-to-end test that puts one claim in each state through the API, with made-up lookups and refusals, and sees them in the page.
-- [ ] Through the Playwright MCP server on `npm run dev` with a signed-in Dana Whitfield, CLM-1001's page shows its tool calls, lookups and the decision with its calculation, in light and dark mode at 1366 by 768. Screenshots checked for contrast and overflow.
-- [ ] `npm run check` is green except what the live runs below add. Docs and `docs/STATUS.md` are updated. Commit.
+- [x] `npm run check:ts` passes with 80% coverage, with tests for each kind of step (tool call by each route's name, lookup, memory search, memory save, a section 14 refusal followed by the next attempt, a Gateway refusal labeled), the Context used panel (grouped by file, each lookup once, with the source), and the decision panel with a calculation, a decline and a referral, and the held payment saying who refused it.
+- [x] `npm run e2e` passes, with an end-to-end test that puts one claim in each state through the API, with made-up lookups and refusals, and sees them in the page.
+- [ ] Through the Playwright MCP server on `npm run dev` with a signed-in Dana Whitfield, CLM-1001's page shows its tool calls, lookups and the decision with its calculation, in light and dark mode at 1366 by 768. Screenshots checked for contrast and overflow. **Not yet checked:** the MCP browser opens on the sign-in page, and reading `HANDLER_PASSWORD` from `.env` was refused, so I'll ask for a sign-in as Dana Whitfield in that browser, with phase 6's checks.
+- [x] `npm run check` is green except what the live runs below add. Docs and `docs/STATUS.md` are updated. Commit.
 
 ## Phase 6: The live checks
 

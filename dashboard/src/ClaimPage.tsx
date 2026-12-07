@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { fetchClaimView } from "./api";
-import type { ClaimDetail, ClaimView, Customer, Policy, Step } from "./api";
+import type { ClaimDetail, ClaimView, Customer, Policy } from "./api";
 import { ContextUsed } from "./ContextUsed";
 import { DecisionPanel } from "./DecisionPanel";
 import { formatDate, formatType, STATUS_LABELS, STATUS_TONES } from "./labels";
@@ -9,21 +9,11 @@ import { formatCents } from "./money";
 import { PageHeader } from "./PageHeader";
 import { fetchClaimEvaluation } from "./runs";
 import { StatusPill } from "./StatusPill";
+import { StepList } from "./StepList";
 import { usePolling } from "./usePolling";
 
 const WORKING_POLL_MS = 2000;
 const WAITING_POLL_MS = 3000;
-
-const STEP_LABELS: Record<Step["kind"], string> = {
-  tool_call: "Tool call",
-  tool_result: "Tool result",
-  reply: "Reply",
-  error: "Error",
-  lookup: "Lookup",
-  memory_search: "Memory search",
-  memory_save: "Memory save",
-  refusal: "Refused",
-};
 
 /** A claim's page, with the evaluation it is a copy for, if it is one. */
 type Page = ClaimView & { evaluationId: string | null };
@@ -115,37 +105,6 @@ function CustomerPanel({ customer }: Readonly<{ customer: Customer }>) {
   );
 }
 
-/** A step's text, with what the model put between double asterisks in bold. */
-function Emphasized({ text }: Readonly<{ text: string }>) {
-  // Every second part was between asterisks.
-  const parts = text.split(/\*\*(.+?)\*\*/).map((words, id) => ({ words, id }));
-  return parts.map(({ words, id }) =>
-    id % 2 ? <strong key={id}>{words}</strong> : words,
-  );
-}
-
-function StepsPanel({ steps }: Readonly<{ steps: Step[] }>) {
-  return (
-    <section className="panel card">
-      <h2>What the agent did</h2>
-      {steps.length === 0 ? (
-        <p className="muted">Nothing yet.</p>
-      ) : (
-        <ol className="steps">
-          {steps.map((step) => (
-            <li key={step.id} className={`step-${step.kind}`}>
-              <span className="step-kind">{STEP_LABELS[step.kind]}</span>
-              <pre>
-                <Emphasized text={step.text} />
-              </pre>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 function ClaimPanel({ claim }: Readonly<{ claim: ClaimDetail }>) {
   return (
     <section className="panel card">
@@ -217,6 +176,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
         <div className="side">
           <DecisionPanel
             claim={claim}
+            steps={steps}
             copy={evaluationId !== null}
             onSignedOff={reload}
           />
@@ -227,7 +187,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
         <PolicyPanel policy={policy} />
         <CustomerPanel customer={customer} />
       </div>
-      <StepsPanel steps={steps} />
+      <StepList steps={steps} />
     </>
   );
 }

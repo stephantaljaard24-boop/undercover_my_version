@@ -165,7 +165,7 @@ it("shows the steps of a claim in progress and keeps watching it", async () => {
   await show(fetchMock);
   expect(screen.getByText("In progress")).toBeDefined();
   expect(screen.getByText("The agent is working on this claim.")).toBeDefined();
-  expect(screen.getByText('get_claim {"claim_id": "CLM-1001"}')).toBeDefined();
+  expect(screen.getByText("get_claim")).toBeDefined();
   expect(screen.getByText("Tool call")).toBeDefined();
   expect(screen.getByText("Tool result")).toBeDefined();
   const calls = fetchMock.mock.calls.length;
@@ -188,7 +188,8 @@ it("shows a decided and paid claim, and stops watching it", async () => {
   await show(fetchMock);
   expect(screen.getByText("Approved")).toBeDefined();
   expect(screen.getByText("The delay was long enough.")).toBeDefined();
-  expect(screen.getByText("Policy section: 3. Trip Delay")).toBeDefined();
+  expect(screen.getByText("3. Trip Delay")).toBeDefined();
+  expect(screen.getByText("UnderCover Agent, version 1")).toBeDefined();
   expect(screen.getByText("Paid $340.50.")).toBeDefined();
   expect(screen.getByText("Reply")).toBeDefined();
   expect(screen.getByText("None.")).toBeDefined();
@@ -420,30 +421,4 @@ it("shows a failed attempt and stops watching a claim left for a handler", async
   const calls = fetchMock.mock.calls.length;
   await act(() => vi.advanceTimersByTimeAsync(10000));
   expect(fetchMock.mock.calls).toHaveLength(calls);
-});
-
-it("labels each kind of step", async () => {
-  const source = {
-    file: "plans.yaml",
-    system: "Policy administration",
-    owner: "Plans team",
-    reviewed: "2026-03-01",
-  };
-  await show(
-    backend({ status: "in_progress" }, [
-      step("lookup", "Looked up the premium plan", { source }),
-      step("memory_search", "Found nothing"),
-      step("memory_save", "Saved the claim"),
-      step("refusal", "Tool Execution Denied", { refused_by: "gateway" }),
-      step("error", "Attempt 1 failed"),
-    ]),
-  );
-  for (const label of [
-    "Lookup",
-    "Memory search",
-    "Memory save",
-    "Refused",
-    "Error",
-  ])
-    expect(screen.getByText(label)).toBeDefined();
 });

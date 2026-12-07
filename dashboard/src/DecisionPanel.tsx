@@ -1,4 +1,4 @@
-import type { ClaimDetail, SignOff } from "./api";
+import type { Calculation, ClaimDetail, SignOff, Step } from "./api";
 import { DecisionBadge } from "./DecisionBadge";
 import { formatDateTime } from "./labels";
 import { formatCents } from "./money";
@@ -15,12 +15,21 @@ function SignedOffLine({ signOff }: Readonly<{ signOff: SignOff }>) {
 
 interface Props {
   claim: ClaimDetail;
+  /** What the agent did, which says who held a payment back. */
+  steps: Step[];
   /** True for an evaluation's copy, which nobody signs off. */
   copy: boolean;
   onSignedOff: () => void;
 }
 
-function PaymentLine({ claim, copy, onSignedOff }: Readonly<Props>) {
+/** True if the Gateway refused to let the agent pay, which is why it is held. */
+function heldByGateway(steps: Step[]): boolean {
+  return steps.some(
+    (step) => step.kind === "refusal" && step.refused_by === "gateway",
+  );
+}
+
+function PaymentLine({ claim, steps, copy, onSignedOff }: Readonly<Props>) {
   if (claim.decision?.decision !== "approve") return null;
   const signedOff = claim.sign_off && (
     <SignedOffLine signOff={claim.sign_off} />
@@ -42,12 +51,39 @@ function PaymentLine({ claim, copy, onSignedOff }: Readonly<Props>) {
     return (
       <>
         <p className="blocked">
-          Payment blocked: waiting for a handler&apos;s sign-off.
+          {heldByGateway(steps)
+            ? "Payment blocked: the Gateway refused it, so it waits for a handler's sign-off."
+            : "Payment blocked: waiting for a handler's sign-off."}
         </p>
         <SignOffPanel claimId={claim.claim_id} onSignedOff={onSignedOff} />
       </>
     );
   return <p>Not paid yet.</p>;
+}
+
+/** How the payout was worked out, line by line. */
+function CalculationTable({
+  calculation,
+}: Readonly<{ calculation: Calculation }>) {
+  return (
+    <>
+      <h3>How the payout was worked out</h3>
+      <table className="items">
+        <tbody>
+          {calculation.lines.map((line) => (
+            <tr key={line.step}>
+              <td>{line.step}</td>
+              <td className="amount mono">{formatCents(line.amount)}</td>
+            </tr>
+          ))}
+          <tr className="total">
+            <td>Payout</td>
+            <td className="amount mono">{formatCents(calculation.payout)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  );
 }
 
 /** The agent's decision on a claim, and where its payment stands. */
@@ -66,9 +102,19 @@ export function DecisionPanel(props: Readonly<Props>) {
             />
           </p>
           <p>{decision.explanation}</p>
-          <p className="muted small">
-            Policy section: {decision.policy_section}
-          </p>
+          {decision.calculation && (
+            <CalculationTable calculation={decision.calculation} />
+          )}
+          <dl className="record">
+            <dt>Policy section</dt>
+            <dd>{decision.policy_section}</dd>
+            <dt>Decided by</dt>
+            <dd>{decision.decided_by}</dd>
+            <dt>Decided on</dt>
+            <dd>{formatDateTime(decision.decided_at)}</dd>
+            <dt>Claims manual</dt>
+            <dd>Version {decision.manual_version}</dd>
+          </dl>
           <PaymentLine {...props} />
         </>
       ) : (

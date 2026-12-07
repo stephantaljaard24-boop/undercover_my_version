@@ -569,3 +569,31 @@ dl .row {
 .grid.limits td {
   padding-block: 3px;
 }
+
+.steps .looked-up {
+  margin: 4px 0 0;
+}
+
+.steps .step-tool_call strong {
+  font-family: var(--mono);
+}
+
+/* A refusal stands out: Raspberry, with white text on the label. */
+.steps li.step-refusal {
+  background: var(--removed);
+}
+
+.step-refusal .step-kind {
+  background: var(--raspberry);
+  color: #ffffff;
+}
+
+.step-lookup .step-kind,
+.step-memory_search .step-kind,
+.step-memory_save .step-kind {
+  background: var(--cerulean);
+}
+
+dl.record {
+  margin-top: 12px;
+}
