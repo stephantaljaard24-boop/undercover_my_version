@@ -1,6 +1,6 @@
 # UnderCover Claims Agent
 
-An agentic claims platform for **UnderCover**, a fictional travel insurer, built by **Stephan Taljaard** over three weeks (Oct–Dec 2026) as the capstone of Ed Donner's course *AI FDE: The Forward Deployed Engineer & Agentic AI Architect*.
+An agentic claims platform for **UnderCover**, a fictional travel insurer, built by **Stephan Taljaard** Oct–Dec 2026 as the capstone of Ed Donner's course *AI FDE: The Forward Deployed Engineer & Agentic AI Architect*.
 
 The course provided the brief for each stage and the starter repository. Everything on this branch (`week1day3-stephant`) is my own build: 58 commits, worked through with coding agents, one stage brief at a time. The course's original README is in [COURSE_README.md](COURSE_README.md).
 
